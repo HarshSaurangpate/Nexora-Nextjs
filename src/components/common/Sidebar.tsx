@@ -33,6 +33,7 @@ const TEACHER_LINKS = [
 const STUDENT_LINKS = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/modules', label: 'Modules', icon: Layers },
+  { to: '/student/question-bank', label: 'Question Bank', icon: HelpCircle },
   { to: '/student/select-course', label: 'Switch Course', icon: ArrowLeftRight },
   { to: '/student/courses', label: 'Courses', icon: BookOpen },
   { to: '/student/assignments', label: 'Assignments', icon: FileText },

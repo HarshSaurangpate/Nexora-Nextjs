@@ -28,10 +28,22 @@ import { authRepository } from '@/features/auth/auth.repository';
 import { otpRepository } from '@/features/auth/otp.repository';
 import { emailService } from '@/features/auth/email.service';
 import { authService } from '@/features/auth/auth.service';
+import {
+  parseAndValidateQuestionTxt,
+  validateAndReadTxtFile,
+} from '@/features/question-bank/txt-parser.service';
+import { questionBankRepository } from '@/features/question-bank/question-bank.repository';
+import { notificationRepository } from '@/features/notifications/notification.repository';
 import { GET as getHealth } from '@/app/api/health/route';
 import { GET as getCourses, POST as postCourses } from '@/app/api/courses/route';
 import { GET as getTeacherDashboard } from '@/app/api/dashboard/teacher/route';
 import { GET as getStudentDashboard } from '@/app/api/dashboard/student/route';
+import { POST as uploadQbTxt } from '@/app/api/question-bank/upload/route';
+import { GET as getQbCourse } from '@/app/api/question-bank/[courseId]/route';
+import { POST as startQbQuiz } from '@/app/api/question-bank/quizzes/start/route';
+import { POST as checkPracticeAns } from '@/app/api/question-bank/quizzes/[attemptId]/check-answer/route';
+import { POST as submitQbQuiz } from '@/app/api/question-bank/quizzes/[attemptId]/submit/route';
+import { GET as getQbResult } from '@/app/api/question-bank/quizzes/[attemptId]/result/route';
 
 test('GET /api/health returns 200', async () => {
   const res = await getHealth();
@@ -651,4 +663,699 @@ test('PWA manifest, icons, and service worker satisfy required security and bran
   assert.ok(swContent.includes("url.pathname.startsWith('/uploads/')"));
   assert.ok(swContent.includes("OFFLINE_URL = '/offline'"));
   assert.ok(swContent.includes('SKIP_WAITING'));
+});
+
+const SAMPLE_VALID_TXT = `QUESTION 1:
+What is the primary purpose of an operating system?
+
+A. Managing hardware and software resources
+B. Creating websites
+C. Designing databases
+D. Compiling only Java programs
+
+CORRECT ANSWER: A
+
+REASON:
+An operating system manages computer hardware, software resources, processes, memory, and file systems.
+
+---
+
+QUESTION 2:
+Which data structure follows the FIFO principle?
+
+A. Stack
+B. Queue
+C. Tree
+D. Graph
+
+CORRECT ANSWER: B
+
+REASON:
+A queue follows First In First Out (FIFO), meaning the first inserted element is removed first.
+
+---
+
+QUESTION 3:
+Which protocol is used for secure web communication?
+
+A. HTTP
+B. FTP
+C. HTTPS
+D. SMTP
+
+CORRECT ANSWER: C
+
+REASON:
+HTTPS uses TLS encryption to secure communication between a browser and a web server.
+
+---
+
+QUESTION 4:
+Which language runs natively in the browser?
+
+A. Java
+B. C
+C. Python
+D. JavaScript
+
+CORRECT ANSWER: D
+
+REASON:
+JavaScript is the primary programming language supported natively by modern web browsers.
+`;
+
+test('Question Bank TXT parser validates 4-MCQ format and rejects malformed files', async () => {
+  const parsed = parseAndValidateQuestionTxt(SAMPLE_VALID_TXT, 'Core CS');
+  assert.equal(parsed.length, 4);
+  assert.equal(parsed[0].correct_option, 'A');
+  assert.equal(parsed[1].correct_option, 'B');
+  assert.equal(parsed[2].correct_option, 'C');
+  assert.equal(parsed[3].correct_option, 'D');
+  assert.equal(parsed[0].topic, 'Core CS');
+  assert.ok(parsed[3].explanation.includes('modern web browsers'));
+
+  // Reject wrong question count (3 instead of 4)
+  const onlyThree = SAMPLE_VALID_TXT.split('QUESTION 4:')[0];
+  assert.throws(
+    () => parseAndValidateQuestionTxt(onlyThree),
+    (err: unknown) => {
+      const e = err as { statusCode?: number; message?: string };
+      return e.statusCode === 400 && /Exactly 4 questions/i.test(e.message || '');
+    }
+  );
+
+  // Reject missing option D, invalid correct answer E, and empty reason
+  const malformed = `QUESTION 1:
+Test Q1
+A. Opt A
+B. Opt B
+C. Opt C
+CORRECT ANSWER: E
+REASON:
+
+QUESTION 2:
+Test Q2
+A. Opt A
+B. Opt B
+C. Opt C
+D. Opt D
+CORRECT ANSWER: A
+REASON: Valid reason
+
+QUESTION 3:
+Test Q3
+A. Opt A
+B. Opt B
+C. Opt C
+D. Opt D
+CORRECT ANSWER: B
+REASON: Valid reason
+
+QUESTION 4:
+Test Q4
+A. Opt A
+B. Opt B
+C. Opt C
+D. Opt D
+CORRECT ANSWER: C
+REASON: Valid reason
+`;
+  assert.throws(
+    () => parseAndValidateQuestionTxt(malformed),
+    (err: unknown) => {
+      const e = err as { statusCode?: number; errors?: Array<{ message?: string }> };
+      const joined = (e.errors || []).map((x) => x.message).join(' | ');
+      return (
+        e.statusCode === 400 &&
+        /Option D is missing/i.test(joined) &&
+        /must be A, B, C, or D/i.test(joined) &&
+        /REASON/i.test(joined)
+      );
+    }
+  );
+
+  // Reject non-.txt file extension
+  const badFile = new File(['hello'], 'quiz.pdf', { type: 'application/pdf' });
+  await assert.rejects(
+    () => validateAndReadTxtFile(badFile),
+    (err: unknown) => (err as { statusCode?: number }).statusCode === 400
+  );
+});
+
+test('Question Bank enforces student role, enrollment, duplicate prevention, and transactional save', async () => {
+  const origFindCourse = courseRepository.findById;
+  const origIsEnrolled = courseRepository.isEnrolled;
+  const origFindDup = questionBankRepository.findDuplicateHashes;
+  const origCreateSet = questionBankRepository.createQuestionSetWithQuestions;
+  const origGetQuestions = questionBankRepository.getCourseQuestions;
+  const origNotify = notificationRepository.createForCourseStudents;
+
+  try {
+    courseRepository.findById = async (id: number) => ({
+      id,
+      title: 'Operating Systems',
+      description: null,
+      course_code: 'CS-201',
+      category: 'Core',
+      thumbnail_url: null,
+      teacher_id: 1,
+    });
+    courseRepository.isEnrolled = async (_courseId: number, studentId: number) =>
+      studentId === 3;
+    questionBankRepository.findDuplicateHashes = async () => new Set();
+    notificationRepository.createForCourseStudents = async () => undefined;
+
+    const teacherToken = generateToken({
+      id: 1,
+      email: 'teacher@edusphere.com',
+      role: 'teacher',
+    });
+    const enrolledToken = generateToken({
+      id: 3,
+      email: 'enrolled@edusphere.com',
+      role: 'student',
+    });
+    const unenrolledToken = generateToken({
+      id: 99,
+      email: 'outsider@edusphere.com',
+      role: 'student',
+    });
+
+    const txtFile = new File([SAMPLE_VALID_TXT], 'os-basics.txt', {
+      type: 'text/plain',
+    });
+
+    // Teacher blocked from student upload endpoint
+    const fTeacher = new FormData();
+    fTeacher.append('courseId', '7');
+    fTeacher.append('file', txtFile);
+    const teacherRes = await uploadQbTxt(
+      new NextRequest('http://localhost:3000/api/question-bank/upload', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+        body: fTeacher,
+      })
+    );
+    assert.equal(teacherRes.status, 403);
+
+    // Unenrolled student blocked (403)
+    const fOutsider = new FormData();
+    fOutsider.append('courseId', '7');
+    fOutsider.append('file', txtFile);
+    const outsiderUploadRes = await uploadQbTxt(
+      new NextRequest('http://localhost:3000/api/question-bank/upload', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${unenrolledToken}`,
+        },
+        body: fOutsider,
+      })
+    );
+    assert.equal(outsiderUploadRes.status, 403);
+
+    const outsiderBrowseRes = await getQbCourse(
+      new NextRequest('http://localhost:3000/api/question-bank/7', {
+        headers: { cookie: `edusphere_token=${unenrolledToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(outsiderBrowseRes.status, 403);
+
+    // Enrolled student previews 4 questions cleanly
+    const fPreview = new FormData();
+    fPreview.append('courseId', '7');
+    fPreview.append('file', txtFile);
+    fPreview.append('action', 'preview');
+    const previewRes = await uploadQbTxt(
+      new NextRequest('http://localhost:3000/api/question-bank/upload', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledToken}`,
+        },
+        body: fPreview,
+      })
+    );
+    assert.equal(previewRes.status, 200);
+    const previewBody = (await previewRes.json()) as {
+      success: boolean;
+      data: {
+        hasDuplicates: boolean;
+        questions: Array<{
+          question_number: number;
+          question_text: string;
+          option_a: string;
+          option_b: string;
+          option_c: string;
+          option_d: string;
+          correct_option: string;
+          explanation: string;
+        }>;
+      };
+    };
+    assert.equal(previewBody.data.questions.length, 4);
+    assert.equal(previewBody.data.hasDuplicates, false);
+
+    // Enrolled student saves previewed 4 questions
+    let savedCount = 0;
+    questionBankRepository.createQuestionSetWithQuestions = async (input) => {
+      savedCount = input.questions.length;
+      return {
+        questionSet: {
+          id: 11,
+          course_id: input.courseId,
+          uploaded_by: input.uploadedBy,
+          title: input.title,
+          original_file_name: input.originalFileName,
+          question_count: input.questions.length,
+          status: 'approved',
+          created_at: new Date().toISOString(),
+        },
+        questions: input.questions.map((q, i) => ({
+          id: 100 + i,
+          question_set_id: 11,
+          course_id: input.courseId,
+          question_text: q.question_text,
+          option_a: q.option_a,
+          option_b: q.option_b,
+          option_c: q.option_c,
+          option_d: q.option_d,
+          topic: q.topic || null,
+          created_by: input.uploadedBy,
+          status: 'approved',
+          created_at: new Date().toISOString(),
+        })),
+      };
+    };
+
+    const saveRes = await uploadQbTxt(
+      new NextRequest('http://localhost:3000/api/question-bank/upload', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          courseId: 7,
+          title: 'OS Basics',
+          originalFileName: 'os-basics.txt',
+          questions: previewBody.data.questions,
+        }),
+      })
+    );
+    assert.equal(saveRes.status, 201);
+    assert.equal(savedCount, 4);
+
+    // Duplicate upload detected on save -> 409
+    questionBankRepository.findDuplicateHashes = async (_cid, hashes) =>
+      new Set([hashes[0]]);
+    const dupRes = await uploadQbTxt(
+      new NextRequest('http://localhost:3000/api/question-bank/upload', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          courseId: 7,
+          questions: previewBody.data.questions,
+        }),
+      })
+    );
+    assert.equal(dupRes.status, 409);
+
+    // Browse response must omit correct_option & explanation
+    questionBankRepository.getCourseQuestions = async () => ({
+      questions: [
+        {
+          id: 100,
+          question_set_id: 11,
+          course_id: 7,
+          question_text: previewBody.data.questions[0].question_text,
+          option_a: previewBody.data.questions[0].option_a,
+          option_b: previewBody.data.questions[0].option_b,
+          option_c: previewBody.data.questions[0].option_c,
+          option_d: previewBody.data.questions[0].option_d,
+          topic: null,
+          created_by: 3,
+          uploader_name: 'Enrolled Student',
+          status: 'approved',
+          attempt_count: 1,
+          created_at: new Date().toISOString(),
+        },
+      ],
+      pagination: { page: 1, limit: 12, total: 1, totalPages: 1 },
+      stats: {
+        total_questions: 1,
+        total_contributors: 1,
+        total_quizzes_available: 3,
+        my_questions: 1,
+      },
+      topics: [],
+      questionSets: [],
+    });
+    const browseRes = await getQbCourse(
+      new NextRequest('http://localhost:3000/api/question-bank/7', {
+        headers: { cookie: `edusphere_token=${enrolledToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(browseRes.status, 200);
+    const browseBody = (await browseRes.json()) as {
+      data: { questions: Array<Record<string, unknown>> };
+    };
+    assert.equal(browseBody.data.questions[0].correct_option, undefined);
+    assert.equal(browseBody.data.questions[0].explanation, undefined);
+  } finally {
+    courseRepository.findById = origFindCourse;
+    courseRepository.isEnrolled = origIsEnrolled;
+    questionBankRepository.findDuplicateHashes = origFindDup;
+    questionBankRepository.createQuestionSetWithQuestions = origCreateSet;
+    questionBankRepository.getCourseQuestions = origGetQuestions;
+    notificationRepository.createForCourseStudents = origNotify;
+  }
+});
+
+test('Question Bank auto quiz hides answers pre-submit, grades on backend, and blocks cross-student access', async () => {
+  const origFindCourse = courseRepository.findById;
+  const origIsEnrolled = courseRepository.isEnrolled;
+  const origSelectQs = questionBankRepository.selectQuestionsForQuiz;
+  const origCreateAttempt = questionBankRepository.createQuizAttemptWithQuestions;
+  const origGetAttempt = questionBankRepository.getAttemptById;
+  const origSubmit = questionBankRepository.submitQuizAttempt;
+  const origCheckPractice =
+    questionBankRepository.getPracticeSingleQuestionFeedback;
+  const origGetReview = questionBankRepository.getAttemptReview;
+
+  try {
+    courseRepository.findById = async (id: number) => ({
+      id,
+      title: 'Operating Systems',
+      description: null,
+      course_code: 'CS-201',
+      category: 'Core',
+      thumbnail_url: null,
+      teacher_id: 1,
+    });
+    courseRepository.isEnrolled = async () => true;
+
+    const studentAToken = generateToken({
+      id: 3,
+      email: 'studenta@edusphere.com',
+      role: 'student',
+    });
+    const studentBToken = generateToken({
+      id: 4,
+      email: 'studentb@edusphere.com',
+      role: 'student',
+    });
+
+    questionBankRepository.selectQuestionsForQuiz = async () => [
+      {
+        id: 101,
+        question_set_id: 11,
+        course_id: 7,
+        question_order: 1,
+        question_text: 'Q1',
+        option_a: 'A1',
+        option_b: 'B1',
+        option_c: 'C1',
+        option_d: 'D1',
+        topic: null,
+      },
+      {
+        id: 102,
+        question_set_id: 11,
+        course_id: 7,
+        question_order: 2,
+        question_text: 'Q2',
+        option_a: 'A2',
+        option_b: 'B2',
+        option_c: 'C2',
+        option_d: 'D2',
+        topic: null,
+      },
+    ];
+
+    let currentAttemptStatus: 'in_progress' | 'completed' = 'in_progress';
+    let currentMode: 'random' | 'practice' = 'random';
+
+    questionBankRepository.createQuizAttemptWithQuestions = async (input) => ({
+      id: 55,
+      student_id: input.studentId,
+      course_id: input.courseId,
+      course_title: 'Operating Systems',
+      course_code: 'CS-201',
+      question_set_id: input.questionSetId,
+      quiz_mode: input.mode,
+      total_questions: input.questionIds.length,
+      correct_answers: 0,
+      incorrect_answers: 0,
+      unanswered_questions: 0,
+      score: 0,
+      percentage: 0,
+      time_taken: 0,
+      status: 'in_progress',
+      started_at: new Date().toISOString(),
+      submitted_at: null,
+    });
+
+    const startRes = await startQbQuiz(
+      new NextRequest('http://localhost:3000/api/question-bank/quizzes/start', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${studentAToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          courseId: 7,
+          mode: 'random',
+          questionCount: 5,
+        }),
+      })
+    );
+    assert.equal(startRes.status, 201);
+    const startBody = (await startRes.json()) as {
+      data: {
+        attempt: { id: number };
+        questions: Array<Record<string, unknown>>;
+      };
+    };
+    assert.equal(startBody.data.questions[0].correct_option, undefined);
+    assert.equal(startBody.data.questions[0].explanation, undefined);
+
+    questionBankRepository.getAttemptById = async () => ({
+      id: 55,
+      student_id: 3,
+      course_id: 7,
+      question_set_id: null,
+      quiz_mode: currentMode,
+      total_questions: 4,
+      correct_answers: currentAttemptStatus === 'completed' ? 3 : 0,
+      incorrect_answers: currentAttemptStatus === 'completed' ? 1 : 0,
+      unanswered_questions: 0,
+      score: currentAttemptStatus === 'completed' ? 3 : 0,
+      percentage: currentAttemptStatus === 'completed' ? 75 : 0,
+      time_taken: 42,
+      status: currentAttemptStatus,
+      started_at: new Date().toISOString(),
+      submitted_at:
+        currentAttemptStatus === 'completed' ? new Date().toISOString() : null,
+    });
+
+    // Immediate answer check blocked in random mode
+    const checkBlockedRes = await checkPracticeAns(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/check-answer',
+        {
+          method: 'POST',
+          headers: {
+            host: 'localhost:3000',
+            origin: 'http://localhost:3000',
+            cookie: `edusphere_token=${studentAToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ questionId: 101, selectedOption: 'A' }),
+        }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(checkBlockedRes.status, 403);
+
+    // Practice mode immediate check works
+    currentMode = 'practice';
+    questionBankRepository.getPracticeSingleQuestionFeedback = async () => ({
+      correct_option: 'A',
+      explanation: 'Because A is correct.',
+    });
+    const checkPracticeRes = await checkPracticeAns(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/check-answer',
+        {
+          method: 'POST',
+          headers: {
+            host: 'localhost:3000',
+            origin: 'http://localhost:3000',
+            cookie: `edusphere_token=${studentAToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ questionId: 101, selectedOption: 'A' }),
+        }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(checkPracticeRes.status, 200);
+
+    // Reading result before submission is forbidden (403)
+    const prematureResult = await getQbResult(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/result',
+        { headers: { cookie: `edusphere_token=${studentAToken}` } }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(prematureResult.status, 403);
+
+    // Student B cannot submit Student A's attempt
+    const hijackSubmit = await submitQbQuiz(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/submit',
+        {
+          method: 'POST',
+          headers: {
+            host: 'localhost:3000',
+            origin: 'http://localhost:3000',
+            cookie: `edusphere_token=${studentBToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ answers: [] }),
+        }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(hijackSubmit.status, 403);
+
+    // Submit by Student A grades and exposes explanations
+    questionBankRepository.submitQuizAttempt = async () => {
+      currentAttemptStatus = 'completed';
+      return {
+        attempt: {
+          id: 55,
+          student_id: 3,
+          course_id: 7,
+          question_set_id: null,
+          quiz_mode: 'practice',
+          total_questions: 4,
+          correct_answers: 3,
+          incorrect_answers: 1,
+          unanswered_questions: 0,
+          score: 3,
+          percentage: 75,
+          time_taken: 42,
+          status: 'completed',
+          started_at: new Date().toISOString(),
+          submitted_at: new Date().toISOString(),
+        },
+        reviews: [
+          {
+            id: 1,
+            question_id: 101,
+            question_order: 1,
+            question_text: 'Q1',
+            option_a: 'A1',
+            option_b: 'B1',
+            option_c: 'C1',
+            option_d: 'D1',
+            selected_option: 'A',
+            correct_option: 'A',
+            is_correct: 1,
+            explanation: 'Because A is correct.',
+            topic: null,
+          },
+        ],
+      };
+    };
+
+    const submitRes = await submitQbQuiz(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/submit',
+        {
+          method: 'POST',
+          headers: {
+            host: 'localhost:3000',
+            origin: 'http://localhost:3000',
+            cookie: `edusphere_token=${studentAToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            answers: [{ questionId: 101, selectedOption: 'A' }],
+            timeTaken: 42,
+          }),
+        }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(submitRes.status, 200);
+    const submitBody = (await submitRes.json()) as {
+      data: {
+        attempt: { score: number; percentage: number };
+        reviews: Array<{ explanation: string; correct_option: string }>;
+      };
+    };
+    assert.equal(submitBody.data.attempt.score, 3);
+    assert.equal(submitBody.data.attempt.percentage, 75);
+    assert.equal(submitBody.data.reviews[0].explanation, 'Because A is correct.');
+
+    // Duplicate resubmit blocked with 409
+    const doubleSubmitRes = await submitQbQuiz(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/submit',
+        {
+          method: 'POST',
+          headers: {
+            host: 'localhost:3000',
+            origin: 'http://localhost:3000',
+            cookie: `edusphere_token=${studentAToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ answers: [] }),
+        }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(doubleSubmitRes.status, 409);
+
+    // Student B cannot view Student A's completed result
+    questionBankRepository.getAttemptReview = async () => [];
+    const crossResultRes = await getQbResult(
+      new NextRequest(
+        'http://localhost:3000/api/question-bank/quizzes/55/result',
+        { headers: { cookie: `edusphere_token=${studentBToken}` } }
+      ),
+      { params: Promise.resolve({ attemptId: '55' }) }
+    );
+    assert.equal(crossResultRes.status, 403);
+  } finally {
+    courseRepository.findById = origFindCourse;
+    courseRepository.isEnrolled = origIsEnrolled;
+    questionBankRepository.selectQuestionsForQuiz = origSelectQs;
+    questionBankRepository.createQuizAttemptWithQuestions = origCreateAttempt;
+    questionBankRepository.getAttemptById = origGetAttempt;
+    questionBankRepository.submitQuizAttempt = origSubmit;
+    questionBankRepository.getPracticeSingleQuestionFeedback = origCheckPractice;
+    questionBankRepository.getAttemptReview = origGetReview;
+  }
 });

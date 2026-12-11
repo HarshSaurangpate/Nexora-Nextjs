@@ -15,6 +15,9 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Layers,
+  HelpCircle,
+  Upload,
+  PlayCircle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -31,6 +34,7 @@ import {
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { QuestionBankStats } from '@/types';
 import Loader from '@/components/common/Loader';
 
 const PIE_COLORS = ['#10b981', '#f59e0b', '#ef4444'];
@@ -64,6 +68,7 @@ export default function StudentDashboardPage() {
   const { selectedCourse } = useAuth();
   const router = useRouter();
   const [data, setData] = useState<StudentDashboardData | null>(null);
+  const [qbStats, setQbStats] = useState<QuestionBankStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -73,10 +78,18 @@ export default function StudentDashboardPage() {
     }
     const fetchDashboard = async () => {
       try {
-        const res = await apiClient.get<StudentDashboardData>(
-          '/dashboard/student'
-        );
+        const [res, qbRes] = await Promise.all([
+          apiClient.get<StudentDashboardData>('/dashboard/student'),
+          apiClient
+            .get<{ stats: QuestionBankStats }>(
+              `/question-bank/${selectedCourse.id}?limit=1`
+            )
+            .catch(() => null),
+        ]);
         if (res.success && res.data) setData(res.data);
+        if (qbRes?.success && qbRes.data?.stats) {
+          setQbStats(qbRes.data.stats);
+        }
       } catch (err) {
         toast.error(extractErrorMessage(err, 'Failed to load dashboard'));
       } finally {
@@ -140,6 +153,13 @@ export default function StudentDashboardPage() {
       icon: CalendarCheck,
       color: 'bg-violet-50 text-violet-600',
       to: '/student/attendance',
+    },
+    {
+      label: 'Question Bank',
+      value: qbStats?.total_questions ?? 0,
+      icon: HelpCircle,
+      color: 'bg-teal-50 text-teal-600',
+      to: `/student/question-bank?courseId=${selectedCourse.id}`,
     },
   ];
 
@@ -211,6 +231,13 @@ export default function StudentDashboardPage() {
             Modules & Syllabus
           </Link>
           <Link
+            href="/student/question-bank"
+            className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            Question Bank
+          </Link>
+          <Link
             href={`/student/courses/${selectedCourse.id}`}
             className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
@@ -227,7 +254,7 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -252,6 +279,69 @@ export default function StudentDashboardPage() {
             </Link>
           );
         })}
+      </div>
+
+      {/* Collaborative Question Bank Section */}
+      <div className="bg-white rounded-2xl border border-emerald-200/80 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="flex items-start gap-4">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <HelpCircle className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                Collaborative Question Bank
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                {selectedCourse.course_code}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Upload 4-question <code>.txt</code> sets, study peer MCQs, and
+              launch Practice, Quick, or Random quizzes.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-slate-600">
+              <span>
+                <strong>{qbStats?.total_questions ?? 0}</strong> Questions
+              </span>
+              <span>
+                <strong>{qbStats?.total_contributors ?? 0}</strong> Contributors
+              </span>
+              <span>
+                <strong>{qbStats?.total_quizzes_available ?? 0}</strong> Quizzes
+              </span>
+              <span>
+                <strong>{qbStats?.my_questions ?? 0}</strong> Added by Me
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href={`/student/question-bank?courseId=${selectedCourse.id}`}
+            className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+          >
+            <HelpCircle className="w-4 h-4 text-indigo-600" />
+            Open Question Bank
+          </Link>
+          <Link
+            href={`/student/question-bank?courseId=${selectedCourse.id}&action=upload`}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+          >
+            <Upload className="w-4 h-4" />
+            Insert Questions
+          </Link>
+          {(qbStats?.total_questions ?? 0) > 0 && (
+            <Link
+              href={`/student/question-bank?courseId=${selectedCourse.id}&action=quiz`}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+            >
+              <PlayCircle className="w-4 h-4" />
+              Take Quiz
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Charts Row 1 */}

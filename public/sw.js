@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edusphere-static-v1';
+const CACHE_NAME = 'edusphere-static-v2';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
@@ -40,8 +40,13 @@ self.addEventListener('message', (event) => {
 });
 
 function isStaticAssetPath(pathname) {
+  const isLocalDev =
+    self.location.hostname === 'localhost' ||
+    self.location.hostname === '127.0.0.1';
+  if (!isLocalDev && pathname.startsWith('/_next/static/')) {
+    return true;
+  }
   return (
-    pathname.startsWith('/_next/static/') ||
     pathname.startsWith('/icons/') ||
     pathname.startsWith('/images/') ||
     pathname === '/favicon.svg' ||

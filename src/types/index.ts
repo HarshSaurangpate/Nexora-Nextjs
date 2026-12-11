@@ -282,6 +282,112 @@ export interface EmailOtpRecord {
   created_at?: Date | string;
 }
 
+export type QbQuizMode = 'practice' | 'quick' | 'random';
+
+export interface QuestionSetItem {
+  id: number;
+  course_id: number;
+  uploaded_by: number;
+  uploader_name?: string;
+  title: string;
+  original_file_name: string;
+  question_count: number;
+  status: 'pending' | 'approved' | 'rejected';
+  attempt_count?: number;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface QuestionBankItem {
+  id: number;
+  question_set_id: number;
+  course_id: number;
+  course_title?: string;
+  course_code?: string;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  topic: string | null;
+  created_by: number;
+  uploader_name?: string;
+  status: 'approved' | 'rejected';
+  attempt_count?: number;
+  created_at: string;
+}
+
+export interface ParsedQuestionDraft {
+  question_number: number;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correct_option: QuestionOption;
+  explanation: string;
+  topic?: string | null;
+  is_duplicate?: boolean;
+}
+
+export interface QuestionBankStats {
+  total_questions: number;
+  total_contributors: number;
+  total_quizzes_available: number;
+  my_questions: number;
+}
+
+export interface QbQuizQuestionItem {
+  id: number;
+  question_set_id: number;
+  course_id: number;
+  question_order: number;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  topic: string | null;
+  uploader_name?: string;
+}
+
+export interface QbQuizAttemptSummary {
+  id: number;
+  student_id: number;
+  course_id: number;
+  course_title?: string;
+  course_code?: string;
+  question_set_id: number | null;
+  set_title?: string | null;
+  quiz_mode: QbQuizMode;
+  total_questions: number;
+  correct_answers: number;
+  incorrect_answers: number;
+  unanswered_questions: number;
+  score: number;
+  percentage: number;
+  time_taken: number;
+  status: 'in_progress' | 'completed';
+  started_at: string;
+  submitted_at: string | null;
+}
+
+export interface QbQuizAnswerReviewItem {
+  id: number;
+  question_id: number;
+  question_order: number;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  selected_option: QuestionOption | null;
+  correct_option: QuestionOption;
+  is_correct: boolean | number;
+  explanation: string;
+  topic: string | null;
+}
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;

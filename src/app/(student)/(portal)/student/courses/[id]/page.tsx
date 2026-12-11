@@ -18,6 +18,7 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
+  HelpCircle,
 } from 'lucide-react';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
 import { Assignment, Course, CourseModule, Quiz, StudyMaterial } from '@/types';
@@ -160,17 +161,26 @@ export default function StudentCourseDetailsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              <User className="w-4 h-4 text-indigo-500" />
-              Instructor: <strong>{course.teacher_name}</strong>
-            </span>
-            {course.teacher_email && (
+          <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-5">
               <span className="inline-flex items-center gap-1.5">
-                <Mail className="w-4 h-4 text-slate-400" />
-                {course.teacher_email}
+                <User className="w-4 h-4 text-indigo-500" />
+                Instructor: <strong>{course.teacher_name}</strong>
               </span>
-            )}
+              {course.teacher_email && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="w-4 h-4 text-slate-400" />
+                  {course.teacher_email}
+                </span>
+              )}
+            </div>
+            <Link
+              href={`/student/question-bank?courseId=${course.id}`}
+              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              Course Question Bank
+            </Link>
           </div>
         </div>
       </div>

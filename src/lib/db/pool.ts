@@ -5,12 +5,27 @@ declare global {
 }
 
 function createPool(): Pool {
+  const host = process.env.DB_HOST || 'localhost';
+  const isLocalHost =
+    host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  const useSsl = process.env.DB_SSL === 'true';
+
   return mysql.createPool({
-    host: process.env.DB_HOST || 'localhost',
+    host,
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'edusphere',
+    ...(useSsl
+      ? {
+          ssl: {
+            rejectUnauthorized:
+              process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+          },
+        }
+      : {}),
+    allowPublicKeyRetrieval:
+      process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' || isLocalHost,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
