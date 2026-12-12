@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import {
   FileUp,
@@ -9,10 +9,16 @@ import {
   AlertCircle,
   CheckCircle2,
   AlertTriangle,
+  Layers,
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import { apiClient, ClientApiError, extractErrorMessage } from '@/lib/api/client';
-import { Course, ParsedQuestionDraft } from '@/types';
+import {
+  Course,
+  CourseModule,
+  ParsedQuestionDraft,
+  QuestionBankSubjectItem,
+} from '@/types';
 
 const SAMPLE_TXT_TEMPLATE = `QUESTION 1:
 What is the primary purpose of an operating system?
@@ -75,6 +81,8 @@ JavaScript is the primary programming language supported natively by modern web 
 
 interface UploadPreviewData {
   courseId: number;
+  moduleId: number | null;
+  subjectTitle: string | null;
   originalFileName: string;
   suggestedTitle: string;
   hasDuplicates: boolean;
@@ -87,7 +95,9 @@ interface QuestionUploadModalProps {
   onClose: () => void;
   courses: Course[];
   defaultCourseId: string;
-  onUploaded: (courseId: string) => void;
+  defaultModuleId?: string;
+  defaultSubjects?: QuestionBankSubjectItem[];
+  onUploaded: (courseId: string, moduleId: string) => void;
 }
 
 export default function QuestionUploadModal({
@@ -95,10 +105,18 @@ export default function QuestionUploadModal({
   onClose,
   courses,
   defaultCourseId,
+  defaultModuleId = '',
+  defaultSubjects = [],
   onUploaded,
 }: QuestionUploadModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [courseId, setCourseId] = useState(defaultCourseId);
+  const [moduleId, setModuleId] = useState(defaultModuleId);
+  const [modalSubjects, setModalSubjects] = useState<
+    Array<{ id: number; module_number: number; title: string }>
+  >(defaultSubjects);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
+
   const [topic, setTopic] = useState('');
   const [title, setTitle] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -107,7 +125,54 @@ export default function QuestionUploadModal({
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [preview, setPreview] = useState<UploadPreviewData | null>(null);
 
-  const effectiveCourseId = courseId || defaultCourseId || String(courses[0]?.id || '');
+  const effectiveCourseId =
+    courseId || defaultCourseId || String(courses[0]?.id || '');
+
+  // Keep synced with modal open defaults
+  useEffect(() => {
+    if (!isOpen) return;
+    queueMicrotask(() => {
+      setCourseId(defaultCourseId);
+      setModuleId(defaultModuleId);
+      setModalSubjects(defaultSubjects);
+    });
+  }, [isOpen, defaultCourseId, defaultModuleId, defaultSubjects]);
+
+  // Fetch syllabus subjects whenever course changes inside modal
+  useEffect(() => {
+    if (!isOpen || !effectiveCourseId) return;
+    let active = true;
+    (async () => {
+      setLoadingSubjects(true);
+      try {
+        const res = await apiClient.get<CourseModule[]>(
+          `/courses/${effectiveCourseId}/modules`
+        );
+        if (active && res.success) {
+          const list = res.data || [];
+          setModalSubjects(list);
+          setModuleId((prev) => {
+            if (prev && list.some((m) => String(m.id) === prev)) return prev;
+            if (
+              effectiveCourseId === defaultCourseId &&
+              defaultModuleId &&
+              list.some((m) => String(m.id) === defaultModuleId)
+            ) {
+              return defaultModuleId;
+            }
+            return list[0] ? String(list[0].id) : '';
+          });
+        }
+      } catch {
+        if (active) setModalSubjects([]);
+      } finally {
+        if (active) setLoadingSubjects(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, effectiveCourseId, defaultCourseId, defaultModuleId]);
 
   const resetState = () => {
     setSelectedFile(null);
@@ -125,7 +190,9 @@ export default function QuestionUploadModal({
   };
 
   const handleDownloadSample = () => {
-    const blob = new Blob([SAMPLE_TXT_TEMPLATE], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([SAMPLE_TXT_TEMPLATE], {
+      type: 'text/plain;charset=utf-8',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -156,6 +223,10 @@ export default function QuestionUploadModal({
       toast.error('Please select an enrolled course');
       return;
     }
+    if (modalSubjects.length > 0 && !moduleId) {
+      toast.error('Please select a Subject from the course syllabus');
+      return;
+    }
     if (!selectedFile) {
       toast.error('Please select a .txt file first');
       return;
@@ -166,6 +237,7 @@ export default function QuestionUploadModal({
     try {
       const formData = new FormData();
       formData.append('courseId', effectiveCourseId);
+      if (moduleId) formData.append('moduleId', moduleId);
       formData.append('file', selectedFile);
       formData.append('action', 'preview');
       if (topic.trim()) formData.append('topic', topic.trim());
@@ -183,9 +255,12 @@ export default function QuestionUploadModal({
       }
     } catch (err) {
       if (err instanceof ClientApiError && err.data) {
-        const list = Array.isArray(err.data.errors) && err.data.errors.length > 0
-          ? err.data.errors.map((it) => it.message || it.msg || err.data!.message)
-          : [err.data.message || 'Validation failed'];
+        const list =
+          Array.isArray(err.data.errors) && err.data.errors.length > 0
+            ? err.data.errors.map(
+                (it) => it.message || it.msg || err.data!.message
+              )
+            : [err.data.message || 'Validation failed'];
         setValidationErrors(list);
       } else {
         setValidationErrors([extractErrorMessage(err, 'Failed to parse TXT file')]);
@@ -208,6 +283,7 @@ export default function QuestionUploadModal({
     try {
       await apiClient.post('/question-bank/upload', {
         courseId: Number(effectiveCourseId),
+        moduleId: moduleId ? Number(moduleId) : preview.moduleId,
         title: title.trim() || preview.suggestedTitle,
         originalFileName: preview.originalFileName,
         topic: topic.trim() || null,
@@ -223,10 +299,12 @@ export default function QuestionUploadModal({
           topic: q.topic || topic.trim() || null,
         })),
       });
-      toast.success('4 questions added to the course Question Bank!');
+      toast.success('4 questions added to the selected Subject Question Bank!');
       const savedCourseId = effectiveCourseId;
+      const savedModuleId =
+        moduleId || (preview.moduleId ? String(preview.moduleId) : '');
       resetState();
-      onUploaded(savedCourseId);
+      onUploaded(savedCourseId, savedModuleId);
       onClose();
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Failed to save question set'));
@@ -242,7 +320,7 @@ export default function QuestionUploadModal({
       title={
         preview
           ? 'Preview 4 Parsed MCQ Questions'
-          : 'Insert Questions (.TXT Upload)'
+          : 'Insert Subject Questions (.TXT Upload)'
       }
       maxWidth="max-w-3xl"
     >
@@ -252,8 +330,9 @@ export default function QuestionUploadModal({
             <div className="text-xs text-indigo-900">
               <p className="font-semibold">Standardized 4-MCQ TXT Format</p>
               <p className="text-indigo-700 mt-0.5">
-                Upload a <code>.txt</code> file containing exactly 4 questions,
-                options A–D, CORRECT ANSWER, and REASON.
+                Select a Subject from your Module Syllabus, then upload a{' '}
+                <code>.txt</code> file containing exactly 4 questions, options
+                A–D, CORRECT ANSWER, and REASON.
               </p>
             </div>
             <button
@@ -273,7 +352,10 @@ export default function QuestionUploadModal({
               </label>
               <select
                 value={effectiveCourseId}
-                onChange={(e) => setCourseId(e.target.value)}
+                onChange={(e) => {
+                  setCourseId(e.target.value);
+                  setModuleId('');
+                }}
                 required
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
               >
@@ -287,17 +369,50 @@ export default function QuestionUploadModal({
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                Topic / Subject (optional)
+                Subject (Module Syllabus){modalSubjects.length > 0 ? ' *' : ''}
               </label>
-              <input
-                type="text"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                maxLength={100}
-                placeholder="e.g., Operating Systems, Unit 2"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-              />
+              <div className="relative">
+                <Layers className="w-4 h-4 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={moduleId}
+                  onChange={(e) => setModuleId(e.target.value)}
+                  disabled={loadingSubjects}
+                  required={modalSubjects.length > 0}
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm disabled:opacity-60"
+                >
+                  {modalSubjects.length === 0 ? (
+                    <option value="">
+                      {loadingSubjects
+                        ? 'Loading syllabus subjects...'
+                        : 'General Course Question Bank'}
+                    </option>
+                  ) : (
+                    <>
+                      <option value="">-- Select Subject --</option>
+                      {modalSubjects.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.module_number}. {m.title}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </div>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Sub-Topic / Tag (optional)
+            </label>
+            <input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              maxLength={100}
+              placeholder="Defaults to selected syllabus subject if left blank"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+            />
           </div>
 
           <div>
@@ -392,7 +507,9 @@ export default function QuestionUploadModal({
               <span>
                 {preview.hasDuplicates
                   ? `Duplicate detected in Question(s) #${preview.duplicateNumbers.join(', ')}. Please re-upload unique questions.`
-                  : `All 4 questions from "${preview.originalFileName}" passed validation and are ready to publish!`}
+                  : `All 4 questions from "${preview.originalFileName}" passed validation${
+                      preview.subjectTitle ? ` for "${preview.subjectTitle}"` : ''
+                    }!`}
               </span>
             </div>
             <button

@@ -7,13 +7,17 @@ import {
   Upload,
   PlayCircle,
   History,
+  Layers,
 } from 'lucide-react';
-import { Course } from '@/types';
+import { Course, QuestionBankSubjectItem } from '@/types';
 
 interface QuestionBankHeaderProps {
   courses: Course[];
   selectedCourseId: string;
   onCourseChange: (courseId: string) => void;
+  subjects: QuestionBankSubjectItem[];
+  selectedModuleId: string;
+  onSubjectChange: (moduleId: string) => void;
   search: string;
   onSearchChange: (value: string) => void;
   onOpenUpload: () => void;
@@ -27,6 +31,9 @@ export default function QuestionBankHeader({
   courses,
   selectedCourseId,
   onCourseChange,
+  subjects,
+  selectedModuleId,
+  onSubjectChange,
   search,
   onSearchChange,
   onOpenUpload,
@@ -43,10 +50,12 @@ export default function QuestionBankHeader({
             <HelpCircle className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Question Bank</h1>
+            <h1 className="text-2xl font-bold text-slate-900">
+              Subject-Wise Question Bank
+            </h1>
             <p className="text-sm text-slate-500 mt-0.5">
-              Collaborate with classmates by uploading 4-question MCQ sets and
-              practicing auto-generated quizzes.
+              Select a subject from your course module syllabus, upload 4-MCQ
+              sets via <code>.txt</code>, and practice interactive quizzes.
             </p>
           </div>
         </div>
@@ -87,7 +96,7 @@ export default function QuestionBankHeader({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
-        <div className="md:col-span-5">
+        <div className="md:col-span-4">
           <label className="sr-only" htmlFor="qb-course-select">
             Select Enrolled Course
           </label>
@@ -105,7 +114,27 @@ export default function QuestionBankHeader({
           </select>
         </div>
 
-        <div className="md:col-span-7 relative">
+        <div className="md:col-span-4 relative">
+          <Layers className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <label className="sr-only" htmlFor="qb-subject-select">
+            Select Subject from Syllabus
+          </label>
+          <select
+            id="qb-subject-select"
+            value={selectedModuleId}
+            onChange={(e) => onSubjectChange(e.target.value)}
+            className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-indigo-50/40 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          >
+            <option value="">All Syllabus Subjects</option>
+            {subjects.map((subj) => (
+              <option key={subj.id} value={subj.id}>
+                {subj.module_number}. {subj.title} ({subj.question_count} Qs)
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-4 relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"

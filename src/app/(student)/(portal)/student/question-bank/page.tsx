@@ -14,6 +14,8 @@ import {
   Clock,
   Eye,
   AlertCircle,
+  Layers,
+  Upload,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
@@ -23,6 +25,7 @@ import {
   QbQuizMode,
   QuestionBankItem,
   QuestionBankStats as StatsType,
+  QuestionBankSubjectItem,
   QuestionSetItem,
 } from '@/types';
 import Loader from '@/components/common/Loader';
@@ -44,6 +47,7 @@ interface QuestionBankApiData {
     course_code: string;
     category: string | null;
   };
+  subjects?: QuestionBankSubjectItem[];
   questions: QuestionBankItem[];
   pagination: {
     page: number;
@@ -68,10 +72,12 @@ function QuestionBankPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlCourseId = searchParams.get('courseId') || '';
+  const urlModuleId = searchParams.get('moduleId') || '';
   const urlAction = searchParams.get('action') || '';
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [activeCourseId, setActiveCourseId] = useState<string>('');
+  const [selectedModuleId, setSelectedModuleId] = useState<string>(urlModuleId);
   const [loadingCourses, setLoadingCourses] = useState(true);
 
   const [bankData, setBankData] = useState<QuestionBankApiData | null>(null);
@@ -102,7 +108,7 @@ function QuestionBankPageContent() {
 
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // Load enrolled courses and honor ?courseId= URL param (verified on backend)
+  // Load enrolled courses and honor ?courseId=&moduleId= URL params (verified on backend)
   useEffect(() => {
     let active = true;
     (async () => {
@@ -121,6 +127,9 @@ function QuestionBankPageContent() {
                 : String(list[0].id);
             setActiveCourseId(preferred);
           }
+          if (urlModuleId) {
+            setSelectedModuleId(urlModuleId);
+          }
         }
       } catch (err) {
         if (active) {
@@ -135,9 +144,9 @@ function QuestionBankPageContent() {
     return () => {
       active = false;
     };
-  }, [selectedCourse?.id, urlCourseId]);
+  }, [selectedCourse?.id, urlCourseId, urlModuleId]);
 
-  // Fetch Question Bank data when course, filters, search, page, or refresh changes
+  // Fetch Question Bank data when course, subject, filters, search, page, or refresh changes
   useEffect(() => {
     if (!activeCourseId) return;
     let active = true;
@@ -150,6 +159,7 @@ function QuestionBankPageContent() {
           page: String(page),
           limit: '8',
         });
+        if (selectedModuleId) params.set('moduleId', selectedModuleId);
         if (selectedTopic) params.set('topic', selectedTopic);
         if (search.trim()) params.set('search', search.trim());
 
@@ -176,7 +186,15 @@ function QuestionBankPageContent() {
     return () => {
       active = false;
     };
-  }, [activeCourseId, filterTab, selectedTopic, search, page, refreshTick]);
+  }, [
+    activeCourseId,
+    selectedModuleId,
+    filterTab,
+    selectedTopic,
+    search,
+    page,
+    refreshTick,
+  ]);
 
   useEffect(() => {
     if (!showHistory || !activeCourseId || accessError) return;
@@ -203,11 +221,28 @@ function QuestionBankPageContent() {
     };
   }, [showHistory, activeCourseId, accessError]);
 
+  const updateRouteQuery = (cid: string, modId: string) => {
+    const params = new URLSearchParams();
+    params.set('courseId', cid);
+    if (modId) params.set('moduleId', modId);
+    router.replace(`/student/question-bank?${params.toString()}`);
+  };
+
   const handleSelectCourse = (cid: string) => {
     setActiveCourseId(cid);
+    setSelectedModuleId('');
     setSelectedTopic('');
     setPage(1);
-    router.replace(`/student/question-bank?courseId=${cid}`);
+    updateRouteQuery(cid, '');
+  };
+
+  const handleSelectSubject = (modId: string) => {
+    setSelectedModuleId(modId);
+    setSelectedTopic('');
+    setPage(1);
+    if (activeCourseId) {
+      updateRouteQuery(activeCourseId, modId);
+    }
   };
 
   const handleStartQuiz = async (config: {
@@ -224,6 +259,7 @@ function QuestionBankPageContent() {
         attempt: QbQuizAttemptSummary;
       }>('/question-bank/quizzes/start', {
         courseId: Number(activeCourseId),
+        moduleId: selectedModuleId ? Number(selectedModuleId) : undefined,
         mode: config.mode,
         questionCount: config.questionCount,
         questionSetId: config.questionSetId,
@@ -285,6 +321,7 @@ function QuestionBankPageContent() {
     );
   }
 
+  const subjects = bankData?.subjects || [];
   const stats = bankData?.stats || DEFAULT_STATS;
   const questions = bankData?.questions || [];
   const pagination = bankData?.pagination || {
@@ -297,6 +334,9 @@ function QuestionBankPageContent() {
   const questionSets = bankData?.questionSets || [];
   const activeCourseObj =
     courses.find((c) => String(c.id) === activeCourseId) || courses[0];
+  const activeSubjectObj = subjects.find(
+    (s) => String(s.id) === selectedModuleId
+  );
 
   return (
     <div className="space-y-6">
@@ -308,6 +348,9 @@ function QuestionBankPageContent() {
             : String(courses[0].id)
         }
         onCourseChange={handleSelectCourse}
+        subjects={subjects}
+        selectedModuleId={selectedModuleId}
+        onSubjectChange={handleSelectSubject}
         search={search}
         onSearchChange={(val) => {
           setSearch(val);
@@ -341,6 +384,86 @@ function QuestionBankPageContent() {
         </div>
       ) : (
         <>
+          {/* Subject Picker from Course Module Syllabus */}
+          {subjects.length > 0 && !showHistory && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-indigo-600" />
+                    Select Subject (Course Syllabus Modules)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Choose a subject below to view questions or insert a{' '}
+                    <code>.txt</code> question set into that subject.
+                  </p>
+                </div>
+                {activeSubjectObj && (
+                  <button
+                    type="button"
+                    onClick={() => setUploadOpen(true)}
+                    className="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Insert into {activeSubjectObj.title.split(':')[0]}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleSelectSubject('')}
+                  className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                    !selectedModuleId
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-500/20'
+                      : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="text-xs font-semibold">
+                    All Syllabus Subjects
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-700">
+                    {subjects.reduce(
+                      (sum, s) => sum + Number(s.question_count || 0),
+                      0
+                    )}{' '}
+                    Qs
+                  </span>
+                </button>
+
+                {subjects.map((subj) => {
+                  const isSelected = String(subj.id) === selectedModuleId;
+                  return (
+                    <button
+                      key={subj.id}
+                      type="button"
+                      onClick={() => handleSelectSubject(String(subj.id))}
+                      className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                        isSelected
+                          ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-500/20'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold truncate">
+                        {subj.module_number}. {subj.title}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                          subj.question_count > 0
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {subj.question_count} Qs
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <QuestionBankStats stats={stats} />
 
           {showHistory ? (
@@ -368,7 +491,7 @@ function QuestionBankPageContent() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                        <th className="py-3 px-4">Mode / Set</th>
+                        <th className="py-3 px-4">Mode / Subject</th>
                         <th className="py-3 px-4">Score</th>
                         <th className="py-3 px-4">Percentage</th>
                         <th className="py-3 px-4">Time</th>
@@ -383,9 +506,9 @@ function QuestionBankPageContent() {
                             <span className="font-semibold text-slate-800 capitalize">
                               {att.quiz_mode} Quiz
                             </span>
-                            {att.set_title && (
+                            {(att.subject_title || att.set_title) && (
                               <span className="block text-xs text-slate-500">
-                                {att.set_title}
+                                {att.subject_title || att.set_title}
                               </span>
                             )}
                           </td>
@@ -457,7 +580,9 @@ function QuestionBankPageContent() {
                           {qs.title}
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          {qs.question_count} Qs • by {qs.uploader_name}
+                          {qs.question_count} Qs
+                          {qs.subject_title ? ` • ${qs.subject_title}` : ''} •
+                          by {qs.uploader_name}
                         </p>
                       </button>
                     ))}
@@ -501,8 +626,16 @@ function QuestionBankPageContent() {
               ) : questions.length === 0 ? (
                 <EmptyState
                   icon={HelpCircle}
-                  title="No questions in this view yet"
-                  description="Be the first in this course to insert a standardized 4-question .txt set for everyone to study and practice."
+                  title={
+                    activeSubjectObj
+                      ? `No questions in "${activeSubjectObj.title}" yet`
+                      : 'No questions in this view yet'
+                  }
+                  description={
+                    activeSubjectObj
+                      ? 'Click "Insert Questions (.TXT)" to upload a 4-question .txt set for this subject.'
+                      : 'Be the first in this course to insert a standardized 4-question .txt set for everyone to study and practice.'
+                  }
                   action={
                     <button
                       type="button"
@@ -574,11 +707,15 @@ function QuestionBankPageContent() {
             ? activeCourseId
             : String(courses[0].id)
         }
-        onUploaded={(cid) => {
+        defaultModuleId={selectedModuleId}
+        defaultSubjects={subjects}
+        onUploaded={(cid, modId) => {
+          setActiveCourseId(cid);
+          setSelectedModuleId(modId);
           setFilterTab('all');
           setPage(1);
           setRefreshTick((t) => t + 1);
-          handleSelectCourse(cid);
+          updateRouteQuery(cid, modId);
         }}
       />
 
@@ -586,6 +723,7 @@ function QuestionBankPageContent() {
         isOpen={quizConfigOpen}
         onClose={() => setQuizConfigOpen(false)}
         courseTitle={`${activeCourseObj.course_code} — ${activeCourseObj.title}`}
+        selectedSubjectTitle={activeSubjectObj?.title ?? null}
         totalQuestions={stats.total_questions}
         topics={topics}
         questionSets={questionSets}

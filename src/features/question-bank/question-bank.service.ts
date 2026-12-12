@@ -29,10 +29,26 @@ export const questionBankService = {
     return course;
   },
 
+  async resolveCourseSubject(
+    courseId: number,
+    moduleId?: number | null
+  ) {
+    if (!moduleId) return null;
+    const mod = await courseRepository.getModuleById(moduleId);
+    if (!mod || mod.course_id !== courseId) {
+      throw new AppError(
+        'Selected subject does not belong to this course.',
+        400
+      );
+    }
+    return mod;
+  },
+
   async getCourseQuestionBank(
     courseId: number,
     studentId: number,
     filters: {
+      moduleId?: number;
       filter?: 'all' | 'my' | 'others';
       topic?: string;
       search?: string;
@@ -41,6 +57,9 @@ export const questionBankService = {
     } = {}
   ) {
     const course = await this.ensureStudentEnrolled(courseId, studentId);
+    if (filters.moduleId) {
+      await this.resolveCourseSubject(courseId, filters.moduleId);
+    }
     const data = await questionBankRepository.getCourseQuestions(
       courseId,
       studentId,
@@ -53,6 +72,7 @@ export const questionBankService = {
         course_code: course.course_code,
         category: course.category,
       },
+      subjects: data.subjects || [],
       ...data,
     };
   },
@@ -100,11 +120,17 @@ export const questionBankService = {
     courseId: number,
     studentId: number,
     file: File,
-    defaultTopic?: string | null
+    defaultTopic?: string | null,
+    moduleId?: number | null
   ) {
     await this.ensureStudentEnrolled(courseId, studentId);
+    const subjectMod = await this.resolveCourseSubject(courseId, moduleId);
+    const effectiveDefaultTopic =
+      defaultTopic?.trim() ||
+      (subjectMod ? subjectMod.title.slice(0, 100) : null);
+
     const { text, fileName } = await validateAndReadTxtFile(file);
-    const parsed = parseAndValidateQuestionTxt(text, defaultTopic);
+    const parsed = parseAndValidateQuestionTxt(text, effectiveDefaultTopic);
 
     const hashes = parsed.map((q) => computeQuestionHash(q.question_text));
     const existingHashes = await questionBankRepository.findDuplicateHashes(
@@ -123,8 +149,12 @@ export const questionBankService = {
 
     return {
       courseId,
+      moduleId: subjectMod ? subjectMod.id : null,
+      subjectTitle: subjectMod ? subjectMod.title : null,
       originalFileName: fileName,
-      suggestedTitle: fileName.replace(/\.txt$/i, '').replace(/[_-]+/g, ' ').trim() || 'Question Set',
+      suggestedTitle:
+        fileName.replace(/\.txt$/i, '').replace(/[_-]+/g, ' ').trim() ||
+        'Question Set',
       hasDuplicates: duplicateNumbers.length > 0,
       duplicateNumbers,
       questions: questionsWithDupFlag,
@@ -135,6 +165,7 @@ export const questionBankService = {
     studentId: number,
     payload: {
       courseId: number;
+      moduleId?: number | null;
       title?: string;
       originalFileName?: string;
       topic?: string | null;
@@ -151,6 +182,10 @@ export const questionBankService = {
     }
   ) {
     const course = await this.ensureStudentEnrolled(payload.courseId, studentId);
+    const subjectMod = await this.resolveCourseSubject(
+      payload.courseId,
+      payload.moduleId
+    );
 
     if (payload.questions.length !== 4) {
       throw new AppError(
@@ -190,7 +225,9 @@ export const questionBankService = {
       );
     }
 
-    const cleanTopic = payload.topic?.trim() || null;
+    const cleanTopic =
+      payload.topic?.trim() ||
+      (subjectMod ? subjectMod.title.slice(0, 100) : null);
     const prepared = payload.questions.map((q) => ({
       question_text: q.question_text.trim(),
       option_a: q.option_a.trim(),
@@ -211,6 +248,7 @@ export const questionBankService = {
 
     const saved = await questionBankRepository.createQuestionSetWithQuestions({
       courseId: payload.courseId,
+      moduleId: subjectMod ? subjectMod.id : null,
       uploadedBy: studentId,
       title: title.slice(0, 200),
       originalFileName: (payload.originalFileName || 'questions.txt').slice(0, 255),
@@ -218,8 +256,10 @@ export const questionBankService = {
     });
 
     await notificationRepository.createForCourseStudents(payload.courseId, {
-      title: `New Questions Added: ${course.course_code}`,
-      message: `4 new collaborative MCQs ("${saved.questionSet.title}") were added to ${course.title} Question Bank.`,
+      title: `New Questions Added: ${subjectMod ? subjectMod.title : course.course_code}`,
+      message: `4 new collaborative MCQs ("${saved.questionSet.title}") were added to ${course.title}${
+        subjectMod ? ` — ${subjectMod.title}` : ''
+      }.`,
       type: 'question_bank',
       reference_id: payload.courseId,
       reference_type: 'course',
@@ -232,6 +272,7 @@ export const questionBankService = {
     studentId: number,
     options: {
       courseId: number;
+      moduleId?: number | null;
       mode: QbQuizMode;
       questionCount?: number;
       questionSetId?: number;
@@ -239,15 +280,20 @@ export const questionBankService = {
     }
   ) {
     const course = await this.ensureStudentEnrolled(options.courseId, studentId);
+    const subjectMod = await this.resolveCourseSubject(
+      options.courseId,
+      options.moduleId
+    );
 
     let effectiveSetId: number | null = options.questionSetId ?? null;
     if (options.mode === 'quick' && !effectiveSetId) {
       effectiveSetId = await questionBankRepository.getLatestQuestionSetId(
-        options.courseId
+        options.courseId,
+        subjectMod?.id ?? null
       );
       if (!effectiveSetId) {
         throw new AppError(
-          'No uploaded 4-question sets are available in this course yet.',
+          'No uploaded 4-question sets are available for this selection yet.',
           400
         );
       }
@@ -260,6 +306,7 @@ export const questionBankService = {
 
     const questions = await questionBankRepository.selectQuestionsForQuiz({
       courseId: options.courseId,
+      moduleId: subjectMod?.id ?? null,
       mode: options.mode,
       limit: requestedLimit,
       questionSetId: effectiveSetId ?? undefined,
@@ -268,7 +315,7 @@ export const questionBankService = {
 
     if (questions.length === 0) {
       throw new AppError(
-        'No questions found matching the selected quiz criteria in this course.',
+        'No questions found matching the selected subject/quiz criteria in this course.',
         400
       );
     }
@@ -276,6 +323,7 @@ export const questionBankService = {
     const attempt = await questionBankRepository.createQuizAttemptWithQuestions({
       studentId,
       courseId: options.courseId,
+      moduleId: subjectMod?.id ?? null,
       questionSetId: options.mode === 'quick' ? effectiveSetId : null,
       mode: options.mode,
       questionIds: questions.map((q) => q.id),

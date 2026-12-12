@@ -15,6 +15,10 @@ export async function GET(
     const parsedCourseId = parsePositiveIntId(courseId, 'course ID');
 
     const sp = req.nextUrl.searchParams;
+    const rawModuleId = sp.get('moduleId');
+    const moduleId = rawModuleId
+      ? parsePositiveIntId(rawModuleId, 'subject ID')
+      : undefined;
     const rawFilter = sp.get('filter');
     const filter =
       rawFilter === 'my' || rawFilter === 'others' ? rawFilter : 'all';
@@ -26,7 +30,7 @@ export async function GET(
     const result = await questionBankService.getCourseQuestionBank(
       parsedCourseId,
       user.id,
-      { filter, topic, search, page, limit }
+      { moduleId, filter, topic, search, page, limit }
     );
 
     return successResponse('Question bank retrieved successfully', result);

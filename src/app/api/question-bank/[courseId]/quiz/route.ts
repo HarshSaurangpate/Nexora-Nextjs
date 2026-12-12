@@ -14,14 +14,20 @@ export async function GET(
     const { courseId } = await context.params;
     const parsedCourseId = parsePositiveIntId(courseId, 'course ID');
 
+    const rawModuleId = req.nextUrl.searchParams.get('moduleId');
+    const moduleId = rawModuleId
+      ? parsePositiveIntId(rawModuleId, 'subject ID')
+      : undefined;
+
     const data = await questionBankService.getCourseQuestionBank(
       parsedCourseId,
       user.id,
-      { page: 1, limit: 1 }
+      { moduleId, page: 1, limit: 1 }
     );
 
     return successResponse('Quiz options retrieved for course', {
       course: data.course,
+      subjects: data.subjects || [],
       totalQuestions: data.stats.total_questions,
       topics: data.topics,
       questionSets: data.questionSets,

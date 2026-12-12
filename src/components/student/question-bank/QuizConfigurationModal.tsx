@@ -9,6 +9,7 @@ interface QuizConfigurationModalProps {
   isOpen: boolean;
   onClose: () => void;
   courseTitle: string;
+  selectedSubjectTitle?: string | null;
   totalQuestions: number;
   topics: string[];
   questionSets: QuestionSetItem[];
@@ -26,6 +27,7 @@ export default function QuizConfigurationModal({
   isOpen,
   onClose,
   courseTitle,
+  selectedSubjectTitle,
   totalQuestions,
   topics,
   questionSets,
@@ -94,10 +96,15 @@ export default function QuizConfigurationModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Start Question Bank Quiz — ${courseTitle}`}
+      title={`Start Quiz — ${selectedSubjectTitle || courseTitle}`}
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        {selectedSubjectTitle && (
+          <div className="px-3.5 py-2 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-900">
+            Subject Scope: <strong>{selectedSubjectTitle}</strong>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {modes.map((m) => {
             const Icon = m.icon;

@@ -16,6 +16,7 @@ export const confirmUploadQuestionSchema = z.object({
 
 export const confirmUploadSetSchema = z.object({
   courseId: z.coerce.number().int().positive('Valid courseId is required'),
+  moduleId: z.coerce.number().int().positive().optional().nullable(),
   title: z.string().trim().min(1).max(200).optional(),
   originalFileName: z.string().trim().min(1).max(255).optional(),
   topic: z.string().trim().max(100).optional().nullable(),
@@ -26,6 +27,7 @@ export const confirmUploadSetSchema = z.object({
 
 export const startQbQuizSchema = z.object({
   courseId: z.coerce.number().int().positive('Valid courseId is required'),
+  moduleId: z.coerce.number().int().positive().optional().nullable(),
   mode: z.enum(['practice', 'quick', 'random']),
   questionCount: z.coerce.number().int().min(1).max(50).optional(),
   questionSetId: z.coerce.number().int().positive().optional(),

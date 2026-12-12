@@ -47,6 +47,11 @@ export async function POST(req: NextRequest) {
 
     const rawCourseId = formData.get('courseId');
     const courseId = parsePositiveIntId(String(rawCourseId || ''), 'courseId');
+    const rawModuleId = formData.get('moduleId');
+    const moduleId =
+      typeof rawModuleId === 'string' && rawModuleId.trim()
+        ? parsePositiveIntId(rawModuleId, 'subject ID')
+        : null;
     const file = formData.get('file');
     if (!(file instanceof File)) {
       throw new AppError('Please attach a .txt file under the "file" field.', 400);
@@ -62,13 +67,20 @@ export async function POST(req: NextRequest) {
 
     if (action === 'save') {
       await questionBankService.ensureStudentEnrolled(courseId, user.id);
+      const subjectMod = await questionBankService.resolveCourseSubject(
+        courseId,
+        moduleId
+      );
+      const effectiveTopic =
+        defaultTopic || (subjectMod ? subjectMod.title.slice(0, 100) : null);
       const { text, fileName } = await validateAndReadTxtFile(file);
-      const parsed = parseAndValidateQuestionTxt(text, defaultTopic);
+      const parsed = parseAndValidateQuestionTxt(text, effectiveTopic);
       const saved = await questionBankService.saveUploadedQuestions(user.id, {
         courseId,
+        moduleId,
         title: customTitle,
         originalFileName: fileName,
-        topic: defaultTopic,
+        topic: effectiveTopic,
         questions: parsed,
       });
       return successResponse(
@@ -82,7 +94,8 @@ export async function POST(req: NextRequest) {
       courseId,
       user.id,
       file,
-      defaultTopic
+      defaultTopic,
+      moduleId
     );
 
     return successResponse(

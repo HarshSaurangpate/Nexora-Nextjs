@@ -33,7 +33,12 @@ export default function QuestionCard({
                 {question.course_code}
               </span>
             )}
-            {question.topic && (
+            {question.subject_title && (
+              <span className="px-2.5 py-0.5 rounded-lg bg-violet-50 text-violet-700 text-xs font-medium">
+                {question.subject_title}
+              </span>
+            )}
+            {question.topic && question.topic !== question.subject_title && (
               <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
                 {question.topic}
               </span>

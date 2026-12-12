@@ -8,6 +8,7 @@ import {
   QbQuizQuestionItem,
   QuestionBankItem,
   QuestionBankStats,
+  QuestionBankSubjectItem,
   QuestionOption,
   QuestionSetItem,
 } from '@/types';
@@ -25,6 +26,7 @@ export interface QuestionBankListResult {
   stats: QuestionBankStats;
   topics: string[];
   questionSets: QuestionSetItem[];
+  subjects?: QuestionBankSubjectItem[];
 }
 
 export const questionBankRepository = {
@@ -45,6 +47,7 @@ export const questionBankRepository = {
 
   async createQuestionSetWithQuestions(data: {
     courseId: number;
+    moduleId?: number | null;
     uploadedBy: number;
     title: string;
     originalFileName: string;
@@ -65,11 +68,13 @@ export const questionBankRepository = {
     await ensureQuestionBankSchema();
 
     return withTransaction(async (connection) => {
+      const moduleId = data.moduleId ?? null;
       const [setRes] = await connection.query<ResultSetHeader>(
-        `INSERT INTO question_sets (course_id, uploaded_by, title, original_file_name, question_count, status)
-         VALUES (?, ?, ?, ?, ?, 'approved')`,
+        `INSERT INTO question_sets (course_id, module_id, uploaded_by, title, original_file_name, question_count, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'approved')`,
         [
           data.courseId,
+          moduleId,
           data.uploadedBy,
           data.title,
           data.originalFileName,
@@ -82,11 +87,12 @@ export const questionBankRepository = {
         const hash = computeQuestionHash(q.question_text);
         await connection.query(
           `INSERT INTO question_bank_questions
-           (question_set_id, course_id, question_text, question_hash, option_a, option_b, option_c, option_d, correct_option, explanation, topic, created_by, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+           (question_set_id, course_id, module_id, question_text, question_hash, option_a, option_b, option_c, option_d, correct_option, explanation, topic, created_by, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
           [
             setId,
             data.courseId,
+            moduleId,
             q.question_text,
             hash,
             q.option_a,
@@ -102,22 +108,25 @@ export const questionBankRepository = {
       }
 
       const [setRows] = await connection.query<RowDataPacket[]>(
-        `SELECT qs.*, u.full_name as uploader_name
+        `SELECT qs.*, u.full_name as uploader_name, cm.title as subject_title
          FROM question_sets qs
          JOIN users u ON qs.uploaded_by = u.id
+         LEFT JOIN course_modules cm ON qs.module_id = cm.id
          WHERE qs.id = ?`,
         [setId]
       );
 
       // Explicitly omit correct_option & explanation from public/API browse representation
       const [qRows] = await connection.query<RowDataPacket[]>(
-        `SELECT q.id, q.question_set_id, q.course_id, c.title as course_title, c.course_code,
+        `SELECT q.id, q.question_set_id, q.course_id, q.module_id, cm.title as subject_title,
+                c.title as course_title, c.course_code,
                 q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
                 q.topic, q.created_by, u.full_name as uploader_name, q.status, q.created_at,
                 0 as attempt_count
          FROM question_bank_questions q
          JOIN courses c ON q.course_id = c.id
          JOIN users u ON q.created_by = u.id
+         LEFT JOIN course_modules cm ON q.module_id = cm.id
          WHERE q.question_set_id = ?
          ORDER BY q.id ASC`,
         [setId]
@@ -134,6 +143,7 @@ export const questionBankRepository = {
     courseId: number,
     studentId: number,
     filters: {
+      moduleId?: number;
       filter?: 'all' | 'my' | 'others';
       topic?: string;
       search?: string;
@@ -149,6 +159,11 @@ export const questionBankRepository = {
 
     let where = `WHERE q.course_id = ? AND q.status = 'approved'`;
     const params: unknown[] = [courseId];
+
+    if (filters.moduleId) {
+      where += ' AND q.module_id = ?';
+      params.push(filters.moduleId);
+    }
 
     if (filters.filter === 'my') {
       where += ' AND q.created_by = ?';
@@ -166,29 +181,39 @@ export const questionBankRepository = {
     if (filters.search && filters.search.trim()) {
       const term = `%${filters.search.trim()}%`;
       where +=
-        ' AND (q.question_text LIKE ? OR q.option_a LIKE ? OR q.option_b LIKE ? OR q.option_c LIKE ? OR q.option_d LIKE ? OR q.topic LIKE ?)';
-      params.push(term, term, term, term, term, term);
+        ' AND (q.question_text LIKE ? OR q.option_a LIKE ? OR q.option_b LIKE ? OR q.option_c LIKE ? OR q.option_d LIKE ? OR q.topic LIKE ? OR cm.title LIKE ?)';
+      params.push(term, term, term, term, term, term, term);
     }
 
     const [countRows] = await pool.query<RowDataPacket[]>(
-      `SELECT COUNT(*) as total FROM question_bank_questions q ${where}`,
+      `SELECT COUNT(*) as total
+       FROM question_bank_questions q
+       LEFT JOIN course_modules cm ON q.module_id = cm.id
+       ${where}`,
       params
     );
     const total = Number((countRows[0] as { total: number })?.total ?? 0);
 
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT q.id, q.question_set_id, q.course_id, c.title as course_title, c.course_code,
+      `SELECT q.id, q.question_set_id, q.course_id, q.module_id, cm.title as subject_title,
+              c.title as course_title, c.course_code,
               q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
               q.topic, q.created_by, u.full_name as uploader_name, q.status, q.created_at,
               (SELECT COUNT(*) FROM qb_quiz_attempt_answers qaa WHERE qaa.question_id = q.id) as attempt_count
        FROM question_bank_questions q
        JOIN courses c ON q.course_id = c.id
        JOIN users u ON q.created_by = u.id
+       LEFT JOIN course_modules cm ON q.module_id = cm.id
        ${where}
        ORDER BY q.created_at DESC, q.id DESC
        LIMIT ? OFFSET ?`,
       [...params, limit, offset]
     );
+
+    const moduleFilterSql = filters.moduleId ? ' AND module_id = ?' : '';
+    const statsParams: unknown[] = filters.moduleId
+      ? [studentId, courseId, filters.moduleId]
+      : [studentId, courseId];
 
     const [statsRows] = await pool.query<RowDataPacket[]>(
       `SELECT
@@ -196,25 +221,43 @@ export const questionBankRepository = {
         COUNT(DISTINCT created_by) as total_contributors,
         SUM(CASE WHEN created_by = ? THEN 1 ELSE 0 END) as my_questions
        FROM question_bank_questions
-       WHERE course_id = ? AND status = 'approved'`,
-      [studentId, courseId]
+       WHERE course_id = ? AND status = 'approved'${moduleFilterSql}`,
+      statsParams
     );
 
+    const setFilterSql = filters.moduleId ? ' AND qs.module_id = ?' : '';
+    const setParams: unknown[] = filters.moduleId
+      ? [courseId, filters.moduleId]
+      : [courseId];
+
     const [setRows] = await pool.query<RowDataPacket[]>(
-      `SELECT qs.*, u.full_name as uploader_name,
+      `SELECT qs.*, u.full_name as uploader_name, cm.title as subject_title,
         (SELECT COUNT(*) FROM qb_quiz_attempts qa WHERE qa.question_set_id = qs.id AND qa.status = 'completed') as attempt_count
        FROM question_sets qs
        JOIN users u ON qs.uploaded_by = u.id
-       WHERE qs.course_id = ? AND qs.status = 'approved'
+       LEFT JOIN course_modules cm ON qs.module_id = cm.id
+       WHERE qs.course_id = ? AND qs.status = 'approved'${setFilterSql}
        ORDER BY qs.created_at DESC`,
-      [courseId]
+      setParams
     );
 
+    const topicParams: unknown[] = filters.moduleId
+      ? [courseId, filters.moduleId]
+      : [courseId];
     const [topicRows] = await pool.query<RowDataPacket[]>(
       `SELECT DISTINCT topic
        FROM question_bank_questions
-       WHERE course_id = ? AND status = 'approved' AND topic IS NOT NULL AND topic <> ''
+       WHERE course_id = ? AND status = 'approved'${moduleFilterSql} AND topic IS NOT NULL AND topic <> ''
        ORDER BY topic ASC`,
+      topicParams
+    );
+
+    const [subjectRows] = await pool.query<RowDataPacket[]>(
+      `SELECT cm.id, cm.course_id, cm.module_number, cm.title, cm.duration_hours,
+        (SELECT COUNT(*) FROM question_bank_questions q WHERE q.module_id = cm.id AND q.status = 'approved') as question_count
+       FROM course_modules cm
+       WHERE cm.course_id = ?
+       ORDER BY cm.module_number ASC, cm.id ASC`,
       [courseId]
     );
 
@@ -244,6 +287,7 @@ export const questionBankRepository = {
       },
       topics: topicRows.map((t) => String(t.topic)),
       questionSets: setsList,
+      subjects: subjectRows as QuestionBankSubjectItem[],
     };
   },
 
@@ -313,6 +357,7 @@ export const questionBankRepository = {
 
   async selectQuestionsForQuiz(options: {
     courseId: number;
+    moduleId?: number | null;
     mode: QbQuizMode;
     limit: number;
     questionSetId?: number;
@@ -322,6 +367,11 @@ export const questionBankRepository = {
 
     let where = `WHERE q.course_id = ? AND q.status = 'approved'`;
     const params: unknown[] = [options.courseId];
+
+    if (options.moduleId) {
+      where += ' AND q.module_id = ?';
+      params.push(options.moduleId);
+    }
 
     if (options.mode === 'quick' && options.questionSetId) {
       where += ' AND q.question_set_id = ?';
@@ -346,11 +396,12 @@ export const questionBankRepository = {
     }
 
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT q.id, q.question_set_id, q.course_id, q.question_text,
-              q.option_a, q.option_b, q.option_c, q.option_d,
+      `SELECT q.id, q.question_set_id, q.course_id, q.module_id, cm.title as subject_title,
+              q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
               q.topic, u.full_name as uploader_name
        FROM question_bank_questions q
        JOIN users u ON q.created_by = u.id
+       LEFT JOIN course_modules cm ON q.module_id = cm.id
        ${where}
        ${orderBy}
        ${limitClause}`,
@@ -363,11 +414,16 @@ export const questionBankRepository = {
     }));
   },
 
-  async getLatestQuestionSetId(courseId: number): Promise<number | null> {
+  async getLatestQuestionSetId(
+    courseId: number,
+    moduleId?: number | null
+  ): Promise<number | null> {
     await ensureQuestionBankSchema();
+    const modClause = moduleId ? ' AND module_id = ?' : '';
+    const params = moduleId ? [courseId, moduleId] : [courseId];
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT id FROM question_sets WHERE course_id = ? AND status = 'approved' ORDER BY created_at DESC, id DESC LIMIT 1`,
-      [courseId]
+      `SELECT id FROM question_sets WHERE course_id = ? AND status = 'approved'${modClause} ORDER BY created_at DESC, id DESC LIMIT 1`,
+      params
     );
     return (rows[0] as { id: number } | undefined)?.id ?? null;
   },
@@ -375,6 +431,7 @@ export const questionBankRepository = {
   async createQuizAttemptWithQuestions(data: {
     studentId: number;
     courseId: number;
+    moduleId?: number | null;
     questionSetId: number | null;
     mode: QbQuizMode;
     questionIds: number[];
@@ -384,11 +441,12 @@ export const questionBankRepository = {
     return withTransaction(async (connection) => {
       const [attemptRes] = await connection.query<ResultSetHeader>(
         `INSERT INTO qb_quiz_attempts
-         (student_id, course_id, question_set_id, quiz_mode, total_questions, status, started_at)
-         VALUES (?, ?, ?, ?, ?, 'in_progress', NOW())`,
+         (student_id, course_id, module_id, question_set_id, quiz_mode, total_questions, status, started_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'in_progress', NOW())`,
         [
           data.studentId,
           data.courseId,
+          data.moduleId ?? null,
           data.questionSetId,
           data.mode,
           data.questionIds.length,
@@ -406,10 +464,11 @@ export const questionBankRepository = {
       }
 
       const [rows] = await connection.query<RowDataPacket[]>(
-        `SELECT qa.*, c.title as course_title, c.course_code, qs.title as set_title
+        `SELECT qa.*, c.title as course_title, c.course_code, qs.title as set_title, cm.title as subject_title
          FROM qb_quiz_attempts qa
          JOIN courses c ON qa.course_id = c.id
          LEFT JOIN question_sets qs ON qa.question_set_id = qs.id
+         LEFT JOIN course_modules cm ON qa.module_id = cm.id
          WHERE qa.id = ?`,
         [attemptId]
       );
@@ -420,10 +479,11 @@ export const questionBankRepository = {
   async getAttemptById(attemptId: number): Promise<QbQuizAttemptSummary | null> {
     await ensureQuestionBankSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT qa.*, c.title as course_title, c.course_code, qs.title as set_title
+      `SELECT qa.*, c.title as course_title, c.course_code, qs.title as set_title, cm.title as subject_title
        FROM qb_quiz_attempts qa
        JOIN courses c ON qa.course_id = c.id
        LEFT JOIN question_sets qs ON qa.question_set_id = qs.id
+       LEFT JOIN course_modules cm ON qa.module_id = cm.id
        WHERE qa.id = ?`,
       [attemptId]
     );

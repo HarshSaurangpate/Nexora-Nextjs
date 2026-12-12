@@ -284,9 +284,20 @@ export interface EmailOtpRecord {
 
 export type QbQuizMode = 'practice' | 'quick' | 'random';
 
+export interface QuestionBankSubjectItem {
+  id: number;
+  course_id: number;
+  module_number: number;
+  title: string;
+  duration_hours: string | null;
+  question_count: number;
+}
+
 export interface QuestionSetItem {
   id: number;
   course_id: number;
+  module_id?: number | null;
+  subject_title?: string | null;
   uploaded_by: number;
   uploader_name?: string;
   title: string;
@@ -302,6 +313,8 @@ export interface QuestionBankItem {
   id: number;
   question_set_id: number;
   course_id: number;
+  module_id?: number | null;
+  subject_title?: string | null;
   course_title?: string;
   course_code?: string;
   question_text: string;
@@ -341,6 +354,8 @@ export interface QbQuizQuestionItem {
   id: number;
   question_set_id: number;
   course_id: number;
+  module_id?: number | null;
+  subject_title?: string | null;
   question_order: number;
   question_text: string;
   option_a: string;
@@ -355,6 +370,8 @@ export interface QbQuizAttemptSummary {
   id: number;
   student_id: number;
   course_id: number;
+  module_id?: number | null;
+  subject_title?: string | null;
   course_title?: string;
   course_code?: string;
   question_set_id: number | null;
