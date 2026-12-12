@@ -405,6 +405,8 @@ export interface QbQuizAnswerReviewItem {
   topic: string | null;
 }
 
+export * from './chat';
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
