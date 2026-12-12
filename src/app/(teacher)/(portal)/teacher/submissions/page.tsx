@@ -137,10 +137,7 @@ function TeacherSubmissionsContent() {
 
   // Load course subjects when course changes
   useEffect(() => {
-    if (!filters.course_id) {
-      setSubjects([]);
-      return;
-    }
+    if (!filters.course_id) return;
     let active = true;
     (async () => {
       try {
@@ -188,8 +185,40 @@ function TeacherSubmissionsContent() {
   }, [filters.assignment_id, filters.course_id, filters.module_id]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let active = true;
+    (async () => {
+      try {
+        if (filters.assignment_id) {
+          const res = await apiClient.get<RosterResponse>(
+            `/teacher/assignments/${filters.assignment_id}/submissions`
+          );
+          if (active && res.success && res.data) {
+            setRosterData(res.data);
+          }
+        } else {
+          const params = new URLSearchParams();
+          if (filters.course_id) params.append('course_id', filters.course_id);
+          if (filters.module_id) params.append('module_id', filters.module_id);
+          const res = await apiClient.get<AssignmentSubmission[]>(
+            `/assignments/submissions/all?${params.toString()}`
+          );
+          if (active && res.success) {
+            setRosterData(null);
+            setAllSubmissions(res.data || []);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(extractErrorMessage(err, 'Failed to load submissions'));
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [filters.assignment_id, filters.course_id, filters.module_id]);
 
   const openReviewModal = async (submissionId: number) => {
     setLoadingReview(true);
@@ -377,13 +406,16 @@ function TeacherSubmissionsContent() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
           <select
             value={filters.course_id}
-            onChange={(e) =>
+            onChange={(e) => {
+              const val = e.target.value;
+              if (!val) setSubjects([]);
+              setLoading(true);
               setFilters({
-                course_id: e.target.value,
+                course_id: val,
                 module_id: '',
                 assignment_id: '',
-              })
-            }
+              });
+            }}
             className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             aria-label="Filter by course"
           >
@@ -524,7 +556,7 @@ function TeacherSubmissionsContent() {
           </div>
 
           {loading ? (
-            <Loader message="Loading enrolled student roster..." />
+            <Loader text="Loading enrolled student roster..." />
           ) : filteredRoster.length === 0 ? (
             <EmptyState
               icon={UserCheck}
@@ -645,7 +677,7 @@ function TeacherSubmissionsContent() {
           </div>
 
           {loading ? (
-            <Loader message="Loading submissions..." />
+            <Loader text="Loading submissions..." />
           ) : filteredAllSubmissions.length === 0 ? (
             <EmptyState
               icon={CheckSquare}
@@ -737,7 +769,7 @@ function TeacherSubmissionsContent() {
         }
       >
         {loadingReview ? (
-          <Loader message="Loading student submission..." />
+          <Loader text="Loading student submission..." />
         ) : reviewTarget ? (
           <div className="space-y-4 max-h-[78vh] overflow-y-auto pr-1">
             {/* Student & Assignment Context */}
@@ -1035,7 +1067,7 @@ function TeacherSubmissionsContent() {
 
 export default function TeacherSubmissionsPage() {
   return (
-    <Suspense fallback={<Loader message="Loading submissions..." />}>
+    <Suspense fallback={<Loader text="Loading submissions..." />}>
       <TeacherSubmissionsContent />
     </Suspense>
   );

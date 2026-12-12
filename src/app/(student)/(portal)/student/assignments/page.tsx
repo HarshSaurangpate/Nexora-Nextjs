@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
@@ -50,11 +50,13 @@ function StudentAssignmentsContent() {
   const [activeCourseId, setActiveCourseId] = useState<string>(
     deepCourseId || (selectedCourse?.id ? String(selectedCourse.id) : '')
   );
+  const manualCourseSelect = useRef(false);
 
   const [subjects, setSubjects] = useState<SubjectAssignmentSummary[]>([]);
   const [selectedSubject, setSelectedSubject] =
     useState<SubjectAssignmentSummary | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [courseAssignments, setCourseAssignments] = useState<Assignment[]>([]);
 
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
@@ -77,14 +79,18 @@ function StudentAssignmentsContent() {
     let active = true;
     (async () => {
       try {
-        const res = await apiClient.get<Course[]>('/courses/my-courses');
+        const res = await apiClient.get<Course[]>('/courses/enrolled');
         if (!active) return;
         const list = res.data || [];
         setCourses(list);
-        if (!activeCourseId && list.length > 0) {
-          setActiveCourseId(
-            selectedCourse?.id ? String(selectedCourse.id) : String(list[0].id)
-          );
+        if (list.length > 0) {
+          if (deepCourseId) {
+            setActiveCourseId((prev) => prev || deepCourseId);
+          } else if (selectedCourse?.id && !manualCourseSelect.current) {
+            setActiveCourseId(String(selectedCourse.id));
+          } else {
+            setActiveCourseId((prev) => prev || String(list[0].id));
+          }
         }
       } catch (err) {
         if (active) {
@@ -99,18 +105,26 @@ function StudentAssignmentsContent() {
     return () => {
       active = false;
     };
-  }, [selectedCourse?.id, activeCourseId]);
+  }, [selectedCourse?.id, deepCourseId]);
 
   const loadSubjects = useCallback(async (courseId: string) => {
     if (!courseId) return;
     setLoadingSubjects(true);
     try {
-      const res = await apiClient.get<{
-        course: Course;
-        subjects: SubjectAssignmentSummary[];
-      }>(`/courses/${courseId}/subjects`);
-      if (res.success && res.data) {
-        setSubjects(res.data.subjects || []);
+      const [sRes, aRes] = await Promise.all([
+        apiClient.get<{
+          course: Course;
+          subjects: SubjectAssignmentSummary[];
+        }>(`/courses/${courseId}/subjects`),
+        apiClient.get<Assignment[]>('/assignments'),
+      ]);
+      if (sRes.success && sRes.data) {
+        setSubjects(sRes.data.subjects || []);
+      }
+      if (aRes.success) {
+        setCourseAssignments(
+          (aRes.data || []).filter((a) => String(a.course_id) === String(courseId))
+        );
       }
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Failed to load subjects'));
@@ -120,12 +134,39 @@ function StudentAssignmentsContent() {
   }, []);
 
   useEffect(() => {
-    if (activeCourseId) {
-      setSelectedSubject(null);
-      setAssignments([]);
-      loadSubjects(activeCourseId);
-    }
-  }, [activeCourseId, loadSubjects]);
+    if (!activeCourseId) return;
+    let active = true;
+    (async () => {
+      try {
+        const [sRes, aRes] = await Promise.all([
+          apiClient.get<{
+            course: Course;
+            subjects: SubjectAssignmentSummary[];
+          }>(`/courses/${activeCourseId}/subjects`),
+          apiClient.get<Assignment[]>('/assignments'),
+        ]);
+        if (active && sRes.success && sRes.data) {
+          setSubjects(sRes.data.subjects || []);
+        }
+        if (active && aRes.success) {
+          setCourseAssignments(
+            (aRes.data || []).filter(
+              (a) => String(a.course_id) === String(activeCourseId)
+            )
+          );
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(extractErrorMessage(err, 'Failed to load subjects'));
+        }
+      } finally {
+        if (active) setLoadingSubjects(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [activeCourseId]);
 
   const loadSubjectAssignments = useCallback(async (subjectId: number) => {
     setLoadingAssignments(true);
@@ -167,13 +208,30 @@ function StudentAssignmentsContent() {
   }, []);
 
   useEffect(() => {
-    if (deepAssignmentId) {
-      const parsedId = Number(deepAssignmentId);
-      if (Number.isInteger(parsedId) && parsedId > 0) {
-        openAssignmentDetail(parsedId);
+    if (!deepAssignmentId) return;
+    const parsedId = Number(deepAssignmentId);
+    if (!Number.isInteger(parsedId) || parsedId <= 0) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiClient.get<DetailedAssignment>(
+          `/student/assignments/${parsedId}`
+        );
+        if (active && res.success && res.data) {
+          setDetailTarget(res.data);
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(
+            extractErrorMessage(err, 'Failed to load assignment details')
+          );
+        }
       }
-    }
-  }, [deepAssignmentId, openAssignmentDetail]);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [deepAssignmentId]);
 
   const openSubject = (sub: SubjectAssignmentSummary) => {
     setSelectedSubject(sub);
@@ -278,7 +336,7 @@ function StudentAssignmentsContent() {
     );
   });
 
-  if (loadingCourses) return <Loader message="Loading your enrolled courses..." />;
+  if (loadingCourses) return <Loader text="Loading your enrolled courses..." />;
 
   if (courses.length === 0) {
     return (
@@ -348,7 +406,13 @@ function StudentAssignmentsContent() {
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={activeCourseId}
-            onChange={(e) => setActiveCourseId(e.target.value)}
+            onChange={(e) => {
+              manualCourseSelect.current = true;
+              setSelectedSubject(null);
+              setAssignments([]);
+              setLoadingSubjects(Boolean(e.target.value));
+              setActiveCourseId(e.target.value);
+            }}
             className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             aria-label="Select enrolled course"
           >
@@ -421,82 +485,142 @@ function StudentAssignmentsContent() {
           </div>
 
           {loadingSubjects ? (
-            <Loader message="Loading subjects..." />
-          ) : filteredSubjects.length === 0 ? (
-            <EmptyState
-              icon={BookOpen}
-              title="No Subjects Available"
-              description="Syllabus subjects for this course have not been added by your teacher yet."
-            />
+            <Loader text="Loading subjects..." />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filteredSubjects.map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => openSubject(sub)}
-                  className="text-left group bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
-                        Subject {sub.module_number}
-                      </span>
-                      {sub.duration_hours && (
-                        <span className="text-xs text-slate-400">
-                          {sub.duration_hours}
-                        </span>
-                      )}
-                    </div>
-                    <h2 className="text-lg font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
-                      {sub.title}
+            <div className="space-y-6">
+              {/* Direct Course Assignments Overview (ensures newly published assignments are immediately visible) */}
+              {courseAssignments.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
+                      Published Assignments in{' '}
+                      {activeCourse?.course_code || activeCourse?.title || 'This Course'}{' '}
+                      ({courseAssignments.length})
                     </h2>
-                    <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">
-                      {sub.syllabus_content}
-                    </p>
                   </div>
-
-                  <div className="space-y-3 pt-3 border-t border-slate-100">
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="bg-slate-50 rounded-xl py-2 px-1">
-                        <p className="text-xs text-slate-500">Assignments</p>
-                        <p className="text-sm font-bold text-slate-900">
-                          {sub.total_assignments}
-                        </p>
-                      </div>
-                      <div className="bg-slate-50 rounded-xl py-2 px-1">
-                        <p className="text-xs text-slate-500">Submitted</p>
-                        <p className="text-sm font-bold text-indigo-600">
-                          {sub.total_submissions}
-                        </p>
-                      </div>
-                      <div className="bg-slate-50 rounded-xl py-2 px-1">
-                        <p className="text-xs text-slate-500">Evaluated</p>
-                        <p className="text-sm font-bold text-emerald-600">
-                          {sub.evaluated_count}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span
-                        className={
-                          sub.pending_evaluations > 0
-                            ? 'text-amber-600'
-                            : 'text-emerald-600'
-                        }
-                      >
-                        {sub.pending_evaluations > 0
-                          ? `${sub.pending_evaluations} pending / action needed`
-                          : 'All caught up'}
-                      </span>
-                      <span className="text-indigo-600 group-hover:translate-x-0.5 transition-transform">
-                        Open Subject →
-                      </span>
-                    </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {courseAssignments.map((a) => {
+                      const subStatus = a.submission_id
+                        ? a.submission_status
+                        : 'not_submitted';
+                      return (
+                        <div
+                          key={a.id}
+                          className="bg-white border border-indigo-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs hover:shadow-sm transition-shadow"
+                        >
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <SubmissionStatusBadge
+                                status={subStatus}
+                                isLate={a.is_late}
+                              />
+                              {a.subject_name && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold truncate max-w-xs">
+                                  {a.subject_name}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-base font-bold text-slate-900">
+                              {a.title}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Max Marks: {a.max_marks}
+                              {a.due_date
+                                ? ` • Due ${new Date(a.due_date).toLocaleString()}`
+                                : ' • Open deadline'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openAssignmentDetail(a.id)}
+                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shrink-0"
+                          >
+                            {a.submission_id ? 'View / Manage' : 'View & Submit'}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-                </button>
-              ))}
+                </div>
+              )}
+
+              {filteredSubjects.length === 0 ? (
+                <EmptyState
+                  icon={BookOpen}
+                  title="No Subjects Available"
+                  description="Syllabus subjects for this course have not been added by your teacher yet."
+                />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {filteredSubjects.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => openSubject(sub)}
+                      className="text-left group bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                            Subject {sub.module_number}
+                          </span>
+                          {sub.duration_hours && (
+                            <span className="text-xs text-slate-400">
+                              {sub.duration_hours}
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="text-lg font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                          {sub.title}
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">
+                          {sub.syllabus_content}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 pt-3 border-t border-slate-100">
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="bg-slate-50 rounded-xl py-2 px-1">
+                            <p className="text-xs text-slate-500">Assignments</p>
+                            <p className="text-sm font-bold text-slate-900">
+                              {sub.total_assignments}
+                            </p>
+                          </div>
+                          <div className="bg-slate-50 rounded-xl py-2 px-1">
+                            <p className="text-xs text-slate-500">Submitted</p>
+                            <p className="text-sm font-bold text-indigo-600">
+                              {sub.total_submissions}
+                            </p>
+                          </div>
+                          <div className="bg-slate-50 rounded-xl py-2 px-1">
+                            <p className="text-xs text-slate-500">Evaluated</p>
+                            <p className="text-sm font-bold text-emerald-600">
+                              {sub.evaluated_count}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs font-semibold">
+                          <span
+                            className={
+                              sub.pending_evaluations > 0
+                                ? 'text-amber-600'
+                                : 'text-emerald-600'
+                            }
+                          >
+                            {sub.pending_evaluations > 0
+                              ? `${sub.pending_evaluations} pending / action needed`
+                              : 'All caught up'}
+                          </span>
+                          <span className="text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+                            Open Subject →
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -540,7 +664,7 @@ function StudentAssignmentsContent() {
           </div>
 
           {loadingAssignments ? (
-            <Loader message="Loading assignments..." />
+            <Loader text="Loading assignments..." />
           ) : filteredAssignments.length === 0 ? (
             <EmptyState
               icon={FileText}
@@ -657,7 +781,7 @@ function StudentAssignmentsContent() {
         title={detailTarget?.title || 'Loading Assignment...'}
       >
         {loadingDetail ? (
-          <Loader message="Loading assignment details..." />
+          <Loader text="Loading assignment details..." />
         ) : detailTarget ? (
           <div className="space-y-4 max-h-[78vh] overflow-y-auto pr-1">
             {/* Status + Meta */}
@@ -957,7 +1081,7 @@ function StudentAssignmentsContent() {
 
 export default function StudentAssignmentsPage() {
   return (
-    <Suspense fallback={<Loader message="Loading assignments..." />}>
+    <Suspense fallback={<Loader text="Loading assignments..." />}>
       <StudentAssignmentsContent />
     </Suspense>
   );

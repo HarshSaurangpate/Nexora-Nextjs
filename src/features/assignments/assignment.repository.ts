@@ -957,7 +957,7 @@ export const assignmentRepository = {
         `INSERT INTO assignment_submission_versions (
           submission_id, version_number, file_url, original_filename, mime_type, file_size,
           submission_text, is_late
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           submissionId,
           nextVersion,

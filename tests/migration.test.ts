@@ -42,6 +42,15 @@ import { questionBankRepository } from '@/features/question-bank/question-bank.r
 import { notificationRepository } from '@/features/notifications/notification.repository';
 import { GET as getHealth } from '@/app/api/health/route';
 import { GET as getCourseSubjectsRoute } from '@/app/api/courses/[id]/subjects/route';
+import {
+  GET as getTeacherSubjectAssignments,
+  POST as postTeacherSubjectAssignment,
+} from '@/app/api/teacher/subjects/[subjectId]/assignments/route';
+import { DELETE as deleteTeacherAssignment } from '@/app/api/teacher/assignments/[assignmentId]/route';
+import { GET as getStudentSubjectAssignments } from '@/app/api/student/subjects/[subjectId]/assignments/route';
+import { GET as getTeacherAssignmentRoster } from '@/app/api/teacher/assignments/[assignmentId]/submissions/route';
+import { POST as evaluateTeacherSubmission } from '@/app/api/teacher/submissions/[submissionId]/evaluate/route';
+import { POST as reopenTeacherSubmission } from '@/app/api/teacher/submissions/[submissionId]/request-resubmission/route';
 import { saveUploadedFile, readStoredUploadFile } from '@/lib/security/upload';
 import { GET as getCourses, POST as postCourses } from '@/app/api/courses/route';
 import {
@@ -2674,7 +2683,11 @@ test('Phase 3: Secure academic file upload validates extensions/magic bytes & su
 
     const okTeacher = await getCourseSubjectsRoute(
       new NextRequest('http://localhost:3000/api/courses/7/subjects', {
-        headers: { cookie: `edusphere_token=${teacherToken}` },
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
       }),
       { params: Promise.resolve({ id: '7' }) }
     );
@@ -2696,5 +2709,367 @@ test('Phase 3: Secure academic file upload validates extensions/magic bytes & su
     courseRepository.isTeacherAssigned = origIsAssigned;
     courseRepository.isEnrolled = origIsEnrolled;
     assignmentRepository.getSubjectsWithStats = origGetSubjects;
+  }
+});
+
+test('Phase 4-6: Subject-wise assignments, draft isolation, archive protection, roster & evaluation workflow', async () => {
+  const origFindCourse = courseRepository.findById;
+  const origIsAssigned = courseRepository.isTeacherAssigned;
+  const origIsEnrolled = courseRepository.isEnrolled;
+  const origFindSubj = assignmentRepository.findSubjectById;
+  const origFindBySubjTeacher = assignmentRepository.findBySubjectForTeacher;
+  const origFindBySubjStudent = assignmentRepository.findBySubjectForStudent;
+  const origCreateAssign = assignmentRepository.create;
+  const origFindAssign = assignmentRepository.findById;
+  const origHasSubs = assignmentRepository.hasSubmissions;
+  const origRoster = assignmentRepository.getAssignmentRosterWithSubmissions;
+  const origGetSubById = assignmentRepository.getSubmissionById;
+  const origGetStudentSub = assignmentRepository.getStudentSubmission;
+  const origCreateSub = assignmentRepository.createSubmission;
+  const origResubmitSub = assignmentRepository.resubmitSubmission;
+  const origEvalSub = assignmentRepository.evaluateSubmission;
+  const origReopenSub = assignmentRepository.reopenSubmissionForResubmit;
+  const origNotifCreate = notificationRepository.create;
+  const origNotifCourse = notificationRepository.createForCourseStudents;
+
+  try {
+    const teacherToken = generateToken({ id: 1, email: 't1@test.com', role: 'teacher' });
+    const outsiderTeacherToken = generateToken({ id: 99, email: 't99@test.com', role: 'teacher' });
+    const studentToken = generateToken({ id: 3, email: 's3@test.com', role: 'student' });
+
+    courseRepository.findById = async (id) =>
+      id === 7
+        ? {
+            id: 7,
+            title: 'PGCP-MC',
+            course_code: 'PGCP-MC',
+            description: null,
+            category: 'Mobile',
+            thumbnail_url: null,
+            teacher_id: 1,
+          }
+        : null;
+    courseRepository.isTeacherAssigned = async (cid, tid) => cid === 7 && tid === 1;
+    courseRepository.isEnrolled = async (cid, sid) => cid === 7 && sid === 3;
+    assignmentRepository.findSubjectById = async (sid) =>
+      sid === 11
+        ? {
+            id: 11,
+            course_id: 7,
+            module_number: 1,
+            title: 'Java Programming',
+            duration_hours: '40h',
+            course_title: 'PGCP-MC',
+            course_code: 'PGCP-MC',
+            teacher_id: 1,
+          }
+        : null;
+    notificationRepository.create = async () => 1;
+    notificationRepository.createForCourseStudents = async () => {};
+
+    // 1. Unassigned teacher is blocked from subject assignments (403)
+    const blockedTeacherRes = await getTeacherSubjectAssignments(
+      new NextRequest('http://localhost:3000/api/teacher/subjects/11/assignments', {
+        headers: { cookie: `edusphere_token=${outsiderTeacherToken}` },
+      }),
+      { params: Promise.resolve({ subjectId: '11' }) }
+    );
+    assert.equal(blockedTeacherRes.status, 403);
+
+    // 2. Assigned teacher creates draft assignment -> students NOT notified yet
+    let notifCalled = 0;
+    notificationRepository.createForCourseStudents = async () => {
+      notifCalled += 1;
+    };
+    assignmentRepository.create = async (data) => ({
+      id: 501,
+      course_id: data.course_id,
+      module_id: data.module_id ?? null,
+      title: data.title,
+      description: data.description ?? null,
+      instructions: null,
+      attachment_url: null,
+      due_date: null,
+      max_marks: data.max_marks ?? 100,
+      allow_late_submission: false,
+      allow_resubmission: true,
+      status: data.status ?? 'draft',
+    });
+
+    const createDraftRes = await postTeacherSubjectAssignment(
+      new NextRequest('http://localhost:3000/api/teacher/subjects/11/assignments', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+        body: JSON.stringify({
+          title: 'Java Lab Draft',
+          max_marks: 50,
+          status: 'draft',
+        }),
+      }),
+      { params: Promise.resolve({ subjectId: '11' }) }
+    );
+    assert.equal(createDraftRes.status, 201);
+    assert.equal(notifCalled, 0);
+
+    // 3. Student cannot view draft assignment (404)
+    assignmentRepository.findById = async (id) =>
+      id === 501
+        ? {
+            id: 501,
+            course_id: 7,
+            module_id: 11,
+            title: 'Java Lab Draft',
+            description: null,
+            instructions: null,
+            attachment_url: null,
+            due_date: null,
+            max_marks: 50,
+            allow_late_submission: false,
+            allow_resubmission: true,
+            status: 'draft',
+            teacher_id: 1,
+          }
+        : null;
+    await assert.rejects(
+      () => assignmentService.getAssignmentById(501, { id: 3, role: 'student' }),
+      (err: { statusCode?: number }) => err?.statusCode === 404
+    );
+
+    // 4. Hard-delete is blocked (409) when assignment has submissions
+    assignmentRepository.hasSubmissions = async () => true;
+    const delConflict = await deleteTeacherAssignment(
+      new NextRequest('http://localhost:3000/api/teacher/assignments/501', {
+        method: 'DELETE',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+      }),
+      { params: Promise.resolve({ assignmentId: '501' }) }
+    );
+    assert.equal(delConflict.status, 409);
+
+    // 5. Student subject assignments endpoint enforces enrollment & returns published items
+    assignmentRepository.findBySubjectForStudent = async () => [];
+    const stuSubjOk = await getStudentSubjectAssignments(
+      new NextRequest('http://localhost:3000/api/student/subjects/11/assignments', {
+        headers: { cookie: `edusphere_token=${studentToken}` },
+      }),
+      { params: Promise.resolve({ subjectId: '11' }) }
+    );
+    assert.equal(stuSubjOk.status, 200);
+
+    // 6. Teacher assignment roster returns both Submitted & Not Submitted students
+    assignmentRepository.findById = async () => ({
+      id: 502,
+      course_id: 7,
+      module_id: 11,
+      title: 'Java Lab 1',
+      description: null,
+      instructions: null,
+      attachment_url: null,
+      due_date: null,
+      max_marks: 100,
+      allow_late_submission: false,
+      allow_resubmission: true,
+      status: 'published',
+      teacher_id: 1,
+    });
+    assignmentRepository.getAssignmentRosterWithSubmissions = async () => [
+      {
+        student_id: 3,
+        student_name: 'Student A',
+        student_email: 'a@test.com',
+        enrolled_at: new Date().toISOString(),
+        submission: {
+          id: 90,
+          assignment_id: 502,
+          student_id: 3,
+          file_url: '/uploads/assignments/sub.pdf',
+          original_filename: 'Lab1.pdf',
+          submission_text: 'Done',
+          submitted_at: new Date().toISOString(),
+          marks: null,
+          feedback: null,
+          evaluated_at: null,
+          status: 'submitted',
+          current_version: 1,
+        },
+      },
+      {
+        student_id: 4,
+        student_name: 'Student B',
+        student_email: 'b@test.com',
+        enrolled_at: new Date().toISOString(),
+        submission: null,
+      },
+    ];
+
+    const rosterRes = await getTeacherAssignmentRoster(
+      new NextRequest('http://localhost:3000/api/teacher/assignments/502/submissions', {
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+      }),
+      { params: Promise.resolve({ assignmentId: '502' }) }
+    );
+    assert.equal(rosterRes.status, 200);
+    const rosterJson = await rosterRes.json();
+    assert.equal(rosterJson.data.stats.total_students, 2);
+    assert.equal(rosterJson.data.stats.submitted_count, 1);
+    assert.equal(rosterJson.data.stats.not_submitted_count, 1);
+
+    // 7. Evaluated submission rejects resubmission until teacher reopens, and rejects > max_marks
+    assignmentRepository.getSubmissionById = async () => ({
+      id: 90,
+      assignment_id: 502,
+      student_id: 3,
+      file_url: '/uploads/assignments/sub.pdf',
+      submission_text: 'Done',
+      submitted_at: new Date().toISOString(),
+      marks: 85,
+      feedback: 'Good work',
+      evaluated_at: new Date().toISOString(),
+      status: 'evaluated',
+      current_version: 1,
+      allow_resubmit: false,
+      max_marks: 100,
+      course_id: 7,
+      teacher_id: 1,
+      assignment_title: 'Java Lab 1',
+    });
+
+    // Reject marks > max_marks
+    const tooHighRes = await evaluateTeacherSubmission(
+      new NextRequest('http://localhost:3000/api/teacher/submissions/90/evaluate', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+        body: JSON.stringify({
+          evaluation_status: 'evaluated',
+          marks: 150,
+          feedback: 'Too high',
+        }),
+      }),
+      { params: Promise.resolve({ submissionId: '90' }) }
+    );
+    assert.equal(tooHighRes.status, 400);
+
+    // Block evaluated student from resubmitting without reopen
+    assignmentRepository.getStudentSubmission = async () => ({
+      id: 90,
+      assignment_id: 502,
+      student_id: 3,
+      file_url: '/uploads/assignments/sub.pdf',
+      submission_text: 'Done',
+      submitted_at: new Date().toISOString(),
+      marks: 85,
+      feedback: 'Good',
+      evaluated_at: new Date().toISOString(),
+      status: 'evaluated',
+      allow_resubmit: false,
+      current_version: 1,
+    });
+    await assert.rejects(
+      () => assignmentService.submitAssignment(502, 3, null, 'Trying overwrite'),
+      (err: { statusCode?: number }) => err?.statusCode === 409
+    );
+
+    // Teacher reopens resubmission
+    assignmentRepository.reopenSubmissionForResubmit = async () => ({
+      id: 90,
+      assignment_id: 502,
+      student_id: 3,
+      file_url: '/uploads/assignments/sub.pdf',
+      submission_text: 'Done',
+      submitted_at: new Date().toISOString(),
+      marks: null,
+      feedback: 'Add exception handling',
+      incomplete_reason: 'Add exception handling',
+      evaluated_at: new Date().toISOString(),
+      status: 'needs_resubmission',
+      allow_resubmit: true,
+      current_version: 1,
+    });
+    const reopenRes = await reopenTeacherSubmission(
+      new NextRequest('http://localhost:3000/api/teacher/submissions/90/request-resubmission', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+        body: JSON.stringify({ reason: 'Add exception handling' }),
+      }),
+      { params: Promise.resolve({ submissionId: '90' }) }
+    );
+    assert.equal(reopenRes.status, 200);
+
+    // Now student resubmits v2 cleanly
+    assignmentRepository.getStudentSubmission = async () => ({
+      id: 90,
+      assignment_id: 502,
+      student_id: 3,
+      file_url: '/uploads/assignments/sub.pdf',
+      submission_text: 'Done',
+      submitted_at: new Date().toISOString(),
+      marks: null,
+      feedback: 'Add exception handling',
+      evaluated_at: new Date().toISOString(),
+      status: 'needs_resubmission',
+      allow_resubmit: true,
+      current_version: 1,
+    });
+    assignmentRepository.resubmitSubmission = async (_sid, data) => ({
+      id: 90,
+      assignment_id: 502,
+      student_id: 3,
+      file_url: data.file_url,
+      submission_text: data.submission_text,
+      submitted_at: new Date().toISOString(),
+      marks: null,
+      feedback: null,
+      evaluated_at: null,
+      status: 'submitted',
+      current_version: 2,
+      is_late: data.is_late,
+    });
+    const v2 = await assignmentService.submitAssignment(502, 3, null, 'Fixed try/catch');
+    assert.equal(v2.current_version, 2);
+  } finally {
+    courseRepository.findById = origFindCourse;
+    courseRepository.isTeacherAssigned = origIsAssigned;
+    courseRepository.isEnrolled = origIsEnrolled;
+    assignmentRepository.findSubjectById = origFindSubj;
+    assignmentRepository.findBySubjectForTeacher = origFindBySubjTeacher;
+    assignmentRepository.findBySubjectForStudent = origFindBySubjStudent;
+    assignmentRepository.create = origCreateAssign;
+    assignmentRepository.findById = origFindAssign;
+    assignmentRepository.hasSubmissions = origHasSubs;
+    assignmentRepository.getAssignmentRosterWithSubmissions = origRoster;
+    assignmentRepository.getSubmissionById = origGetSubById;
+    assignmentRepository.getStudentSubmission = origGetStudentSub;
+    assignmentRepository.createSubmission = origCreateSub;
+    assignmentRepository.resubmitSubmission = origResubmitSub;
+    assignmentRepository.evaluateSubmission = origEvalSub;
+    assignmentRepository.reopenSubmissionForResubmit = origReopenSub;
+    notificationRepository.create = origNotifCreate;
+    notificationRepository.createForCourseStudents = origNotifCourse;
+    assignmentRepository.findBySubjectForTeacher = origFindBySubjTeacher;
+    assignmentRepository.createSubmission = origCreateSub;
+    assignmentRepository.evaluateSubmission = origEvalSub;
   }
 });

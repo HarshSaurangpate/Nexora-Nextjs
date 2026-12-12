@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import {
@@ -39,7 +39,7 @@ export default function StudentSubmissionsPage() {
     let active = true;
     (async () => {
       try {
-        const res = await apiClient.get<Course[]>('/courses/my-courses');
+        const res = await apiClient.get<Course[]>('/courses/enrolled');
         if (!active) return;
         const list = res.data || [];
         setCourses(list);
@@ -56,10 +56,7 @@ export default function StudentSubmissionsPage() {
   }, [selectedCourse?.id, courseFilter]);
 
   useEffect(() => {
-    if (!courseFilter) {
-      setSubjects([]);
-      return;
-    }
+    if (!courseFilter) return;
     let active = true;
     (async () => {
       try {
@@ -79,27 +76,32 @@ export default function StudentSubmissionsPage() {
     };
   }, [courseFilter]);
 
-  const loadSubmissions = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (courseFilter) params.append('course_id', courseFilter);
-      if (subjectFilter) params.append('module_id', subjectFilter);
-      if (statusFilter) params.append('status', statusFilter);
-      const res = await apiClient.get<AssignmentSubmission[]>(
-        `/student/submissions?${params.toString()}`
-      );
-      if (res.success) setSubmissions(res.data || []);
-    } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to load your submissions'));
-    } finally {
-      setLoading(false);
-    }
-  }, [courseFilter, subjectFilter, statusFilter]);
-
   useEffect(() => {
-    loadSubmissions();
-  }, [loadSubmissions]);
+    let active = true;
+    (async () => {
+      try {
+        const params = new URLSearchParams();
+        if (courseFilter) params.append('course_id', courseFilter);
+        if (subjectFilter) params.append('module_id', subjectFilter);
+        if (statusFilter) params.append('status', statusFilter);
+        const res = await apiClient.get<AssignmentSubmission[]>(
+          `/student/submissions?${params.toString()}`
+        );
+        if (active && res.success) setSubmissions(res.data || []);
+      } catch (err) {
+        if (active) {
+          toast.error(
+            extractErrorMessage(err, 'Failed to load your submissions')
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [courseFilter, subjectFilter, statusFilter]);
 
   const evaluatedSubs = submissions.filter(
     (s) =>
@@ -130,7 +132,10 @@ export default function StudentSubmissionsPage() {
           <select
             value={courseFilter}
             onChange={(e) => {
-              setCourseFilter(e.target.value);
+              const val = e.target.value;
+              if (!val) setSubjects([]);
+              setLoading(true);
+              setCourseFilter(val);
               setSubjectFilter('');
             }}
             className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800"
@@ -216,7 +221,7 @@ export default function StudentSubmissionsPage() {
       </div>
 
       {loading ? (
-        <Loader message="Loading your submissions..." />
+        <Loader text="Loading your submissions..." />
       ) : submissions.length === 0 ? (
         <EmptyState
           icon={FileCheck}

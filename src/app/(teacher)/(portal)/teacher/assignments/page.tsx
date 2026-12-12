@@ -178,12 +178,29 @@ export default function TeacherAssignmentsPage() {
   }, []);
 
   useEffect(() => {
-    if (activeCourseId) {
-      setSelectedSubject(null);
-      setAssignments([]);
-      loadSubjects(activeCourseId);
-    }
-  }, [activeCourseId, loadSubjects]);
+    if (!activeCourseId) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiClient.get<{
+          course: Course;
+          subjects: SubjectAssignmentSummary[];
+        }>(`/courses/${activeCourseId}/subjects`);
+        if (active && res.success && res.data) {
+          setSubjects(res.data.subjects || []);
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(extractErrorMessage(err, 'Failed to load course subjects'));
+        }
+      } finally {
+        if (active) setLoadingSubjects(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [activeCourseId]);
 
   const loadSubjectAssignments = useCallback(
     async (subjectId: number, includeArchived = showArchived) => {
@@ -215,12 +232,6 @@ export default function TeacherAssignmentsPage() {
     setStatusFilter('all');
     loadSubjectAssignments(subject.id, showArchived);
   };
-
-  useEffect(() => {
-    if (selectedSubject) {
-      loadSubjectAssignments(selectedSubject.id, showArchived);
-    }
-  }, [showArchived, selectedSubject, loadSubjectAssignments]);
 
   const openCreate = () => {
     if (!selectedSubject) return;
@@ -427,7 +438,7 @@ export default function TeacherAssignmentsPage() {
     );
   });
 
-  if (loadingCourses) return <Loader message="Loading your courses..." />;
+  if (loadingCourses) return <Loader text="Loading your courses..." />;
 
   const totalSubjectAssignments = subjects.reduce(
     (sum, s) => sum + s.total_assignments,
@@ -465,7 +476,12 @@ export default function TeacherAssignmentsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={activeCourseId}
-            onChange={(e) => setActiveCourseId(e.target.value)}
+            onChange={(e) => {
+              setSelectedSubject(null);
+              setAssignments([]);
+              setLoadingSubjects(Boolean(e.target.value));
+              setActiveCourseId(e.target.value);
+            }}
             className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             aria-label="Select assigned course"
           >
@@ -541,7 +557,7 @@ export default function TeacherAssignmentsPage() {
           </div>
 
           {loadingSubjects ? (
-            <Loader message="Loading syllabus subjects..." />
+            <Loader text="Loading syllabus subjects..." />
           ) : filteredSubjects.length === 0 ? (
             <EmptyState
               icon={BookOpen}
@@ -675,7 +691,13 @@ export default function TeacherAssignmentsPage() {
                 <input
                   type="checkbox"
                   checked={showArchived}
-                  onChange={(e) => setShowArchived(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setShowArchived(checked);
+                    if (selectedSubject) {
+                      loadSubjectAssignments(selectedSubject.id, checked);
+                    }
+                  }}
                   className="checkbox checkbox-xs checkbox-primary"
                 />
                 Show archived
@@ -696,7 +718,7 @@ export default function TeacherAssignmentsPage() {
 
           {/* Assignment List */}
           {loadingAssignments ? (
-            <Loader message="Loading assignments..." />
+            <Loader text="Loading assignments..." />
           ) : filteredAssignments.length === 0 ? (
             <EmptyState
               icon={FileText}
