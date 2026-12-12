@@ -48,6 +48,9 @@ import { POST as startQbQuiz } from '@/app/api/question-bank/quizzes/start/route
 import { POST as checkPracticeAns } from '@/app/api/question-bank/quizzes/[attemptId]/check-answer/route';
 import { POST as submitQbQuiz } from '@/app/api/question-bank/quizzes/[attemptId]/submit/route';
 import { GET as getQbResult } from '@/app/api/question-bank/quizzes/[attemptId]/result/route';
+import { GET as getTeacherAssignedCourses } from '@/app/api/teacher/courses/route';
+import { GET as getTeacherCourseDashboard } from '@/app/api/teacher/courses/[courseId]/dashboard/route';
+import { dashboardRepository } from '@/features/dashboard/dashboard.repository';
 import { detectProhibitedLanguage } from '@/features/chat/chat.moderation';
 import { chatPermissions } from '@/features/chat/chat.permissions';
 import { chatRepository } from '@/features/chat/chat.repository';
@@ -1977,4 +1980,156 @@ test('Phase 2: Teachers and students are blocked (403) from creating, editing, o
     () => courseService.deleteCourse(7, 1, 'teacher'),
     (err: { statusCode?: number }) => err?.statusCode === 403
   );
+});
+
+test('Phase 3: Teacher courses and course-specific dashboard enforce assignment ownership and course scoping', async () => {
+  const teacher1Token = generateToken({
+    id: 1,
+    email: 't1@edusphere.com',
+    role: 'teacher',
+  });
+  const teacher2Token = generateToken({
+    id: 2,
+    email: 't2@edusphere.com',
+    role: 'teacher',
+  });
+  const studentToken = generateToken({
+    id: 3,
+    email: 's3@edusphere.com',
+    role: 'student',
+  });
+
+  const origFindAll = courseRepository.findAll;
+  const origFindById = courseRepository.findById;
+  const origCourseDashboard = dashboardRepository.getTeacherCourseDashboardData;
+
+  try {
+    courseRepository.findAll = async (teacherId) =>
+      teacherId === 1
+        ? [
+            {
+              id: 7,
+              title: 'Mobile Computing',
+              description: 'MC desc',
+              course_code: 'PGCP-MC',
+              category: 'Software Development',
+              thumbnail_url: null,
+              teacher_id: 1,
+              student_count: 14,
+              module_count: 10,
+            },
+          ]
+        : [];
+
+    courseRepository.findById = async (id: number) =>
+      id === 7
+        ? {
+            id: 7,
+            title: 'Mobile Computing',
+            description: 'MC desc',
+            course_code: 'PGCP-MC',
+            category: 'Software Development',
+            thumbnail_url: null,
+            teacher_id: 1,
+          }
+        : null;
+
+    dashboardRepository.getTeacherCourseDashboardData = async (courseId: number) => ({
+      stats: {
+        total_courses: 1,
+        total_students: courseId === 7 ? 14 : 0,
+        total_assignments: 3,
+        pending_submissions: 2,
+        evaluated_submissions: 5,
+        upcoming_quizzes: 1,
+        total_quizzes: 2,
+        total_modules: 10,
+        total_materials: 4,
+        attendance_rate: 92,
+        attendance_records: 24,
+        course_progress: 65,
+      },
+      attendance_stats: { total: 24, present: 20, late: 2, absent: 2, rate: 92 },
+      attendance_chart: [
+        { name: 'Present', value: 20 },
+        { name: 'Late', value: 2 },
+        { name: 'Absent', value: 2 },
+      ],
+      course_progress: {
+        total_modules: 10,
+        total_assignments: 3,
+        evaluated_submissions: 5,
+        total_submitted: 7,
+        total_expected_submissions: 42,
+        completion_percentage: 65,
+      },
+      enrollment_stats: [],
+      submission_stats: [],
+      course_performance: [],
+      recent_activities: [],
+      upcoming_events: [],
+    });
+
+    // Assigned teacher gets assigned courses only; teacher 2 gets empty list; student gets 403
+    const t1ListRes = await getTeacherAssignedCourses(
+      new NextRequest('http://localhost:3000/api/teacher/courses', {
+        headers: { cookie: `edusphere_token=${teacher1Token}` },
+      })
+    );
+    assert.equal(t1ListRes.status, 200);
+    const t1ListBody = (await t1ListRes.json()) as { data: Array<{ id: number }> };
+    assert.equal(t1ListBody.data.length, 1);
+    assert.equal(t1ListBody.data[0].id, 7);
+
+    const t2ListRes = await getTeacherAssignedCourses(
+      new NextRequest('http://localhost:3000/api/teacher/courses', {
+        headers: { cookie: `edusphere_token=${teacher2Token}` },
+      })
+    );
+    assert.equal(t2ListRes.status, 200);
+    const t2ListBody = (await t2ListRes.json()) as { data: unknown[] };
+    assert.equal(t2ListBody.data.length, 0);
+
+    const studentListRes = await getTeacherAssignedCourses(
+      new NextRequest('http://localhost:3000/api/teacher/courses', {
+        headers: { cookie: `edusphere_token=${studentToken}` },
+      })
+    );
+    assert.equal(studentListRes.status, 403);
+
+    // Course dashboard allowed for assigned teacher (200), blocked for other teacher (403) and student (403)
+    const dashOkRes = await getTeacherCourseDashboard(
+      new NextRequest('http://localhost:3000/api/teacher/courses/7/dashboard', {
+        headers: { cookie: `edusphere_token=${teacher1Token}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(dashOkRes.status, 200);
+    const dashOkBody = (await dashOkRes.json()) as {
+      data: { course: { course_code: string }; stats: { attendance_rate: number; total_students: number } };
+    };
+    assert.equal(dashOkBody.data.course.course_code, 'PGCP-MC');
+    assert.equal(dashOkBody.data.stats.total_students, 14);
+    assert.equal(dashOkBody.data.stats.attendance_rate, 92);
+
+    const dashForbiddenTeacher = await getTeacherCourseDashboard(
+      new NextRequest('http://localhost:3000/api/teacher/courses/7/dashboard', {
+        headers: { cookie: `edusphere_token=${teacher2Token}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(dashForbiddenTeacher.status, 403);
+
+    const dashForbiddenStudent = await getTeacherCourseDashboard(
+      new NextRequest('http://localhost:3000/api/teacher/courses/7/dashboard', {
+        headers: { cookie: `edusphere_token=${studentToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(dashForbiddenStudent.status, 403);
+  } finally {
+    courseRepository.findAll = origFindAll;
+    courseRepository.findById = origFindById;
+    dashboardRepository.getTeacherCourseDashboardData = origCourseDashboard;
+  }
 });

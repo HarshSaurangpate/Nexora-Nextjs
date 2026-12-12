@@ -23,6 +23,7 @@ import { UserRole } from '@/types';
 const TEACHER_LINKS = [
   { to: '/teacher/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/teacher/courses', label: 'Courses', icon: BookOpen },
+  { to: '/teacher/select-course', label: 'Switch Course', icon: ArrowLeftRight },
   { to: '/teacher/chat', label: 'Chat', icon: MessageCircle },
   { to: '/teacher/assignments', label: 'Assignments', icon: FileText },
   { to: '/teacher/submissions', label: 'Submissions', icon: CheckSquare },

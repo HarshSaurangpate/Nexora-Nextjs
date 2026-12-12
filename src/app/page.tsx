@@ -16,7 +16,9 @@ export default function HomePage() {
       return;
     }
     if (user.role === 'teacher') {
-      router.replace('/teacher/dashboard');
+      router.replace(
+        selectedCourse ? '/teacher/dashboard' : '/teacher/select-course'
+      );
       return;
     }
     router.replace(

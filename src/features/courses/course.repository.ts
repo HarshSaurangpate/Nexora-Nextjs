@@ -6,7 +6,8 @@ export const courseRepository = {
   async findAll(teacherId: number | null = null): Promise<Course[]> {
     let query = `
       SELECT c.*, u.full_name as teacher_name,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count
+        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count,
+        (SELECT COUNT(*) FROM course_modules WHERE course_id = c.id) as module_count
       FROM courses c
       JOIN users u ON c.teacher_id = u.id
     `;

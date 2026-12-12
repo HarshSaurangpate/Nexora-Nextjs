@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { CalendarCheck, Save, BarChart3, Users } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   AttendanceRecord,
   AttendanceStatus,
@@ -15,6 +16,7 @@ import Loader from '@/components/common/Loader';
 import EmptyState from '@/components/common/EmptyState';
 
 export default function TeacherAttendancePage() {
+  const { selectedCourse: activeCourse } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourse, setSelectedCourse] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -35,7 +37,11 @@ export default function TeacherAttendancePage() {
         const res = await apiClient.get<Course[]>('/courses');
         if (res.success && res.data && res.data.length > 0) {
           setCourses(res.data);
-          setSelectedCourse(String(res.data[0].id));
+          const preferred =
+            activeCourse?.id && res.data.some((c) => c.id === activeCourse.id)
+              ? String(activeCourse.id)
+              : String(res.data[0].id);
+          setSelectedCourse(preferred);
         }
       } catch (err) {
         toast.error(extractErrorMessage(err, 'Failed to load courses'));
@@ -44,7 +50,7 @@ export default function TeacherAttendancePage() {
       }
     };
     fetchCourses();
-  }, []);
+  }, [activeCourse?.id]);
 
   useEffect(() => {
     if (!selectedCourse) return;

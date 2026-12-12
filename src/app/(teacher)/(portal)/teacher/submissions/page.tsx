@@ -5,12 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { CheckSquare, ExternalLink, Award } from 'lucide-react';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Assignment, AssignmentSubmission, Course } from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
 
 function TeacherSubmissionsContent() {
+  const { selectedCourse } = useAuth();
   const searchParams = useSearchParams();
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -18,7 +20,7 @@ function TeacherSubmissionsContent() {
   const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useState({
-    course_id: '',
+    course_id: selectedCourse?.id ? String(selectedCourse.id) : '',
     assignment_id: searchParams.get('assignment_id') || '',
     status: '',
   });

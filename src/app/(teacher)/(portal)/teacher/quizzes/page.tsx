@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Course, Question, Quiz, QuizAttempt } from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
@@ -34,8 +35,12 @@ const initialForm = {
 };
 
 export default function TeacherQuizzesPage() {
+  const { selectedCourse } = useAuth();
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [courseFilter, setCourseFilter] = useState(
+    selectedCourse?.id ? String(selectedCourse.id) : ''
+  );
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -95,7 +100,12 @@ export default function TeacherQuizzesPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ ...initialForm, course_id: String(courses[0]?.id || '') });
+    setForm({
+      ...initialForm,
+      course_id: String(
+        courseFilter || selectedCourse?.id || courses[0]?.id || ''
+      ),
+    });
     setModalOpen(true);
   };
 
@@ -228,6 +238,9 @@ export default function TeacherQuizzesPage() {
 
   const attachedIds = new Set(quizQuestions.map((q) => q.id));
   const availableBank = bankQuestions.filter((q) => !attachedIds.has(q.id));
+  const visibleQuizzes = courseFilter
+    ? quizzes.filter((q) => String(q.course_id) === courseFilter)
+    : quizzes;
 
   return (
     <div className="space-y-6">
@@ -239,18 +252,32 @@ export default function TeacherQuizzesPage() {
             results
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          disabled={courses.length === 0}
-          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          Create Quiz
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <select
+            value={courseFilter}
+            onChange={(e) => setCourseFilter(e.target.value)}
+            className="px-3.5 py-2.5 bg-white rounded-xl border border-slate-200 text-sm"
+          >
+            <option value="">All Courses</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.course_code} — {c.title}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={openCreate}
+            disabled={courses.length === 0}
+            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            Create Quiz
+          </button>
+        </div>
       </div>
 
-      {quizzes.length === 0 ? (
+      {visibleQuizzes.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title="No quizzes yet"
@@ -258,7 +285,7 @@ export default function TeacherQuizzesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {quizzes.map((q) => (
+          {visibleQuizzes.map((q) => (
             <div
               key={q.id}
               className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between"

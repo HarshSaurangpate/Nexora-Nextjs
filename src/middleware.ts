@@ -12,7 +12,7 @@ export async function middleware(req: NextRequest) {
   if (PUBLIC_AUTH_PAGES.has(pathname)) {
     if (user) {
       const target =
-        user.role === 'teacher' ? '/teacher/dashboard' : '/student/select-course';
+        user.role === 'teacher' ? '/teacher/select-course' : '/student/select-course';
       return NextResponse.redirect(new URL(target, req.url));
     }
     return NextResponse.next();

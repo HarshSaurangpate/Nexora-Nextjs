@@ -1,7 +1,7 @@
 import React from 'react';
 import PortalShell from '@/components/common/PortalShell';
 
-export default function TeacherLayout({
+export default function TeacherPortalLayout({
   children,
 }: {
   children: React.ReactNode;

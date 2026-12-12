@@ -34,6 +34,7 @@ export interface Course {
   teacher_name?: string;
   teacher_email?: string;
   student_count?: number;
+  module_count?: number;
   is_enrolled?: number | boolean;
   enrolled_at?: string;
   enrolled_students?: EnrolledStudent[];

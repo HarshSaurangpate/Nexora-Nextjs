@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { Plus, HelpCircle, Edit2, Trash2 } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Course, Question, QuestionDifficulty, QuestionOption } from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
@@ -24,10 +25,11 @@ const initialForm = {
 };
 
 export default function TeacherQuestionsPage() {
+  const { selectedCourse } = useAuth();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [filters, setFilters] = useState({
-    course_id: '',
+    course_id: selectedCourse?.id ? String(selectedCourse.id) : '',
     difficulty: '',
     topic: '',
   });
@@ -97,7 +99,12 @@ export default function TeacherQuestionsPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ ...initialForm, course_id: String(courses[0]?.id || '') });
+    setForm({
+      ...initialForm,
+      course_id: String(
+        filters.course_id || selectedCourse?.id || courses[0]?.id || ''
+      ),
+    });
     setModalOpen(true);
   };
 

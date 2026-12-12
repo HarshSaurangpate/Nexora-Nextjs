@@ -37,7 +37,7 @@ export default function LoginPage() {
       toast.success('Welcome back!');
       const role = res.data?.user?.role;
       router.replace(
-        role === 'teacher' ? '/teacher/dashboard' : '/student/select-course'
+        role === 'teacher' ? '/teacher/select-course' : '/student/select-course'
       );
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Invalid credentials'));

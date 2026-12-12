@@ -149,7 +149,7 @@ export default function RegisterPage() {
       toast.success('Account created successfully!');
       const role = res.data?.user?.role;
       router.replace(
-        role === 'teacher' ? '/teacher/dashboard' : '/student/select-course'
+        role === 'teacher' ? '/teacher/select-course' : '/student/select-course'
       );
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Registration failed'));

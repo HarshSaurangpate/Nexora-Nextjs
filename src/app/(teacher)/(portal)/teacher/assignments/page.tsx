@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Assignment, Course } from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
@@ -31,9 +32,12 @@ const initialForm = {
 };
 
 export default function TeacherAssignmentsPage() {
+  const { selectedCourse } = useAuth();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [courseFilter, setCourseFilter] = useState('');
+  const [courseFilter, setCourseFilter] = useState(
+    selectedCourse?.id ? String(selectedCourse.id) : ''
+  );
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -84,7 +88,12 @@ export default function TeacherAssignmentsPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ ...initialForm, course_id: String(courses[0]?.id || '') });
+    setForm({
+      ...initialForm,
+      course_id: String(
+        courseFilter || selectedCourse?.id || courses[0]?.id || ''
+      ),
+    });
     setModalOpen(true);
   };
 

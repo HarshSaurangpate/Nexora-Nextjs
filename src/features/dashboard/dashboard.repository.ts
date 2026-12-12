@@ -118,6 +118,252 @@ export const dashboardRepository = {
     };
   },
 
+  async getTeacherCourseDashboardData(courseId: number) {
+    const [[studentCount]] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) as count FROM course_enrollments WHERE course_id = ?',
+      [courseId]
+    );
+    const [[assignmentCount]] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) as count FROM assignments WHERE course_id = ?',
+      [courseId]
+    );
+    const [[pendingSubmissions]] = await pool.query<RowDataPacket[]>(
+      `SELECT COUNT(*) as count
+       FROM assignment_submissions s
+       JOIN assignments a ON s.assignment_id = a.id
+       WHERE a.course_id = ? AND s.status = 'submitted'`,
+      [courseId]
+    );
+    const [[evaluatedSubmissions]] = await pool.query<RowDataPacket[]>(
+      `SELECT COUNT(*) as count
+       FROM assignment_submissions s
+       JOIN assignments a ON s.assignment_id = a.id
+       WHERE a.course_id = ? AND s.status = 'evaluated'`,
+      [courseId]
+    );
+    const [[quizCount]] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) as count FROM quizzes WHERE course_id = ?',
+      [courseId]
+    );
+    const [[upcomingQuizzes]] = await pool.query<RowDataPacket[]>(
+      `SELECT COUNT(*) as count FROM quizzes
+       WHERE course_id = ? AND (end_time IS NULL OR end_time > NOW())`,
+      [courseId]
+    );
+    const [[moduleCount]] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) as count FROM course_modules WHERE course_id = ?',
+      [courseId]
+    );
+    const [[materialsCount]] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) as count FROM study_materials WHERE course_id = ?',
+      [courseId]
+    );
+    const [[attStats]] = await pool.query<RowDataPacket[]>(
+      `SELECT
+        COUNT(*) as total,
+        COALESCE(SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END), 0) as present,
+        COALESCE(SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END), 0) as late,
+        COALESCE(SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END), 0) as absent
+       FROM attendance
+       WHERE course_id = ?`,
+      [courseId]
+    );
+
+    const totalStudents = Number(studentCount.count);
+    const totalAssignments = Number(assignmentCount.count);
+    const pendingCount = Number(pendingSubmissions.count);
+    const evaluatedCount = Number(evaluatedSubmissions.count);
+    const totalModules = Number(moduleCount.count);
+    const attTotal = Number(attStats.total);
+    const attPresent = Number(attStats.present);
+    const attLate = Number(attStats.late);
+    const attAbsent = Number(attStats.absent);
+    const attendanceRate =
+      attTotal > 0 ? Math.round(((attPresent + attLate) / attTotal) * 100) : 0;
+
+    const totalExpectedSubmissions = totalStudents * totalAssignments;
+    const totalSubmitted = pendingCount + evaluatedCount;
+    const completionPercentage =
+      totalExpectedSubmissions > 0
+        ? Math.min(100, Math.round((totalSubmitted / totalExpectedSubmissions) * 100))
+        : totalModules > 0
+          ? 100
+          : 0;
+
+    const [submissionStats] = await pool.query<RowDataPacket[]>(
+      `SELECT a.id, a.title,
+        COALESCE(SUM(CASE WHEN s.status = 'submitted' THEN 1 ELSE 0 END), 0) as pending,
+        COALESCE(SUM(CASE WHEN s.status = 'evaluated' THEN 1 ELSE 0 END), 0) as evaluated
+       FROM assignments a
+       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id
+       WHERE a.course_id = ?
+       GROUP BY a.id, a.title
+       ORDER BY a.created_at DESC
+       LIMIT 10`,
+      [courseId]
+    );
+
+    const [assignmentPerfRows] = await pool.query<RowDataPacket[]>(
+      `SELECT a.title,
+        ROUND(COALESCE(AVG((s.marks / NULLIF(a.max_marks, 0)) * 100), 0), 1) as avg_score
+       FROM assignments a
+       LEFT JOIN assignment_submissions s
+         ON s.assignment_id = a.id AND s.status = 'evaluated'
+       WHERE a.course_id = ?
+       GROUP BY a.id, a.title
+       ORDER BY a.created_at DESC
+       LIMIT 8`,
+      [courseId]
+    );
+
+    const [quizPerfRows] = await pool.query<RowDataPacket[]>(
+      `SELECT q.title,
+        ROUND(COALESCE(AVG((qa.total_marks / NULLIF(q.max_marks, 0)) * 100), 0), 1) as avg_score
+       FROM quizzes q
+       LEFT JOIN quiz_attempts qa
+         ON qa.quiz_id = q.id AND qa.is_completed = 1
+       WHERE q.course_id = ?
+       GROUP BY q.id, q.title
+       ORDER BY q.created_at DESC
+       LIMIT 8`,
+      [courseId]
+    );
+
+    const [recentStudents] = await pool.query<RowDataPacket[]>(
+      `SELECT u.id, u.full_name, u.email, ce.enrolled_at
+       FROM course_enrollments ce
+       JOIN users u ON ce.student_id = u.id
+       WHERE ce.course_id = ?
+       ORDER BY ce.enrolled_at DESC
+       LIMIT 6`,
+      [courseId]
+    );
+
+    const [recentActivities] = await pool.query<RowDataPacket[]>(
+      `(SELECT 'submission' as type,
+          CONCAT(u.full_name, ' submitted ', a.title) as description,
+          s.submitted_at as time
+        FROM assignment_submissions s
+        JOIN users u ON s.student_id = u.id
+        JOIN assignments a ON s.assignment_id = a.id
+        WHERE a.course_id = ?
+        ORDER BY s.submitted_at DESC LIMIT 5)
+       UNION ALL
+       (SELECT 'enrollment' as type,
+          CONCAT(u.full_name, ' joined this course') as description,
+          ce.enrolled_at as time
+        FROM course_enrollments ce
+        JOIN users u ON ce.student_id = u.id
+        WHERE ce.course_id = ?
+        ORDER BY ce.enrolled_at DESC LIMIT 5)
+       UNION ALL
+       (SELECT 'quiz' as type,
+          CONCAT(u.full_name, ' completed ', q.title) as description,
+          qa.completed_at as time
+        FROM quiz_attempts qa
+        JOIN users u ON qa.student_id = u.id
+        JOIN quizzes q ON qa.quiz_id = q.id
+        WHERE q.course_id = ? AND qa.is_completed = 1
+        ORDER BY qa.completed_at DESC LIMIT 5)
+       ORDER BY time DESC
+       LIMIT 10`,
+      [courseId, courseId, courseId]
+    );
+
+    const [upcomingEvents] = await pool.query<RowDataPacket[]>(
+      `(SELECT 'assignment' as kind, a.id, a.title, a.due_date as event_time,
+          CONCAT('Max marks: ', a.max_marks) as meta
+        FROM assignments a
+        WHERE a.course_id = ? AND a.due_date IS NOT NULL AND a.due_date >= NOW()
+        ORDER BY a.due_date ASC LIMIT 5)
+       UNION ALL
+       (SELECT 'quiz' as kind, q.id, q.title, COALESCE(q.start_time, q.end_time) as event_time,
+          CONCAT(q.duration_minutes, ' mins • ', q.max_marks, ' marks') as meta
+        FROM quizzes q
+        WHERE q.course_id = ? AND (q.end_time IS NULL OR q.end_time >= NOW())
+        ORDER BY COALESCE(q.start_time, q.end_time) ASC LIMIT 5)
+       ORDER BY event_time ASC
+       LIMIT 8`,
+      [courseId, courseId]
+    );
+
+    const coursePerformance = [
+      ...assignmentPerfRows.map((r) => ({
+        title: String(r.title),
+        kind: 'Assignment',
+        avg_assignment_score: Number(r.avg_score),
+        avg_quiz_score: 0,
+      })),
+      ...quizPerfRows.map((r) => ({
+        title: String(r.title),
+        kind: 'Quiz',
+        avg_assignment_score: 0,
+        avg_quiz_score: Number(r.avg_score),
+      })),
+    ];
+
+    return {
+      stats: {
+        total_courses: 1,
+        total_students: totalStudents,
+        total_assignments: totalAssignments,
+        pending_submissions: pendingCount,
+        evaluated_submissions: evaluatedCount,
+        upcoming_quizzes: Number(upcomingQuizzes.count),
+        total_quizzes: Number(quizCount.count),
+        total_modules: totalModules,
+        total_materials: Number(materialsCount.count),
+        attendance_rate: attendanceRate,
+        attendance_records: attTotal,
+        course_progress: completionPercentage,
+      },
+      attendance_stats: {
+        total: attTotal,
+        present: attPresent,
+        late: attLate,
+        absent: attAbsent,
+        rate: attendanceRate,
+      },
+      attendance_chart: [
+        { name: 'Present', value: attPresent },
+        { name: 'Late', value: attLate },
+        { name: 'Absent', value: attAbsent },
+      ],
+      course_progress: {
+        total_modules: totalModules,
+        total_assignments: totalAssignments,
+        evaluated_submissions: evaluatedCount,
+        total_submitted: totalSubmitted,
+        total_expected_submissions: totalExpectedSubmissions,
+        completion_percentage: completionPercentage,
+      },
+      enrollment_stats: recentStudents.map((s) => ({
+        id: Number(s.id),
+        full_name: String(s.full_name),
+        email: String(s.email),
+        enrolled_at: s.enrolled_at,
+      })),
+      submission_stats: submissionStats.map((r) => ({
+        title: String(r.title),
+        pending: Number(r.pending),
+        evaluated: Number(r.evaluated),
+      })),
+      course_performance: coursePerformance,
+      recent_activities: recentActivities.map((r) => ({
+        type: String(r.type),
+        description: String(r.description),
+        time: r.time,
+      })),
+      upcoming_events: upcomingEvents.map((e) => ({
+        kind: String(e.kind),
+        id: Number(e.id),
+        title: String(e.title),
+        event_time: e.event_time,
+        meta: String(e.meta),
+      })),
+    };
+  },
+
   async getStudentDashboardData(studentId: number) {
     const [[enrolledCourses]] = await pool.query<RowDataPacket[]>(
       'SELECT COUNT(*) as count FROM course_enrollments WHERE student_id = ?',
