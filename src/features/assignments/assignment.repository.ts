@@ -244,6 +244,19 @@ export const assignmentRepository = {
     };
   },
 
+  async getCourseTeacherIds(courseId: number): Promise<number[]> {
+    await ensureCourseStandardsSchema();
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT teacher_id FROM courses WHERE id = ? AND teacher_id IS NOT NULL
+       UNION
+       SELECT teacher_id FROM course_teachers WHERE course_id = ?`,
+      [courseId, courseId]
+    );
+    return Array.from(
+      new Set(rows.map((r) => Number(r.teacher_id)).filter((id) => id > 0))
+    );
+  },
+
   async findByCourse(courseId: number): Promise<Assignment[]> {
     await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(

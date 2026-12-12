@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import {
@@ -10,11 +10,23 @@ import {
   AlertTriangle,
   ArrowRight,
   Clock,
+  Upload,
+  BookOpen,
+  Calendar,
+  Paperclip,
+  Lock,
+  X,
 } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { AssignmentSubmission, Course, SubjectAssignmentSummary } from '@/types';
+import {
+  Assignment,
+  AssignmentSubmission,
+  Course,
+  SubjectAssignmentSummary,
+} from '@/types';
 import Loader from '@/components/common/Loader';
+import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
 import {
   SubmissionStatusBadge,
@@ -26,15 +38,25 @@ export default function StudentSubmissionsPage() {
   const { selectedCourse } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [subjects, setSubjects] = useState<SubjectAssignmentSummary[]>([]);
+  const [courseAssignments, setCourseAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [courseFilter, setCourseFilter] = useState(
     selectedCourse?.id ? String(selectedCourse.id) : ''
   );
+  const manualCourseSelect = useRef(false);
   const [subjectFilter, setSubjectFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
 
+  // Upload modal state right inside Submissions
+  const [uploadTarget, setUploadTarget] = useState<Assignment | null>(null);
+  const [submitFile, setSubmitFile] = useState<File | null>(null);
+  const [submitNotes, setSubmitNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // 1. Load enrolled courses & sync selectedCourse on hydration
   useEffect(() => {
     let active = true;
     (async () => {
@@ -43,7 +65,12 @@ export default function StudentSubmissionsPage() {
         if (!active) return;
         const list = res.data || [];
         setCourses(list);
-        if (!courseFilter && list.length > 0 && selectedCourse?.id) {
+        if (
+          list.length > 0 &&
+          selectedCourse?.id &&
+          !manualCourseSelect.current &&
+          list.some((c) => Number(c.id) === Number(selectedCourse.id))
+        ) {
           setCourseFilter(String(selectedCourse.id));
         }
       } catch {
@@ -53,29 +80,9 @@ export default function StudentSubmissionsPage() {
     return () => {
       active = false;
     };
-  }, [selectedCourse?.id, courseFilter]);
+  }, [selectedCourse?.id]);
 
-  useEffect(() => {
-    if (!courseFilter) return;
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiClient.get<{
-          course: Course;
-          subjects: SubjectAssignmentSummary[];
-        }>(`/courses/${courseFilter}/subjects`);
-        if (active && res.success && res.data) {
-          setSubjects(res.data.subjects || []);
-        }
-      } catch {
-        if (active) setSubjects([]);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [courseFilter]);
-
+  // 2. Load subjects (for active course OR all enrolled courses) + assignments + submissions
   useEffect(() => {
     let active = true;
     (async () => {
@@ -84,10 +91,51 @@ export default function StudentSubmissionsPage() {
         if (courseFilter) params.append('course_id', courseFilter);
         if (subjectFilter) params.append('module_id', subjectFilter);
         if (statusFilter) params.append('status', statusFilter);
-        const res = await apiClient.get<AssignmentSubmission[]>(
-          `/student/submissions?${params.toString()}`
-        );
-        if (active && res.success) setSubmissions(res.data || []);
+
+        const targetCourseIds = courseFilter
+          ? [courseFilter]
+          : courses.map((c) => String(c.id));
+
+        const [subjResults, assignRes, subRes] = await Promise.all([
+          Promise.all(
+            targetCourseIds.map((cid) =>
+              apiClient
+                .get<{
+                  course: Course;
+                  subjects: SubjectAssignmentSummary[];
+                }>(`/courses/${cid}/subjects`)
+                .catch(() => null)
+            )
+          ),
+          apiClient.get<Assignment[]>('/assignments'),
+          apiClient.get<AssignmentSubmission[]>(
+            `/student/submissions?${params.toString()}`
+          ),
+        ]);
+
+        if (!active) return;
+
+        const mergedSubjects: SubjectAssignmentSummary[] = [];
+        for (const r of subjResults) {
+          if (r && r.success && r.data?.subjects) {
+            mergedSubjects.push(...r.data.subjects);
+          }
+        }
+        setSubjects(mergedSubjects);
+
+        if (assignRes.success) {
+          const allAssigns = assignRes.data || [];
+          const scoped = courseFilter
+            ? allAssigns.filter(
+                (a) => String(a.course_id) === String(courseFilter)
+              )
+            : allAssigns;
+          setCourseAssignments(scoped);
+        }
+
+        if (subRes.success) {
+          setSubmissions(subRes.data || []);
+        }
       } catch (err) {
         if (active) {
           toast.error(
@@ -101,7 +149,109 @@ export default function StudentSubmissionsPage() {
     return () => {
       active = false;
     };
-  }, [courseFilter, subjectFilter, statusFilter]);
+  }, [courseFilter, subjectFilter, statusFilter, refreshTick, courses]);
+
+  const canUploadForAssignment = (a: Assignment): {
+    allowed: boolean;
+    reason?: string;
+    isResubmit: boolean;
+    pastDueBlocked?: boolean;
+  } => {
+    if (a.status === 'closed' || a.status === 'archived' || a.status === 'draft') {
+      return {
+        allowed: false,
+        reason: 'Submissions are closed for this assignment.',
+        isResubmit: false,
+      };
+    }
+    const deadlinePassed =
+      Boolean(a.due_date) && new Date() > new Date(a.due_date!);
+    if (deadlinePassed && !a.allow_late_submission) {
+      return {
+        allowed: false,
+        reason: `Deadline passed (${new Date(a.due_date!).toLocaleString()}). Late submission is disabled by your teacher.`,
+        isResubmit: Boolean(a.submission_id),
+        pastDueBlocked: true,
+      };
+    }
+    if (!a.submission_id) {
+      return { allowed: true, isResubmit: false };
+    }
+    if (a.allow_resubmit) {
+      return { allowed: true, isResubmit: true };
+    }
+    if ((a.allow_resubmission ?? true) && a.submission_status !== 'evaluated') {
+      return { allowed: true, isResubmit: true };
+    }
+    if (a.submission_status === 'evaluated') {
+      return {
+        allowed: false,
+        reason: 'Already evaluated by teacher.',
+        isResubmit: false,
+      };
+    }
+    return {
+      allowed: false,
+      reason: 'Already submitted.',
+      isResubmit: false,
+    };
+  };
+
+  const openUploadModal = (assignment: Assignment) => {
+    setUploadTarget(assignment);
+    setSubmitFile(null);
+    setSubmitNotes('');
+  };
+
+  const handleFilePick = (file: File | null) => {
+    if (!file || !uploadTarget) {
+      setSubmitFile(null);
+      return;
+    }
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (
+      uploadTarget.allowed_file_types &&
+      uploadTarget.allowed_file_types.length > 0 &&
+      !uploadTarget.allowed_file_types.includes(ext)
+    ) {
+      toast.error(
+        `File type .${ext || 'unknown'} is not allowed. Accepted: ${uploadTarget.allowed_file_types.map((e) => `.${e}`).join(', ')}`
+      );
+      return;
+    }
+    const maxMb = uploadTarget.max_file_size_mb ?? 10;
+    if (file.size > maxMb * 1024 * 1024) {
+      toast.error(`File exceeds maximum allowed size (${maxMb} MB)`);
+      return;
+    }
+    setSubmitFile(file);
+  };
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!uploadTarget) return;
+    if (!submitFile && !submitNotes.trim()) {
+      toast.error('Please select a file or enter submission comments');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const fd = new FormData();
+      if (submitFile) fd.append('file', submitFile);
+      if (submitNotes.trim()) fd.append('submission_text', submitNotes.trim());
+
+      await apiClient.post(`/student/assignments/${uploadTarget.id}/submit`, fd);
+      toast.success('Assignment uploaded successfully!');
+      setUploadTarget(null);
+      setSubmitFile(null);
+      setSubmitNotes('');
+      setRefreshTick((t) => t + 1);
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to upload assignment'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const evaluatedSubs = submissions.filter(
     (s) =>
@@ -120,20 +270,45 @@ export default function StudentSubmissionsPage() {
         )
       : null;
 
+  const visibleSubjects = subjects.filter((s) =>
+    subjectFilter ? String(s.id) === String(subjectFilter) : true
+  );
+
+  // Show subjects that currently have published assignments first so active uploads are immediately visible
+  const sortedVisibleSubjects = [...visibleSubjects].sort((a, b) => {
+    const aHas = courseAssignments.some((x) => Number(x.module_id) === Number(a.id)) ? 1 : 0;
+    const bHas = courseAssignments.some((x) => Number(x.module_id) === Number(b.id)) ? 1 : 0;
+    if (aHas !== bHas) return bHas - aHas;
+    return a.module_number - b.module_number;
+  });
+
+  const unlinkedAssignments = courseAssignments.filter(
+    (a) =>
+      !a.module_id &&
+      (!subjectFilter || String(a.module_id || '') === subjectFilter)
+  );
+
+  const acceptExtString =
+    uploadTarget?.allowed_file_types && uploadTarget.allowed_file_types.length > 0
+      ? uploadTarget.allowed_file_types.map((e) => `.${e}`).join(',')
+      : '.pdf,.doc,.docx,.ppt,.pptx,.zip,.txt,.java,.py,.c,.cpp,.sql,.png,.jpg,.jpeg';
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">My Submissions</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          My Submissions & Upload Center
+        </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Track submitted assignment versions, marks, teacher feedback, and resubmit work when requested.
+          Upload completed assignments directly from your course subject list, and track grades, teacher feedback, and submission versions.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
           <select
             value={courseFilter}
             onChange={(e) => {
+              manualCourseSelect.current = true;
               const val = e.target.value;
-              if (!val) setSubjects([]);
               setLoading(true);
               setCourseFilter(val);
               setSubjectFilter('');
@@ -158,7 +333,7 @@ export default function StudentSubmissionsPage() {
             <option value="">All Subjects</option>
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
-                Module {s.module_number}: {s.title}
+                {s.course_code ? `[${s.course_code}] ` : ''}Module {s.module_number}: {s.title}
               </option>
             ))}
           </select>
@@ -183,23 +358,18 @@ export default function StudentSubmissionsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-2xl p-4">
           <p className="text-xs font-medium text-slate-500 uppercase">
-            Total Submissions
+            Course Assignments
           </p>
           <p className="text-2xl font-bold text-slate-900 mt-1">
-            {submissions.length}
+            {courseAssignments.length}
           </p>
         </div>
         <div className="bg-white border border-slate-200 rounded-2xl p-4">
           <p className="text-xs font-medium text-slate-500 uppercase">
-            Pending Review
+            Submitted
           </p>
           <p className="text-2xl font-bold text-indigo-600 mt-1">
-            {
-              submissions.filter(
-                (s) =>
-                  s.status === 'submitted' || s.status === 'under_evaluation'
-              ).length
-            }
+            {submissions.length}
           </p>
         </div>
         <div className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -221,115 +391,411 @@ export default function StudentSubmissionsPage() {
       </div>
 
       {loading ? (
-        <Loader text="Loading your submissions..." />
-      ) : submissions.length === 0 ? (
-        <EmptyState
-          icon={FileCheck}
-          title="No Submissions Found"
-          description="Assignments you submit across your course subjects will appear here with grades and feedback."
-          action={
-            <Link
-              href="/student/assignments"
-              className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl"
-            >
-              Browse Subject Assignments
-            </Link>
-          }
-        />
+        <Loader text="Loading subjects and submissions..." />
       ) : (
-        <div className="space-y-3">
-          {submissions.map((s) => (
-            <div
-              key={s.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:shadow-sm transition-shadow"
-            >
-              <div className="space-y-2 flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SubmissionStatusBadge
-                    status={s.status}
-                    isLate={s.is_late}
-                  />
-                  {s.subject_name && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
-                      {s.subject_name}
-                    </span>
-                  )}
-                  <span className="text-xs text-slate-500">
-                    {s.course_code ? `${s.course_code} • ` : ''}
-                    {s.course_title}
-                  </span>
-                </div>
-
-                <h3 className="text-lg font-bold text-slate-900">
-                  {s.assignment_title}
-                </h3>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    Submitted {new Date(s.submitted_at).toLocaleString()} (v
-                    {s.current_version ?? 1})
-                  </span>
-                  {s.original_filename && (
-                    <span>
-                      File: <strong>{s.original_filename}</strong>{' '}
-                      {formatFileSize(s.file_size)}
-                    </span>
-                  )}
-                </div>
-
-                {(s.status === 'incomplete' ||
-                  s.status === 'needs_resubmission') &&
-                  (s.incomplete_reason || s.feedback) && (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-                      <span>{s.incomplete_reason || s.feedback}</span>
-                    </div>
-                  )}
-
-                {s.status === 'evaluated' && s.feedback && (
-                  <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                    <strong className="text-slate-800">Teacher Feedback:</strong>{' '}
-                    {s.feedback}
-                  </p>
-                )}
+        <div className="space-y-8">
+          {/* Subject List with Direct Upload Option */}
+          {sortedVisibleSubjects.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                  <span>Subject List — Upload Assignments</span>
+                </h2>
+                <span className="text-xs text-slate-500">
+                  {sortedVisibleSubjects.length} subject
+                  {sortedVisibleSubjects.length === 1 ? '' : 's'}
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                {s.marks !== null && s.marks !== undefined && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-700">
-                    <Award className="w-4 h-4" />
-                    {s.marks}/{s.max_marks ?? 100}
-                  </span>
-                )}
+              <div className="space-y-3">
+                {sortedVisibleSubjects.map((sub) => {
+                  const subAssignments = courseAssignments.filter(
+                    (a) => Number(a.module_id) === Number(sub.id)
+                  );
+                  return (
+                    <div
+                      key={sub.id}
+                      className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {sub.course_code && (
+                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                              {sub.course_code}
+                            </span>
+                          )}
+                          <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                            Subject {sub.module_number}
+                          </span>
+                          <h3 className="text-base font-bold text-slate-900">
+                            {sub.title}
+                          </h3>
+                        </div>
+                        <span className="text-xs font-medium text-slate-500">
+                          {subAssignments.length} assignment
+                          {subAssignments.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
 
-                {s.file_url && (
-                  <a
-                    href={toProtectedDownloadUrl(s.file_url, true) || '#'}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Download My File
-                  </a>
-                )}
+                      {subAssignments.length === 0 ? (
+                        <p className="text-xs text-slate-400 bg-slate-50 rounded-xl px-3.5 py-2.5">
+                          No assignments published for this subject yet.
+                        </p>
+                      ) : (
+                        <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                          {subAssignments.map((a) => {
+                            const eligibility = canUploadForAssignment(a);
+                            const subStatus = a.submission_id
+                              ? a.submission_status
+                              : 'not_submitted';
+                            return (
+                              <div
+                                key={a.id}
+                                className="p-3.5 bg-slate-50/60 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                              >
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <SubmissionStatusBadge
+                                      status={subStatus}
+                                      isLate={a.is_late}
+                                    />
+                                    <span className="font-bold text-sm text-slate-900">
+                                      {a.title}
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                    <span>Max Marks: {a.max_marks}</span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <Calendar className="w-3.5 h-3.5" />
+                                      {a.due_date
+                                        ? `Due ${new Date(a.due_date).toLocaleString()}`
+                                        : 'No deadline'}
+                                    </span>
+                                    {!eligibility.allowed && eligibility.reason && (
+                                      <span className="text-amber-700 font-medium">
+                                        {eligibility.reason}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
 
-                <Link
-                  href={`/student/assignments?assignment_id=${s.assignment_id}&course_id=${s.course_id || ''}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
-                >
-                  <span>
-                    {s.allow_resubmit ||
-                    s.status === 'incomplete' ||
-                    s.status === 'needs_resubmission'
-                      ? 'Resubmit / Details'
-                      : 'View Details'}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                  {(a.attachments?.length || 0) > 0 ||
+                                  a.attachment_url ? (
+                                    <a
+                                      href={`/api/student/assignments/${a.id}/download`}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl"
+                                    >
+                                      <Download className="w-3.5 h-3.5" /> Brief
+                                    </a>
+                                  ) : null}
+
+                                  {eligibility.allowed ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openUploadModal(a)}
+                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs"
+                                    >
+                                      <Upload className="w-3.5 h-3.5" />
+                                      {eligibility.isResubmit
+                                        ? 'Upload Resubmission'
+                                        : 'Upload Assignment'}
+                                    </button>
+                                  ) : eligibility.pastDueBlocked ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        toast.error(
+                                          eligibility.reason ||
+                                            'Submission deadline has passed.'
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold rounded-xl"
+                                    >
+                                      <Lock className="w-3.5 h-3.5" />
+                                      Deadline Passed
+                                    </button>
+                                  ) : (
+                                    <Link
+                                      href={`/student/assignments?assignment_id=${a.id}&course_id=${a.course_id}`}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                    >
+                                      Details <ArrowRight className="w-3.5 h-3.5" />
+                                    </Link>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          ))}
+          )}
+
+          {/* Unlinked assignments (if any exist without module_id) */}
+          {unlinkedAssignments.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <h3 className="text-sm font-bold text-slate-900">
+                General Course Assignments
+              </h3>
+              <div className="space-y-2">
+                {unlinkedAssignments.map((a) => {
+                  const eligibility = canUploadForAssignment(a);
+                  return (
+                    <div
+                      key={a.id}
+                      className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-semibold text-sm text-slate-900">
+                          {a.title}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Max Marks: {a.max_marks}
+                        </p>
+                      </div>
+                      {eligibility.allowed ? (
+                        <button
+                          type="button"
+                          onClick={() => openUploadModal(a)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                        >
+                          <Upload className="w-3.5 h-3.5" /> Upload Assignment
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Submitted History List */}
+          <div className="space-y-3">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <FileCheck className="w-4 h-4 text-emerald-600" />
+              <span>Submitted Assignments History ({submissions.length})</span>
+            </h2>
+
+            {submissions.length === 0 ? (
+              <EmptyState
+                icon={FileCheck}
+                title="No Submissions Recorded Yet"
+                description="Use the Upload Assignment button in any subject above to submit your work."
+              />
+            ) : (
+              <div className="space-y-3">
+                {submissions.map((s) => (
+                  <div
+                    key={s.id}
+                    className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:shadow-sm transition-shadow"
+                  >
+                    <div className="space-y-2 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <SubmissionStatusBadge
+                          status={s.status}
+                          isLate={s.is_late}
+                        />
+                        {s.subject_name && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                            {s.subject_name}
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-500">
+                          {s.course_code ? `${s.course_code} • ` : ''}
+                          {s.course_title}
+                        </span>
+                      </div>
+
+                      <h3 className="text-lg font-bold text-slate-900">
+                        {s.assignment_title}
+                      </h3>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          Submitted {new Date(s.submitted_at).toLocaleString()}{' '}
+                          (v{s.current_version ?? 1})
+                        </span>
+                        {s.original_filename && (
+                          <span>
+                            File: <strong>{s.original_filename}</strong>{' '}
+                            {formatFileSize(s.file_size)}
+                          </span>
+                        )}
+                      </div>
+
+                      {(s.status === 'incomplete' ||
+                        s.status === 'needs_resubmission') &&
+                        (s.incomplete_reason || s.feedback) && (
+                          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                            <span>{s.incomplete_reason || s.feedback}</span>
+                          </div>
+                        )}
+
+                      {s.status === 'evaluated' && s.feedback && (
+                        <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                          <strong className="text-slate-800">
+                            Teacher Feedback:
+                          </strong>{' '}
+                          {s.feedback}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      {s.marks !== null && s.marks !== undefined && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-700">
+                          <Award className="w-4 h-4" />
+                          {s.marks}/{s.max_marks ?? 100}
+                        </span>
+                      )}
+
+                      {s.file_url && (
+                        <a
+                          href={toProtectedDownloadUrl(s.file_url, true) || '#'}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download My File
+                        </a>
+                      )}
+
+                      <Link
+                        href={`/student/assignments?assignment_id=${s.assignment_id}&course_id=${s.course_id || ''}`}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                      >
+                        <span>
+                          {s.allow_resubmit ||
+                          s.status === 'incomplete' ||
+                          s.status === 'needs_resubmission'
+                            ? 'Resubmit / Details'
+                            : 'View Details'}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
+
+      {/* Upload Assignment Modal directly in Submissions */}
+      <Modal
+        isOpen={Boolean(uploadTarget)}
+        onClose={() => {
+          setUploadTarget(null);
+          setSubmitFile(null);
+          setSubmitNotes('');
+        }}
+        title={
+          uploadTarget
+            ? `Upload Submission — ${uploadTarget.title}`
+            : 'Upload Submission'
+        }
+      >
+        {uploadTarget && (
+          <form onSubmit={handleUploadSubmit} className="space-y-4">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+              {uploadTarget.subject_name && (
+                <p className="font-semibold text-indigo-700">
+                  Subject: {uploadTarget.subject_name}
+                </p>
+              )}
+              <p className="text-slate-600">
+                Max Marks: <strong>{uploadTarget.max_marks}</strong> • Max Size:{' '}
+                <strong>{uploadTarget.max_file_size_mb ?? 10} MB</strong>
+              </p>
+              <p className="text-slate-600">
+                Allowed Formats:{' '}
+                <span className="font-semibold uppercase">
+                  {uploadTarget.allowed_file_types?.length
+                    ? uploadTarget.allowed_file_types.join(', ')
+                    : 'PDF, DOC, DOCX, ZIP, TXT, JAVA, PY, C, CPP, SQL, Images'}
+                </span>
+              </p>
+            </div>
+
+            {((uploadTarget.attachments && uploadTarget.attachments.length > 0) ||
+              uploadTarget.attachment_url) && (
+              <a
+                href={`/api/student/assignments/${uploadTarget.id}/download`}
+                className="flex items-center justify-between px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-semibold"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Paperclip className="w-3.5 h-3.5" /> Download Teacher
+                  Assignment File
+                </span>
+                <Download className="w-4 h-4" />
+              </a>
+            )}
+
+            <div>
+              <label className="flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl cursor-pointer bg-slate-50 text-xs font-semibold text-slate-700">
+                <Upload className="w-4 h-4 text-indigo-600" />
+                <span>
+                  {submitFile
+                    ? `${submitFile.name} (${formatFileSize(submitFile.size)})`
+                    : 'Choose assignment file to upload'}
+                </span>
+                <input
+                  type="file"
+                  accept={acceptExtString}
+                  className="hidden"
+                  onChange={(e) => handleFilePick(e.target.files?.[0] || null)}
+                />
+              </label>
+              {submitFile && (
+                <button
+                  type="button"
+                  onClick={() => setSubmitFile(null)}
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs text-rose-600 hover:underline"
+                >
+                  <X className="w-3.5 h-3.5" /> Remove selected file
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Comments / Implementation Notes (optional)
+              </label>
+              <textarea
+                rows={3}
+                value={submitNotes}
+                onChange={(e) => setSubmitNotes(e.target.value)}
+                placeholder="Write optional comments for your teacher..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setUploadTarget(null)}
+                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
+              >
+                {submitting ? 'Uploading...' : 'Submit Assignment'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

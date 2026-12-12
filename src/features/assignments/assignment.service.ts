@@ -450,19 +450,25 @@ export const assignmentService = {
         }
       );
 
-      if (assignment.teacher_id) {
-        try {
+      try {
+        const teacherIds =
+          typeof assignmentRepository.getCourseTeacherIds === 'function'
+            ? await assignmentRepository.getCourseTeacherIds(assignment.course_id)
+            : assignment.teacher_id
+              ? [assignment.teacher_id]
+              : [];
+        for (const tid of teacherIds) {
           await notificationRepository.create({
-            user_id: assignment.teacher_id,
+            user_id: tid,
             title: `Resubmission Received: ${assignment.title}`,
             message: `A student submitted Version ${updated.current_version ?? 2}.`,
             type: 'assignment',
             reference_id: assignmentId,
             reference_type: 'assignment',
           });
-        } catch {
-          // Notification failure should not fail student submission
         }
+      } catch {
+        // Notification failure should not fail student submission
       }
 
       return updated;
@@ -479,19 +485,25 @@ export const assignmentService = {
       is_late: isLate,
     });
 
-    if (assignment.teacher_id) {
-      try {
+    try {
+      const teacherIds =
+        typeof assignmentRepository.getCourseTeacherIds === 'function'
+          ? await assignmentRepository.getCourseTeacherIds(assignment.course_id)
+          : assignment.teacher_id
+            ? [assignment.teacher_id]
+            : [];
+      for (const tid of teacherIds) {
         await notificationRepository.create({
-          user_id: assignment.teacher_id,
+          user_id: tid,
           title: `New Submission: ${assignment.title}`,
           message: `A student has submitted their assignment${isLate ? ' (Late)' : ''}.`,
           type: 'assignment',
           reference_id: assignmentId,
           reference_type: 'assignment',
         });
-      } catch {
-        // Notification failure should not fail student submission
       }
+    } catch {
+      // Notification failure should not fail student submission
     }
 
     return created;

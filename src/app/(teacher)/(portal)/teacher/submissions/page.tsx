@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState, useEffect, useCallback } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
@@ -77,6 +77,7 @@ function TeacherSubmissionsContent() {
     module_id: searchParams.get('module_id') || '',
     assignment_id: searchParams.get('assignment_id') || '',
   });
+  const manualCourseSelect = useRef(Boolean(searchParams.get('course_id')));
   const [rosterFilter, setRosterFilter] = useState<RosterFilterKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -118,13 +119,18 @@ function TeacherSubmissionsContent() {
         const cList = cRes.data || [];
         setCourses(cList);
         if (aRes.success) setAssignments(aRes.data || []);
-        if (!filters.course_id && cList.length > 0) {
-          setFilters((prev) => ({
-            ...prev,
-            course_id: selectedCourse?.id
-              ? String(selectedCourse.id)
-              : String(cList[0].id),
-          }));
+        if (cList.length > 0 && !manualCourseSelect.current) {
+          if (selectedCourse?.id) {
+            setFilters((prev) => ({
+              ...prev,
+              course_id: String(selectedCourse.id),
+            }));
+          } else {
+            setFilters((prev) => ({
+              ...prev,
+              course_id: prev.course_id || String(cList[0].id),
+            }));
+          }
         }
       } catch {
         // ignore initial fetch error
@@ -133,7 +139,7 @@ function TeacherSubmissionsContent() {
     return () => {
       active = false;
     };
-  }, [selectedCourse?.id, filters.course_id]);
+  }, [selectedCourse?.id]);
 
   // Load course subjects when course changes
   useEffect(() => {
@@ -407,6 +413,7 @@ function TeacherSubmissionsContent() {
           <select
             value={filters.course_id}
             onChange={(e) => {
+              manualCourseSelect.current = true;
               const val = e.target.value;
               if (!val) setSubjects([]);
               setLoading(true);
@@ -626,13 +633,24 @@ function TeacherSubmissionsContent() {
                           </td>
                           <td className="py-3.5 px-4 text-right">
                             {sub ? (
-                              <button
-                                type="button"
-                                onClick={() => openReviewModal(sub.id)}
-                                className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
-                              >
-                                Review
-                              </button>
+                              <div className="inline-flex items-center gap-2 justify-end">
+                                {sub.file_url && (
+                                  <a
+                                    href={`/api/teacher/submissions/${sub.id}/download`}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                    title="Download student file"
+                                  >
+                                    <Download className="w-3.5 h-3.5" /> File
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openReviewModal(sub.id)}
+                                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                                >
+                                  Review
+                                </button>
+                              </div>
                             ) : (
                               <span className="text-xs text-slate-400">
                                 Awaiting student
@@ -651,6 +669,42 @@ function TeacherSubmissionsContent() {
       ) : (
         /* Cross-assignment queue when no single assignment is picked */
         <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Total Submissions</p>
+              <p className="text-xl font-bold text-slate-900">
+                {allSubmissions.length}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Students Submitted</p>
+              <p className="text-xl font-bold text-indigo-600">
+                {new Set(allSubmissions.map((s) => s.student_id)).size}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Pending Review</p>
+              <p className="text-xl font-bold text-amber-600">
+                {
+                  allSubmissions.filter(
+                    (s) =>
+                      s.status === 'submitted' ||
+                      s.status === 'under_evaluation'
+                  ).length
+                }
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Evaluated</p>
+              <p className="text-xl font-bold text-emerald-600">
+                {
+                  allSubmissions.filter((s) => s.status === 'evaluated')
+                    .length
+                }
+              </p>
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-2 bg-white border border-slate-200 rounded-2xl p-3.5">
             {(
               [
@@ -692,7 +746,7 @@ function TeacherSubmissionsContent() {
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                       <th className="py-3.5 px-4">Student</th>
                       <th className="py-3.5 px-4">Assignment & Subject</th>
-                      <th className="py-3.5 px-4">Submitted</th>
+                      <th className="py-3.5 px-4">Uploaded Work</th>
                       <th className="py-3.5 px-4">Status</th>
                       <th className="py-3.5 px-4">Marks</th>
                       <th className="py-3.5 px-4 text-right">Action</th>
@@ -706,7 +760,7 @@ function TeacherSubmissionsContent() {
                             {s.student_name}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {s.student_email}
+                            ID #{s.student_id} • {s.student_email}
                           </p>
                         </td>
                         <td className="py-3.5 px-4">
@@ -714,13 +768,23 @@ function TeacherSubmissionsContent() {
                             {s.assignment_title}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {s.subject_name || s.course_title}
+                            {s.subject_name
+                              ? `${s.subject_name} • `
+                              : ''}
+                            {s.course_code ? `${s.course_code} — ` : ''}
+                            {s.course_title}
                           </p>
                         </td>
                         <td className="py-3.5 px-4 text-xs text-slate-600">
-                          <div>{new Date(s.submitted_at).toLocaleString()}</div>
+                          <div className="font-semibold text-slate-800">
+                            v{s.current_version ?? 1} •{' '}
+                            {s.original_filename || 'Text Notes'}
+                            {s.file_size
+                              ? ` (${formatFileSize(s.file_size)})`
+                              : ''}
+                          </div>
                           <div className="text-slate-400">
-                            Version {s.current_version ?? 1}
+                            {new Date(s.submitted_at).toLocaleString()}
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
@@ -740,13 +804,24 @@ function TeacherSubmissionsContent() {
                           )}
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() => openReviewModal(s.id)}
-                            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
-                          >
-                            Review
-                          </button>
+                          <div className="inline-flex items-center gap-2 justify-end">
+                            {s.file_url && (
+                              <a
+                                href={`/api/teacher/submissions/${s.id}/download`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                title="Download student file"
+                              >
+                                <Download className="w-3.5 h-3.5" /> File
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openReviewModal(s.id)}
+                              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                            >
+                              Review
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
