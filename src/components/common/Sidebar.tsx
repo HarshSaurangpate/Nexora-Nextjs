@@ -16,12 +16,14 @@ import {
   X,
   ArrowLeftRight,
   Layers,
+  MessageCircle,
 } from 'lucide-react';
 import { UserRole } from '@/types';
 
 const TEACHER_LINKS = [
   { to: '/teacher/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/teacher/courses', label: 'Courses', icon: BookOpen },
+  { to: '/teacher/chat', label: 'Chat', icon: MessageCircle },
   { to: '/teacher/assignments', label: 'Assignments', icon: FileText },
   { to: '/teacher/submissions', label: 'Submissions', icon: CheckSquare },
   { to: '/teacher/quizzes', label: 'Quizzes', icon: ClipboardList },
@@ -34,6 +36,7 @@ const STUDENT_LINKS = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/modules', label: 'Modules', icon: Layers },
   { to: '/student/question-bank', label: 'Question Bank', icon: HelpCircle },
+  { to: '/student/chat', label: 'Chat', icon: MessageCircle },
   { to: '/student/select-course', label: 'Switch Course', icon: ArrowLeftRight },
   { to: '/student/courses', label: 'Courses', icon: BookOpen },
   { to: '/student/assignments', label: 'Assignments', icon: FileText },

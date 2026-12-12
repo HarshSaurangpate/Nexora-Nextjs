@@ -44,6 +44,23 @@ import { POST as startQbQuiz } from '@/app/api/question-bank/quizzes/start/route
 import { POST as checkPracticeAns } from '@/app/api/question-bank/quizzes/[attemptId]/check-answer/route';
 import { POST as submitQbQuiz } from '@/app/api/question-bank/quizzes/[attemptId]/submit/route';
 import { GET as getQbResult } from '@/app/api/question-bank/quizzes/[attemptId]/result/route';
+import { detectProhibitedLanguage } from '@/features/chat/chat.moderation';
+import { chatPermissions } from '@/features/chat/chat.permissions';
+import { chatRepository } from '@/features/chat/chat.repository';
+import { subscribeCourseChatEvents } from '@/features/chat/chat.realtime';
+import { isSafeHttpUrl, sendMessageSchema } from '@/lib/validations/chat';
+import {
+  GET as getChatRoomMessages,
+  POST as postChatRoomMessage,
+} from '@/app/api/chat/rooms/[courseId]/messages/route';
+import {
+  PATCH as patchChatMessage,
+  DELETE as deleteChatMessage,
+} from '@/app/api/chat/messages/[messageId]/route';
+import { POST as toggleChatPin } from '@/app/api/chat/messages/[messageId]/pin/route';
+import { POST as reportChatMessage } from '@/app/api/chat/messages/[messageId]/report/route';
+import { POST as blockChatStudent } from '@/app/api/chat/moderation/block/route';
+import { DELETE as unblockChatStudent } from '@/app/api/chat/moderation/block/[blockId]/route';
 
 test('GET /api/health returns 200', async () => {
   const res = await getHealth();
@@ -1357,5 +1374,495 @@ test('Question Bank auto quiz hides answers pre-submit, grades on backend, and b
     questionBankRepository.submitQuizAttempt = origSubmit;
     questionBankRepository.getPracticeSingleQuestionFeedback = origCheckPractice;
     questionBankRepository.getAttemptReview = origGetReview;
+  }
+});
+
+test('Course Chat moderation filter and URL validator block abuse while allowing technical terms', () => {
+  // Technical/educational terms must never be false-positived
+  const techCheck = detectProhibitedLanguage(
+    'In C++, a derived class can override a method; kill the child process via shell or call abort() on heap overflow.',
+    'kill -9 $PID; class Node { int x; };'
+  );
+  assert.equal(techCheck.flagged, false);
+  assert.equal(techCheck.matchedTerms.length, 0);
+
+  // Explicit & obfuscated profanity should be flagged
+  assert.equal(detectProhibitedLanguage('You are such an a$$hole').flagged, true);
+  assert.equal(detectProhibitedLanguage('Stop this bullsh1t now').flagged, true);
+  assert.equal(detectProhibitedLanguage('This is fu\u200Bck\u200Bing broken').flagged, true);
+
+  // URL safety check blocks XSS/data schemes and allows http/https
+  assert.equal(isSafeHttpUrl('https://developer.mozilla.org/en-US/docs/Web'), true);
+  assert.equal(isSafeHttpUrl('http://localhost:3000/docs'), true);
+  assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeHttpUrl('data:text/html,<script>alert(1)</script>'), false);
+
+  const parsedBadUrl = sendMessageSchema.safeParse({
+    message_type: 'resource',
+    content: 'Check this link',
+    resource_url: 'javascript:alert(document.cookie)',
+  });
+  assert.equal(parsedBadUrl.success, false);
+
+  const parsedCodeMsg = sendMessageSchema.safeParse({
+    message_type: 'code',
+    content: 'Here is BFS queue code:',
+    code_language: 'typescript',
+    code_snippet: 'const queue: number[] = [];\nqueue.push(1);',
+  });
+  assert.equal(parsedCodeMsg.success, true);
+});
+
+test('Course Chat enforces course isolation, student/teacher permissions, course-specific blocking, reporting, and SSE events', async () => {
+  const teacherToken = generateToken({
+    id: 1,
+    email: 'teacher@edusphere.com',
+    role: 'teacher',
+  });
+  const otherTeacherToken = generateToken({
+    id: 2,
+    email: 'otherteacher@edusphere.com',
+    role: 'teacher',
+  });
+  const enrolledStudentToken = generateToken({
+    id: 3,
+    email: 'student3@edusphere.com',
+    role: 'student',
+  });
+  const otherStudentToken = generateToken({
+    id: 4,
+    email: 'student4@edusphere.com',
+    role: 'student',
+  });
+
+  const origFindCourse = courseRepository.findById;
+  const origIsEnrolled = courseRepository.isEnrolled;
+  const origGetActiveBlock = chatPermissions.getActiveBlock;
+  const origGetOrCreateRoom = chatRepository.getOrCreateRoom;
+  const origTouchPresence = chatRepository.touchPresence;
+  const origGetRoomMessages = chatRepository.getRoomMessages;
+  const origCreateMessage = chatRepository.createMessage;
+  const origGetMessageById = chatRepository.getMessageById;
+  const origUpdateMessage = chatRepository.updateMessage;
+  const origSoftDeleteMessage = chatRepository.softDeleteMessage;
+  const origTogglePin = chatRepository.togglePinMessage;
+  const origCreateReport = chatRepository.createReport;
+  const origCreateLog = chatRepository.createModerationLog;
+  const origFindUser = authRepository.findById;
+  const origBlockStudent = chatRepository.blockStudent;
+  const origUnblockStudent = chatRepository.unblockStudent;
+
+  let isStudentBlockedInCourse7 = false;
+  const publishedEvents: Array<{ type: string }> = [];
+  const unsubscribe = subscribeCourseChatEvents(7, (evt) => {
+    publishedEvents.push({ type: evt.type });
+  });
+
+  const mockMessage = {
+    id: 901,
+    room_id: 11,
+    course_id: 7,
+    sender_id: 3,
+    sender_name: 'Student Three',
+    sender_role: 'student' as const,
+    sender_avatar_url: null,
+    parent_message_id: null,
+    parent_sender_name: null,
+    parent_content: null,
+    parent_is_deleted: false,
+    message_type: 'code' as const,
+    content: 'Help with async/await',
+    code_language: 'javascript',
+    code_snippet: 'await Promise.resolve(42);',
+    resource_url: null,
+    is_edited: false,
+    edited_at: null,
+    is_deleted: false,
+    is_pinned: false,
+    pinned_by: null,
+    pinned_at: null,
+    reactions: [],
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  try {
+    courseRepository.findById = async (id: number) =>
+      id === 7 || id === 8
+        ? {
+            id,
+            title: id === 7 ? 'Distributed Systems' : 'Machine Learning',
+            description: 'Course desc',
+            course_code: id === 7 ? 'CS401' : 'CS501',
+            category: 'CS',
+            teacher_id: 1,
+            teacher_name: 'Prof. Teacher',
+            thumbnail_url: null,
+            enrollment_count: 10,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        : null;
+
+    // Student 3 is enrolled in course 7 AND course 8; Student 4 is NOT enrolled in course 7
+    courseRepository.isEnrolled = async (courseId: number, studentId: number) => {
+      if (studentId === 3 && (courseId === 7 || courseId === 8)) return true;
+      if (studentId === 4 && courseId === 8) return true;
+      return false;
+    };
+
+    // Blocking is strictly scoped to course 7 for Student 3
+    chatPermissions.getActiveBlock = async (courseId: number, studentId: number) => {
+      if (isStudentBlockedInCourse7 && courseId === 7 && studentId === 3) {
+        return {
+          id: 77,
+          reason: 'Repeated abusive language',
+          blocked_at: new Date().toISOString(),
+        };
+      }
+      return null;
+    };
+
+    chatRepository.getOrCreateRoom = async (courseId: number) => ({
+      id: courseId === 7 ? 11 : 12,
+      course_id: courseId,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    chatRepository.touchPresence = async () => 1;
+    chatRepository.getRoomMessages = async () => ({
+      messages: [mockMessage],
+      hasMore: false,
+    });
+    chatRepository.createMessage = async (input) => ({
+      ...mockMessage,
+      course_id: input.courseId,
+      room_id: input.roomId,
+      sender_id: input.senderId,
+      message_type: input.messageType,
+      content: input.content,
+      code_language: input.codeLanguage ?? null,
+      code_snippet: input.codeSnippet ?? null,
+    });
+    chatRepository.getMessageById = async () => mockMessage;
+    chatRepository.updateMessage = async (_id, _uid, fields) => ({
+      ...mockMessage,
+      content: fields.content,
+      is_edited: true,
+      edited_at: new Date().toISOString(),
+    });
+    chatRepository.softDeleteMessage = async () => true;
+    chatRepository.togglePinMessage = async (_id, _uid, nextPinned) => nextPinned;
+    chatRepository.createModerationLog = async () => 1;
+    chatRepository.createReport = async () => 501;
+    authRepository.findById = async (id: number) =>
+      id === 3
+        ? {
+            id: 3,
+            full_name: 'Student Three',
+            email: 'student3@edusphere.com',
+            role: 'student',
+            avatar_url: null,
+            is_email_verified: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        : null;
+    chatRepository.blockStudent = async () => {
+      isStudentBlockedInCourse7 = true;
+      return {
+        id: 77,
+        course_id: 7,
+        course_title: 'Distributed Systems',
+        student_id: 3,
+        student_name: 'Student Three',
+        student_email: 'student3@edusphere.com',
+        blocked_by: 1,
+        blocked_by_name: 'Prof. Teacher',
+        reason: 'Repeated abusive language',
+        is_active: true,
+        blocked_at: new Date().toISOString(),
+        unblocked_at: null,
+      };
+    };
+    chatRepository.unblockStudent = async () => {
+      isStudentBlockedInCourse7 = false;
+      return { courseId: 7, studentId: 3 };
+    };
+
+    // 1. Enrolled student reads messages (200); unenrolled student & unrelated teacher get 403
+    const enrolledGetRes = await getChatRoomMessages(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        headers: { cookie: `edusphere_token=${enrolledStudentToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(enrolledGetRes.status, 200);
+
+    const unenrolledGetRes = await getChatRoomMessages(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        headers: { cookie: `edusphere_token=${otherStudentToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(unenrolledGetRes.status, 403);
+
+    const otherTeacherGetRes = await getChatRoomMessages(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        headers: { cookie: `edusphere_token=${otherTeacherToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(otherTeacherGetRes.status, 403);
+
+    // 2. Enrolled student sends valid code message (201) + emits SSE event
+    const sendRes = await postChatRoomMessage(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_type: 'code',
+          content: 'Help with async/await',
+          code_language: 'javascript',
+          code_snippet: 'await Promise.resolve(42);',
+        }),
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(sendRes.status, 201);
+    assert.ok(publishedEvents.some((e) => e.type === 'message:created'));
+
+    // 3. Abusive message blocked server-side (400); student announcement rejected (403)
+    const abuseRes = await postChatRoomMessage(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_type: 'text',
+          content: 'You are an asshole',
+        }),
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(abuseRes.status, 400);
+
+    const announceAsStudentRes = await postChatRoomMessage(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_type: 'announcement',
+          content: 'Fake announcement',
+        }),
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(announceAsStudentRes.status, 403);
+
+    // 4. Student can edit own message; student cannot pin or delete other users' messages
+    const editRes = await patchChatMessage(
+      new NextRequest('http://localhost:3000/api/chat/messages/901', {
+        method: 'PATCH',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: 'Updated async/await question' }),
+      }),
+      { params: Promise.resolve({ messageId: '901' }) }
+    );
+    assert.equal(editRes.status, 200);
+
+    const studentPinRes = await toggleChatPin(
+      new NextRequest('http://localhost:3000/api/chat/messages/901/pin', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+        },
+      }),
+      { params: Promise.resolve({ messageId: '901' }) }
+    );
+    assert.equal(studentPinRes.status, 403);
+
+    // 5. Duplicate report returns 409
+    chatRepository.createReport = async () => {
+      const dupErr = Object.assign(new Error('Duplicate entry'), {
+        code: 'ER_DUP_ENTRY',
+      });
+      throw dupErr;
+    };
+    const dupReportRes = await reportChatMessage(
+      new NextRequest('http://localhost:3000/api/chat/messages/901/report', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          reason: 'spam',
+          description: 'Repeated message',
+        }),
+      }),
+      { params: Promise.resolve({ messageId: '901' }) }
+    );
+    assert.equal(dupReportRes.status, 409);
+
+    // 6. Student cannot block; teacher blocks student 3 in course 7 -> student blocked in 7 (403)
+    //    but STILL allowed in course 8 (201)!
+    const studentTryBlockRes = await blockChatStudent(
+      new NextRequest('http://localhost:3000/api/chat/moderation/block', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          courseId: 7,
+          studentId: 3,
+          reason: 'Unauthorized block attempt',
+        }),
+      })
+    );
+    assert.equal(studentTryBlockRes.status, 403);
+
+    const teacherBlockRes = await blockChatStudent(
+      new NextRequest('http://localhost:3000/api/chat/moderation/block', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          courseId: 7,
+          studentId: 3,
+          reason: 'Repeated abusive language',
+        }),
+      })
+    );
+    assert.equal(teacherBlockRes.status, 201);
+
+    const blockedSendIn7Res = await postChatRoomMessage(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_type: 'text',
+          content: 'Trying to send while blocked',
+        }),
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(blockedSendIn7Res.status, 403);
+
+    const allowedSendIn8Res = await postChatRoomMessage(
+      new NextRequest('http://localhost:3000/api/chat/rooms/8/messages', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_type: 'text',
+          content: 'Asking question in course 8 while blocked only in course 7',
+        }),
+      }),
+      { params: Promise.resolve({ courseId: '8' }) }
+    );
+    assert.equal(allowedSendIn8Res.status, 201);
+
+    // 7. Teacher unblocks student 3 -> can send again in course 7, and teacher can delete & pin
+    const unblockRes = await unblockChatStudent(
+      new NextRequest('http://localhost:3000/api/chat/moderation/block/77', {
+        method: 'DELETE',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+      }),
+      { params: Promise.resolve({ blockId: '77' }) }
+    );
+    assert.equal(unblockRes.status, 200);
+
+    const unblockedSendIn7Res = await postChatRoomMessage(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${enrolledStudentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message_type: 'text',
+          content: 'Thank you, glad to participate responsibly!',
+        }),
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(unblockedSendIn7Res.status, 201);
+
+    const teacherDeleteRes = await deleteChatMessage(
+      new NextRequest('http://localhost:3000/api/chat/messages/901', {
+        method: 'DELETE',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+      }),
+      { params: Promise.resolve({ messageId: '901' }) }
+    );
+    assert.equal(teacherDeleteRes.status, 200);
+  } finally {
+    unsubscribe();
+    courseRepository.findById = origFindCourse;
+    courseRepository.isEnrolled = origIsEnrolled;
+    chatPermissions.getActiveBlock = origGetActiveBlock;
+    chatRepository.getOrCreateRoom = origGetOrCreateRoom;
+    chatRepository.touchPresence = origTouchPresence;
+    chatRepository.getRoomMessages = origGetRoomMessages;
+    chatRepository.createMessage = origCreateMessage;
+    chatRepository.getMessageById = origGetMessageById;
+    chatRepository.updateMessage = origUpdateMessage;
+    chatRepository.softDeleteMessage = origSoftDeleteMessage;
+    chatRepository.togglePinMessage = origTogglePin;
+    chatRepository.createReport = origCreateReport;
+    chatRepository.createModerationLog = origCreateLog;
+    authRepository.findById = origFindUser;
+    chatRepository.blockStudent = origBlockStudent;
+    chatRepository.unblockStudent = origUnblockStudent;
   }
 });
