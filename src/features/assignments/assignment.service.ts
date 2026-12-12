@@ -5,6 +5,45 @@ import { JwtUserPayload } from '@/types';
 import { assignmentRepository } from './assignment.repository';
 
 export const assignmentService = {
+  async getCourseSubjects(
+    courseId: number,
+    user: Pick<JwtUserPayload, 'id' | 'role'>
+  ) {
+    const course = await courseRepository.findById(courseId);
+    if (!course) throw new AppError('Course not found', 404);
+
+    if (
+      user.role === 'teacher' &&
+      !(await courseRepository.isTeacherAssigned(courseId, user.id))
+    ) {
+      throw new AppError('You are not authorized to access subjects for this course', 403);
+    }
+
+    if (user.role === 'student') {
+      const enrolled = await courseRepository.isEnrolled(courseId, user.id);
+      if (!enrolled) {
+        throw new AppError(
+          'Please enroll in this course to view its subjects',
+          403
+        );
+      }
+    }
+
+    const subjects = await assignmentRepository.getSubjectsWithStats(
+      courseId,
+      user
+    );
+    return {
+      course: {
+        id: course.id,
+        title: course.title,
+        course_code: course.course_code ?? null,
+        category: course.category ?? null,
+      },
+      subjects,
+    };
+  },
+
   async getAssignments(user: Pick<JwtUserPayload, 'id' | 'role'>) {
     if (user.role === 'teacher') {
       return assignmentRepository.findByTeacher(user.id);

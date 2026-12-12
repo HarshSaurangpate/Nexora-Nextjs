@@ -72,6 +72,25 @@ export type SubmissionStatus =
 
 export type EvaluationStatus = 'evaluated' | 'incomplete' | 'needs_resubmission';
 
+export interface SubjectAssignmentSummary {
+  id: number;
+  course_id: number;
+  course_title: string;
+  course_code: string | null;
+  module_number: number;
+  title: string;
+  duration_hours: string | null;
+  syllabus_content: string;
+  total_assignments: number;
+  published_assignments: number;
+  closed_assignments: number;
+  draft_assignments: number;
+  total_submissions: number;
+  pending_evaluations: number;
+  evaluated_count: number;
+  total_students: number;
+}
+
 export interface AssignmentAttachment {
   id: number;
   assignment_id: number;

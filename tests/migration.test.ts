@@ -41,6 +41,8 @@ import {
 import { questionBankRepository } from '@/features/question-bank/question-bank.repository';
 import { notificationRepository } from '@/features/notifications/notification.repository';
 import { GET as getHealth } from '@/app/api/health/route';
+import { GET as getCourseSubjectsRoute } from '@/app/api/courses/[id]/subjects/route';
+import { saveUploadedFile, readStoredUploadFile } from '@/lib/security/upload';
 import { GET as getCourses, POST as postCourses } from '@/app/api/courses/route';
 import {
   PUT as putCourseById,
@@ -2575,4 +2577,124 @@ test('Phase 2: Assignment & Evaluation Zod schemas validate subject fields, file
     reason: 'I fixed the SQL foreign key error in version 2.',
   });
   assert.ok(reqOk.reason.includes('SQL'));
+});
+
+test('Phase 3: Secure academic file upload validates extensions/magic bytes & subjects endpoint enforces role/enrollment', async () => {
+  // 1. Valid Java source code upload succeeds and records original filename + size
+  const javaFile = new File(['public class Main { public static void main(String[] a) {} }'], 'Solution.java', {
+    type: 'text/plain',
+  });
+  const savedJava = await saveUploadedFile(javaFile, 'assignments', {
+    allowedExtensions: ['java', 'pdf'],
+    maxSizeBytes: 5 * 1024 * 1024,
+  });
+  assert.equal(savedJava.originalFilename, 'Solution.java');
+  assert.ok(savedJava.url.startsWith('/uploads/assignments/'));
+  const readBack = await readStoredUploadFile(savedJava.url);
+  assert.ok(readBack.buffer.toString('utf8').includes('class Main'));
+
+  const fsMod = await import('node:fs/promises');
+  await fsMod.unlink(readBack.resolvedFile).catch(() => {});
+
+  // 2. Spoofed PDF without %PDF- magic bytes is rejected
+  const fakePdf = new File(['MZ_FAKE_EXE_BYTES'], 'malware.pdf', {
+    type: 'application/pdf',
+  });
+  await assert.rejects(
+    () => saveUploadedFile(fakePdf, 'assignments'),
+    (err: { statusCode?: number; message?: string }) =>
+      err?.statusCode === 400 && /PDF/i.test(err?.message || '')
+  );
+
+  // 3. Disallowed extension is rejected when assignment restricts file types
+  const disallowedPy = new File(['print(1)'], 'script.py', {
+    type: 'text/plain',
+  });
+  await assert.rejects(
+    () =>
+      saveUploadedFile(disallowedPy, 'assignments', {
+        allowedExtensions: ['pdf', 'java'],
+      }),
+    (err: { statusCode?: number }) => err?.statusCode === 400
+  );
+
+  // 4. GET /api/courses/[id]/subjects enforces course assignment & student enrollment
+  const origFindById = courseRepository.findById;
+  const origIsAssigned = courseRepository.isTeacherAssigned;
+  const origIsEnrolled = courseRepository.isEnrolled;
+  const origGetSubjects = assignmentRepository.getSubjectsWithStats;
+
+  try {
+    const teacherToken = generateToken({
+      id: 1,
+      email: 't@test.com',
+      role: 'teacher',
+    });
+    const studentToken = generateToken({
+      id: 3,
+      email: 's@test.com',
+      role: 'student',
+    });
+
+    courseRepository.findById = async (id) =>
+      id === 7
+        ? {
+            id: 7,
+            title: 'PGCP-MC Title',
+            course_code: 'PGCP-MC',
+            description: null,
+            category: 'Mobile',
+            thumbnail_url: null,
+            teacher_id: 1,
+          }
+        : null;
+
+    courseRepository.isTeacherAssigned = async (cid, tid) => cid === 7 && tid === 1;
+    courseRepository.isEnrolled = async (cid, sid) => cid === 7 && sid === 3;
+    assignmentRepository.getSubjectsWithStats = async () => [
+      {
+        id: 11,
+        course_id: 7,
+        course_title: 'PGCP-MC Title',
+        course_code: 'PGCP-MC',
+        module_number: 1,
+        title: 'Java Programming',
+        duration_hours: '40h',
+        syllabus_content: 'Core Java',
+        total_assignments: 2,
+        published_assignments: 2,
+        closed_assignments: 0,
+        draft_assignments: 0,
+        total_submissions: 1,
+        pending_evaluations: 1,
+        evaluated_count: 1,
+        total_students: 10,
+      },
+    ];
+
+    const okTeacher = await getCourseSubjectsRoute(
+      new NextRequest('http://localhost:3000/api/courses/7/subjects', {
+        headers: { cookie: `edusphere_token=${teacherToken}` },
+      }),
+      { params: Promise.resolve({ id: '7' }) }
+    );
+    assert.equal(okTeacher.status, 200);
+    const teacherJson = await okTeacher.json();
+    assert.equal(teacherJson.data.subjects.length, 1);
+    assert.equal(teacherJson.data.subjects[0].title, 'Java Programming');
+
+    courseRepository.isEnrolled = async () => false;
+    const blockedStudent = await getCourseSubjectsRoute(
+      new NextRequest('http://localhost:3000/api/courses/7/subjects', {
+        headers: { cookie: `edusphere_token=${studentToken}` },
+      }),
+      { params: Promise.resolve({ id: '7' }) }
+    );
+    assert.equal(blockedStudent.status, 403);
+  } finally {
+    courseRepository.findById = origFindById;
+    courseRepository.isTeacherAssigned = origIsAssigned;
+    courseRepository.isEnrolled = origIsEnrolled;
+    assignmentRepository.getSubjectsWithStats = origGetSubjects;
+  }
 });
