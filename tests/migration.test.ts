@@ -1445,7 +1445,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
   const origGetMessageById = chatRepository.getMessageById;
   const origUpdateMessage = chatRepository.updateMessage;
   const origSoftDeleteMessage = chatRepository.softDeleteMessage;
-  const origTogglePin = chatRepository.togglePinMessage;
+  const origSetMessagePinned = chatRepository.setMessagePinned;
   const origCreateReport = chatRepository.createReport;
   const origCreateLog = chatRepository.createModerationLog;
   const origFindUser = authRepository.findById;
@@ -1468,9 +1468,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
     sender_role: 'student' as const,
     sender_avatar_url: null,
     parent_message_id: null,
-    parent_sender_name: null,
-    parent_content: null,
-    parent_is_deleted: false,
+    reply_preview: null,
     message_type: 'code' as const,
     content: 'Help with async/await',
     code_language: 'javascript',
@@ -1552,9 +1550,18 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
       is_edited: true,
       edited_at: new Date().toISOString(),
     });
-    chatRepository.softDeleteMessage = async () => true;
-    chatRepository.togglePinMessage = async (_id, _uid, nextPinned) => nextPinned;
-    chatRepository.createModerationLog = async () => 1;
+    chatRepository.softDeleteMessage = async () => ({
+      ...mockMessage,
+      is_deleted: true,
+      is_pinned: false,
+    });
+    chatRepository.setMessagePinned = async (_id, nextPinned, actorId) => ({
+      ...mockMessage,
+      is_pinned: nextPinned,
+      pinned_by: nextPinned ? actorId : null,
+      pinned_at: nextPinned ? new Date().toISOString() : null,
+    });
+    chatRepository.createModerationLog = async () => undefined;
     chatRepository.createReport = async () => 501;
     authRepository.findById = async (id: number) =>
       id === 3
@@ -1871,7 +1878,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
     chatRepository.getMessageById = origGetMessageById;
     chatRepository.updateMessage = origUpdateMessage;
     chatRepository.softDeleteMessage = origSoftDeleteMessage;
-    chatRepository.togglePinMessage = origTogglePin;
+    chatRepository.setMessagePinned = origSetMessagePinned;
     chatRepository.createReport = origCreateReport;
     chatRepository.createModerationLog = origCreateLog;
     authRepository.findById = origFindUser;
