@@ -1,0 +1,397 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
+import {
+  ShieldAlert,
+  Ban,
+  Unlock,
+  History,
+  CheckCircle2,
+  XCircle,
+} from 'lucide-react';
+import Modal from '@/components/common/Modal';
+import Loader from '@/components/common/Loader';
+import { apiClient, extractErrorMessage } from '@/lib/api/client';
+import {
+  ChatBlockedUserItem,
+  ChatModerationLogItem,
+  ChatReportItem,
+} from '@/types';
+
+interface ModerationPanelProps {
+  isOpen: boolean;
+  onClose: () => void;
+  courseId: number;
+  courseTitle: string;
+  onModerationChanged: () => void;
+}
+
+export default function ModerationPanel({
+  isOpen,
+  onClose,
+  courseId,
+  courseTitle,
+  onModerationChanged,
+}: ModerationPanelProps) {
+  const [tab, setTab] = useState<'reports' | 'blocked' | 'logs'>('reports');
+  const [reports, setReports] = useState<ChatReportItem[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<ChatBlockedUserItem[]>([]);
+  const [logs, setLogs] = useState<ChatModerationLogItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [processingId, setProcessingId] = useState<number | null>(null);
+
+  const fetchTabData = useCallback(async () => {
+    if (!isOpen || !courseId) return;
+    setLoading(true);
+    try {
+      if (tab === 'reports') {
+        const res = await apiClient.get<ChatReportItem[]>(
+          `/chat/moderation/reports?courseId=${courseId}`
+        );
+        if (res.success && res.data) setReports(res.data);
+      } else if (tab === 'blocked') {
+        const res = await apiClient.get<ChatBlockedUserItem[]>(
+          `/chat/moderation/blocked-users?courseId=${courseId}&history=true`
+        );
+        if (res.success && res.data) setBlockedUsers(res.data);
+      } else {
+        const res = await apiClient.get<ChatModerationLogItem[]>(
+          `/chat/moderation/logs?courseId=${courseId}`
+        );
+        if (res.success && res.data) setLogs(res.data);
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to load moderation data'));
+    } finally {
+      setLoading(false);
+    }
+  }, [isOpen, courseId, tab]);
+
+  useEffect(() => {
+    if (!isOpen || !courseId) return;
+    let active = true;
+    (async () => {
+      setLoading(true);
+      try {
+        if (tab === 'reports') {
+          const res = await apiClient.get<ChatReportItem[]>(
+            `/chat/moderation/reports?courseId=${courseId}`
+          );
+          if (active && res.success && res.data) setReports(res.data);
+        } else if (tab === 'blocked') {
+          const res = await apiClient.get<ChatBlockedUserItem[]>(
+            `/chat/moderation/blocked-users?courseId=${courseId}&history=true`
+          );
+          if (active && res.success && res.data) setBlockedUsers(res.data);
+        } else {
+          const res = await apiClient.get<ChatModerationLogItem[]>(
+            `/chat/moderation/logs?courseId=${courseId}`
+          );
+          if (active && res.success && res.data) setLogs(res.data);
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(
+            extractErrorMessage(err, 'Failed to load moderation data')
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, courseId, tab]);
+
+  const handleReviewReport = async (
+    report: ChatReportItem,
+    options: {
+      status: 'resolved' | 'rejected' | 'under_review';
+      deleteMessage?: boolean;
+      blockStudent?: boolean;
+    }
+  ) => {
+    setProcessingId(report.id);
+    try {
+      await apiClient.patch(`/chat/moderation/reports/${report.id}`, {
+        status: options.status,
+        delete_message: Boolean(options.deleteMessage),
+        block_student: Boolean(options.blockStudent),
+        block_reason: options.blockStudent
+          ? `Blocked following ${report.reason.replace('_', ' ')} report`
+          : undefined,
+      });
+      toast.success('Report action applied');
+      fetchTabData();
+      onModerationChanged();
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to update report'));
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleUnblock = async (blockId: number) => {
+    setProcessingId(blockId);
+    try {
+      await apiClient.delete(`/chat/moderation/block/${blockId}`);
+      toast.success('Student unblocked from course chat');
+      fetchTabData();
+      onModerationChanged();
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to unblock student'));
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Chat Moderation — ${courseTitle}`}
+      maxWidth="max-w-3xl"
+    >
+      <div className="space-y-4">
+        <div className="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setTab('reports')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+              tab === 'reports'
+                ? 'bg-white text-indigo-700 shadow-2xs'
+                : 'text-slate-600'
+            }`}
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            Reported Messages
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('blocked')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+              tab === 'blocked'
+                ? 'bg-white text-indigo-700 shadow-2xs'
+                : 'text-slate-600'
+            }`}
+          >
+            <Ban className="w-3.5 h-3.5" />
+            Blocked Students
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('logs')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+              tab === 'logs'
+                ? 'bg-white text-indigo-700 shadow-2xs'
+                : 'text-slate-600'
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+            Moderation History
+          </button>
+        </div>
+
+        {loading ? (
+          <Loader text="Loading moderation panel..." />
+        ) : tab === 'reports' ? (
+          reports.length === 0 ? (
+            <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
+              No reported messages in this course.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {reports.map((rep) => (
+                <div
+                  key={rep.id}
+                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold capitalize">
+                        {rep.reason.replace('_', ' ')}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold capitalize">
+                        {rep.status.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(rep.created_at).toLocaleString()}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-600">
+                    Reported by <strong>{rep.reporter_name}</strong> against{' '}
+                    <strong>{rep.sender_name}</strong>
+                  </p>
+
+                  <div className="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-800">
+                    {rep.message_is_deleted
+                      ? '[Message already deleted]'
+                      : rep.message_content}
+                  </div>
+
+                  {rep.description && (
+                    <p className="text-xs text-slate-600">
+                      Note: {rep.description}
+                    </p>
+                  )}
+
+                  {(rep.status === 'pending' || rep.status === 'under_review') && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={processingId === rep.id}
+                        onClick={() =>
+                          handleReviewReport(rep, {
+                            status: 'resolved',
+                            deleteMessage: true,
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+                      >
+                        Delete &amp; Resolve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={processingId === rep.id}
+                        onClick={() =>
+                          handleReviewReport(rep, {
+                            status: 'resolved',
+                            deleteMessage: true,
+                            blockStudent: true,
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+                      >
+                        Delete + Block Student
+                      </button>
+                      <button
+                        type="button"
+                        disabled={processingId === rep.id}
+                        onClick={() =>
+                          handleReviewReport(rep, { status: 'resolved' })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Resolve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={processingId === rep.id}
+                        onClick={() =>
+                          handleReviewReport(rep, { status: 'rejected' })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center gap-1"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Dismiss
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )
+        ) : tab === 'blocked' ? (
+          blockedUsers.length === 0 ? (
+            <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
+              No blocked students in this course.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {blockedUsers.map((blk) => {
+                const active = Boolean(blk.is_active);
+                return (
+                  <div
+                    key={blk.id}
+                    className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900">
+                          {blk.student_name}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            active
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {active ? 'Blocked' : 'Unblocked'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">{blk.student_email}</p>
+                      <p className="text-xs text-slate-700">
+                        <strong>Reason:</strong> {blk.reason}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Blocked {new Date(blk.blocked_at).toLocaleString()}
+                        {blk.unblocked_at
+                          ? ` • Unblocked ${new Date(
+                              blk.unblocked_at
+                            ).toLocaleString()}`
+                          : ''}
+                      </p>
+                    </div>
+
+                    {active && (
+                      <button
+                        type="button"
+                        disabled={processingId === blk.id}
+                        onClick={() => handleUnblock(blk.id)}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
+                      >
+                        <Unlock className="w-3.5 h-3.5" />
+                        Unblock Student
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : logs.length === 0 ? (
+          <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
+            No moderation history recorded yet.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {logs.map((log) => (
+              <div
+                key={log.id}
+                className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs flex flex-wrap items-center justify-between gap-2"
+              >
+                <div>
+                  <span className="font-bold uppercase tracking-wider text-indigo-700">
+                    {log.action.replace('_', ' ')}
+                  </span>
+                  {log.target_user_name && (
+                    <span className="text-slate-700">
+                      {' '}
+                      • User: <strong>{log.target_user_name}</strong>
+                    </span>
+                  )}
+                  {log.actor_name && (
+                    <span className="text-slate-500">
+                      {' '}
+                      (by {log.actor_name})
+                    </span>
+                  )}
+                  {log.details && (
+                    <p className="text-slate-600 mt-0.5">{log.details}</p>
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  {new Date(log.created_at).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
