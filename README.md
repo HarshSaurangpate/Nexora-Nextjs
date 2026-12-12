@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # EduSphere AI — Unified Next.js Full-Stack LMS + PWA
 
 EduSphere AI is a full-stack Learning Management System migrated from React/Vite + Express.js into one unified **Next.js App Router + TypeScript + MySQL + Progressive Web Application (PWA)**.
@@ -63,3 +64,6 @@ npm run start
 - Host on a Node.js-capable platform with persistent MySQL connectivity and disk storage for `uploads/` (or object storage).
 - Set `NODE_ENV=production`, `APP_URL=https://your-domain.com`, and a strong random `JWT_SECRET` (minimum 16+ characters, 32+ recommended).
 - Serve over **HTTPS** so `Secure` HTTP-only cookies and PWA Service Worker installation work across all browsers and mobile platforms.
+=======
+# EduSphere-Nextjs
+>>>>>>> af618bfed780851e37a413996036b111a4f6f9a1
