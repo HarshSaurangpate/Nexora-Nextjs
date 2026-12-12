@@ -68,6 +68,12 @@ import { POST as toggleChatPin } from '@/app/api/chat/messages/[messageId]/pin/r
 import { POST as acceptChatSolution } from '@/app/api/chat/messages/[messageId]/accept-solution/route';
 import { POST as verifyChatSolution } from '@/app/api/chat/messages/[messageId]/verify-solution/route';
 import { POST as reportChatMessage } from '@/app/api/chat/messages/[messageId]/report/route';
+import {
+  groupOfficialCoursesByCategory,
+  isOfficialCourseCode,
+  OFFICIAL_COURSES,
+  sortCoursesCanonically,
+} from '@/lib/courses/official-courses';
 import { reportMessageSchema } from '@/lib/validations/chat';
 import { POST as blockChatStudent } from '@/app/api/chat/moderation/block/route';
 import { DELETE as unblockChatStudent } from '@/app/api/chat/moderation/block/[blockId]/route';
@@ -1509,10 +1515,13 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
       id === 7 || id === 8
         ? {
             id,
-            title: id === 7 ? 'Distributed Systems' : 'Machine Learning',
+            title: id === 7 ? 'Mobile Computing' : 'Big Data Analytics',
             description: 'Course desc',
-            course_code: id === 7 ? 'CS401' : 'CS501',
-            category: 'CS',
+            course_code: id === 7 ? 'PGCP-MC' : 'PGCP-BDA',
+            category:
+              id === 7
+                ? 'Software Development'
+                : 'Artificial Intelligence & Data Science',
             teacher_id: 1,
             teacher_name: 'Prof. Teacher',
             thumbnail_url: null,
@@ -2335,5 +2344,127 @@ test('Phase 5-6: Doubt accepted solution, teacher verification, and misinformati
     chatRepository.setMessageAcceptedSolution = origSetAccepted;
     chatRepository.setMessageVerifiedSolution = origSetVerified;
     chatRepository.createModerationLog = origCreateLog;
+  }
+});
+
+test('Unified 8 PGCP courses catalog, canonical sorting, non-official isolation, and co-teacher access', async () => {
+  assert.equal(OFFICIAL_COURSES.length, 8);
+  assert.equal(isOfficialCourseCode('PGCP-AC'), true);
+  assert.equal(isOfficialCourseCode('PGCP-CSF'), true);
+  assert.equal(isOfficialCourseCode('CS401'), false);
+
+  const shuffled = [
+    { course_code: 'PGCP-CSF', category: 'Security & Blockchain' },
+    { course_code: 'PGCP-AC', category: 'Software Development' },
+    { course_code: 'PGCP-AI', category: 'Artificial Intelligence & Data Science' },
+    { course_code: 'PGCP-VLSI', category: 'Electronics & Software' },
+  ];
+  const sorted = sortCoursesCanonically(shuffled);
+  assert.deepEqual(
+    sorted.map((c) => c.course_code),
+    ['PGCP-AC', 'PGCP-VLSI', 'PGCP-AI', 'PGCP-CSF']
+  );
+  const grouped = groupOfficialCoursesByCategory(shuffled);
+  assert.deepEqual(
+    grouped.map(([cat]) => cat),
+    [
+      'Software Development',
+      'Electronics & Software',
+      'Artificial Intelligence & Data Science',
+      'Security & Blockchain',
+    ]
+  );
+
+  // Co-teacher (id=9) accesses course 7 shared room alongside primary teacher (id=1) & student (id=3)
+  const coTeacherToken = generateToken({
+    id: 9,
+    email: 'co@edusphere.com',
+    role: 'teacher',
+  });
+  const outsiderTeacherToken = generateToken({
+    id: 99,
+    email: 'outsider@edusphere.com',
+    role: 'teacher',
+  });
+
+  const origFindById = courseRepository.findById;
+  const origIsAssigned = courseRepository.isTeacherAssigned;
+  const origGetRoom = chatRepository.getOrCreateRoom;
+  const origTouch = chatRepository.touchPresence;
+  const origGetMessages = chatRepository.getRoomMessages;
+
+  try {
+    courseRepository.findById = async (id: number) =>
+      id === 7
+        ? {
+            id: 7,
+            title: 'Post Graduate Certificate Programme in Mobile Computing',
+            description: null,
+            course_code: 'PGCP-MC',
+            category: 'Software Development',
+            thumbnail_url: null,
+            teacher_id: 1,
+          }
+        : id === 999
+          ? {
+              id: 999,
+              title: 'Obsolete Legacy Course',
+              description: null,
+              course_code: 'OLD-101',
+              category: 'Legacy',
+              thumbnail_url: null,
+              teacher_id: 1,
+            }
+          : null;
+
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && (teacherId === 1 || teacherId === 9);
+    chatRepository.getOrCreateRoom = async (courseId) => ({
+      id: 1,
+      course_id: courseId,
+      created_at: new Date().toISOString(),
+    });
+    chatRepository.touchPresence = async () => 2;
+    chatRepository.getRoomMessages = async () => ({
+      messages: [],
+      hasMore: false,
+    });
+
+    // Co-teacher accesses PGCP-MC chat room (200)
+    const coTeacherRes = await getChatRoomMessages(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        headers: { cookie: `edusphere_token=${coTeacherToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(coTeacherRes.status, 200);
+
+    // Unassigned teacher is blocked (403)
+    const outsiderRes = await getChatRoomMessages(
+      new NextRequest('http://localhost:3000/api/chat/rooms/7/messages', {
+        headers: { cookie: `edusphere_token=${outsiderTeacherToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(outsiderRes.status, 403);
+
+    // Non-official legacy course is blocked cleanly from enrollment & chat (404)
+    await assert.rejects(
+      () => courseService.enrollInCourse(999, 3),
+      (err: { statusCode?: number }) => err?.statusCode === 404
+    );
+    const legacyChatRes = await getChatRoomMessages(
+      new NextRequest('http://localhost:3000/api/chat/rooms/999/messages', {
+        headers: { cookie: `edusphere_token=${coTeacherToken}` },
+      }),
+      { params: Promise.resolve({ courseId: '999' }) }
+    );
+    assert.equal(legacyChatRes.status, 404);
+  } finally {
+    courseRepository.findById = origFindById;
+    courseRepository.isTeacherAssigned = origIsAssigned;
+    chatRepository.getOrCreateRoom = origGetRoom;
+    chatRepository.touchPresence = origTouch;
+    chatRepository.getRoomMessages = origGetMessages;
   }
 });
