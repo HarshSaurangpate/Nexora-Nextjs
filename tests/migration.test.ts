@@ -1450,7 +1450,8 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
   const origCreateLog = chatRepository.createModerationLog;
   const origFindUser = authRepository.findById;
   const origBlockStudent = chatRepository.blockStudent;
-  const origUnblockStudent = chatRepository.unblockStudent;
+  const origGetBlockById = chatRepository.getBlockById;
+  const origUnblockStudentById = chatRepository.unblockStudentById;
 
   let isStudentBlockedInCourse7 = false;
   const publishedEvents: Array<{ type: string }> = [];
@@ -1568,26 +1569,38 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
             updated_at: new Date().toISOString(),
           }
         : null;
+    const mockBlockedItem = {
+      id: 77,
+      course_id: 7,
+      course_code: 'CS401',
+      course_title: 'Distributed Systems',
+      student_id: 3,
+      student_name: 'Student Three',
+      student_email: 'student3@edusphere.com',
+      teacher_id: 1,
+      teacher_name: 'Prof. Teacher',
+      reason: 'Repeated abusive language',
+      is_active: true,
+      blocked_at: new Date().toISOString(),
+      unblocked_at: null,
+      unblocked_by: null,
+    };
     chatRepository.blockStudent = async () => {
       isStudentBlockedInCourse7 = true;
-      return {
-        id: 77,
-        course_id: 7,
-        course_title: 'Distributed Systems',
-        student_id: 3,
-        student_name: 'Student Three',
-        student_email: 'student3@edusphere.com',
-        blocked_by: 1,
-        blocked_by_name: 'Prof. Teacher',
-        reason: 'Repeated abusive language',
-        is_active: true,
-        blocked_at: new Date().toISOString(),
-        unblocked_at: null,
-      };
+      return mockBlockedItem;
     };
-    chatRepository.unblockStudent = async () => {
+    chatRepository.getBlockById = async (blockId: number) =>
+      blockId === 77
+        ? { ...mockBlockedItem, is_active: isStudentBlockedInCourse7 }
+        : null;
+    chatRepository.unblockStudentById = async () => {
       isStudentBlockedInCourse7 = false;
-      return { courseId: 7, studentId: 3 };
+      return {
+        ...mockBlockedItem,
+        is_active: false,
+        unblocked_at: new Date().toISOString(),
+        unblocked_by: 1,
+      };
     };
 
     // 1. Enrolled student reads messages (200); unenrolled student & unrelated teacher get 403
@@ -1863,6 +1876,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
     chatRepository.createModerationLog = origCreateLog;
     authRepository.findById = origFindUser;
     chatRepository.blockStudent = origBlockStudent;
-    chatRepository.unblockStudent = origUnblockStudent;
+    chatRepository.getBlockById = origGetBlockById;
+    chatRepository.unblockStudentById = origUnblockStudentById;
   }
 });
