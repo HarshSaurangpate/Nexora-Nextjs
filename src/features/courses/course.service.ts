@@ -48,13 +48,20 @@ export const courseService = {
       category?: string | null;
       thumbnail_url?: string | null;
     },
-    teacherId: number
+    actorId: number,
+    actorRole: JwtUserPayload['role'] | 'admin' = 'teacher'
   ) {
+    if (actorRole !== 'admin') {
+      throw new AppError(
+        'Access denied. Course creation is restricted to administrators.',
+        403
+      );
+    }
     const existing = await courseRepository.findByCode(courseData.course_code);
     if (existing) {
       throw new AppError('Course code already exists', 409);
     }
-    return courseRepository.create({ ...courseData, teacher_id: teacherId });
+    return courseRepository.create({ ...courseData, teacher_id: actorId });
   },
 
   async updateCourse(
@@ -66,11 +73,18 @@ export const courseService = {
       category: string | null;
       thumbnail_url: string | null;
     }>,
-    teacherId: number
+    actorId: number,
+    actorRole: JwtUserPayload['role'] | 'admin' = 'teacher'
   ) {
+    if (actorRole !== 'admin') {
+      throw new AppError(
+        'Access denied. Editing course records is restricted to administrators.',
+        403
+      );
+    }
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (course.teacher_id !== actorId) {
       throw new AppError(
         'Access denied. You can only update your own courses.',
         403
@@ -87,10 +101,20 @@ export const courseService = {
     return courseRepository.update(courseId, data);
   },
 
-  async deleteCourse(courseId: number, teacherId: number) {
+  async deleteCourse(
+    courseId: number,
+    actorId: number,
+    actorRole: JwtUserPayload['role'] | 'admin' = 'teacher'
+  ) {
+    if (actorRole !== 'admin') {
+      throw new AppError(
+        'Access denied. Deleting courses is restricted to administrators.',
+        403
+      );
+    }
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (course.teacher_id !== actorId) {
       throw new AppError(
         'Access denied. You can only delete your own courses.',
         403

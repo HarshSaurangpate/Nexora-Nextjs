@@ -36,6 +36,10 @@ import { questionBankRepository } from '@/features/question-bank/question-bank.r
 import { notificationRepository } from '@/features/notifications/notification.repository';
 import { GET as getHealth } from '@/app/api/health/route';
 import { GET as getCourses, POST as postCourses } from '@/app/api/courses/route';
+import {
+  PUT as putCourseById,
+  DELETE as deleteCourseById,
+} from '@/app/api/courses/[id]/route';
 import { GET as getTeacherDashboard } from '@/app/api/dashboard/teacher/route';
 import { GET as getStudentDashboard } from '@/app/api/dashboard/student/route';
 import { POST as uploadQbTxt } from '@/app/api/question-bank/upload/route';
@@ -1886,4 +1890,91 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
     chatRepository.getBlockById = origGetBlockById;
     chatRepository.unblockStudentById = origUnblockStudentById;
   }
+});
+
+test('Phase 2: Teachers and students are blocked (403) from creating, editing, or deleting course records', async () => {
+  const teacherToken = generateToken({
+    id: 1,
+    email: 'teacher@edusphere.com',
+    role: 'teacher',
+  });
+  const studentToken = generateToken({
+    id: 3,
+    email: 'student@edusphere.com',
+    role: 'student',
+  });
+
+  // POST /api/courses blocked for teachers
+  const postAsTeacher = await postCourses(
+    new NextRequest('http://localhost:3000/api/courses', {
+      method: 'POST',
+      headers: {
+        host: 'localhost:3000',
+        origin: 'http://localhost:3000',
+        cookie: `edusphere_token=${teacherToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title: 'Unauthorized Course', course_code: 'NOPE101' }),
+    })
+  );
+  assert.equal(postAsTeacher.status, 403);
+
+  // PUT /api/courses/[id] blocked for teachers and students
+  const putAsTeacher = await putCourseById(
+    new NextRequest('http://localhost:3000/api/courses/7', {
+      method: 'PUT',
+      headers: {
+        host: 'localhost:3000',
+        origin: 'http://localhost:3000',
+        cookie: `edusphere_token=${teacherToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title: 'Edited Title' }),
+    }),
+    { params: Promise.resolve({ id: '7' }) }
+  );
+  assert.equal(putAsTeacher.status, 403);
+
+  const putAsStudent = await putCourseById(
+    new NextRequest('http://localhost:3000/api/courses/7', {
+      method: 'PUT',
+      headers: {
+        host: 'localhost:3000',
+        origin: 'http://localhost:3000',
+        cookie: `edusphere_token=${studentToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ title: 'Edited Title' }),
+    }),
+    { params: Promise.resolve({ id: '7' }) }
+  );
+  assert.equal(putAsStudent.status, 403);
+
+  // DELETE /api/courses/[id] blocked for teachers
+  const deleteAsTeacher = await deleteCourseById(
+    new NextRequest('http://localhost:3000/api/courses/7', {
+      method: 'DELETE',
+      headers: {
+        host: 'localhost:3000',
+        origin: 'http://localhost:3000',
+        cookie: `edusphere_token=${teacherToken}`,
+      },
+    }),
+    { params: Promise.resolve({ id: '7' }) }
+  );
+  assert.equal(deleteAsTeacher.status, 403);
+
+  // Service-layer defense-in-depth rejects teacher calls directly
+  await assert.rejects(
+    () => courseService.createCourse({ title: 'Direct', course_code: 'DIR1' }, 1, 'teacher'),
+    (err: { statusCode?: number }) => err?.statusCode === 403
+  );
+  await assert.rejects(
+    () => courseService.updateCourse(7, { title: 'Direct Edit' }, 1, 'teacher'),
+    (err: { statusCode?: number }) => err?.statusCode === 403
+  );
+  await assert.rejects(
+    () => courseService.deleteCourse(7, 1, 'teacher'),
+    (err: { statusCode?: number }) => err?.statusCode === 403
+  );
 });
