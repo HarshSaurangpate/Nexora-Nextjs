@@ -25,6 +25,7 @@ interface RawMessageRow extends RowDataPacket {
   sender_role: UserRole;
   sender_avatar_url: string | null;
   parent_message_id: number | null;
+  parent_sender_id: number | null;
   parent_sender_name: string | null;
   parent_content: string | null;
   parent_is_deleted: number | boolean | null;
@@ -39,6 +40,14 @@ interface RawMessageRow extends RowDataPacket {
   is_pinned: number | boolean;
   pinned_by: number | null;
   pinned_at: string | null;
+  is_accepted_solution: number | boolean;
+  accepted_by: number | null;
+  accepted_by_name: string | null;
+  accepted_at: string | null;
+  is_verified_solution: number | boolean;
+  verified_by: number | null;
+  verified_by_name: string | null;
+  verified_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -48,16 +57,21 @@ const MESSAGE_SELECT_SQL = `
     m.id, m.room_id, m.course_id, m.sender_id,
     u.full_name AS sender_name, u.role AS sender_role, u.avatar_url AS sender_avatar_url,
     m.parent_message_id,
+    pm.sender_id AS parent_sender_id,
     pu.full_name AS parent_sender_name,
     pm.content AS parent_content,
     pm.is_deleted AS parent_is_deleted,
     m.message_type, m.content, m.code_language, m.code_snippet, m.resource_url,
     m.is_edited, m.edited_at, m.is_deleted, m.is_pinned, m.pinned_by, m.pinned_at,
+    m.is_accepted_solution, m.accepted_by, acc.full_name AS accepted_by_name, m.accepted_at,
+    m.is_verified_solution, m.verified_by, ver.full_name AS verified_by_name, m.verified_at,
     m.created_at, m.updated_at
   FROM chat_messages m
   JOIN users u ON m.sender_id = u.id
   LEFT JOIN chat_messages pm ON m.parent_message_id = pm.id
   LEFT JOIN users pu ON pm.sender_id = pu.id
+  LEFT JOIN users acc ON m.accepted_by = acc.id
+  LEFT JOIN users ver ON m.verified_by = ver.id
 `;
 
 async function hydrateMessages(
@@ -107,6 +121,7 @@ async function hydrateMessages(
       sender_role: row.sender_role,
       sender_avatar_url: row.sender_avatar_url,
       parent_message_id: row.parent_message_id,
+      parent_sender_id: row.parent_sender_id,
       reply_preview: row.parent_message_id
         ? {
             id: row.parent_message_id,
@@ -128,6 +143,18 @@ async function hydrateMessages(
       is_pinned: isDeleted ? false : Boolean(row.is_pinned),
       pinned_by: isDeleted ? null : row.pinned_by,
       pinned_at: isDeleted ? null : row.pinned_at,
+      is_accepted_solution: isDeleted
+        ? false
+        : Boolean(row.is_accepted_solution),
+      accepted_by: isDeleted ? null : row.accepted_by,
+      accepted_by_name: isDeleted ? null : row.accepted_by_name,
+      accepted_at: isDeleted ? null : row.accepted_at,
+      is_verified_solution: isDeleted
+        ? false
+        : Boolean(row.is_verified_solution),
+      verified_by: isDeleted ? null : row.verified_by,
+      verified_by_name: isDeleted ? null : row.verified_by_name,
+      verified_at: isDeleted ? null : row.verified_at,
       reactions: isDeleted ? [] : reactionMap.get(row.id) || [],
       created_at: row.created_at,
       updated_at: row.updated_at,
@@ -418,6 +445,52 @@ export const chatRepository = {
            updated_at = NOW()
        WHERE id = ?`,
       [pinned ? 1 : 0, pinned ? actorId : null, pinned ? new Date() : null, messageId]
+    );
+    return this.getMessageById(messageId, actorId);
+  },
+
+  async setMessageAcceptedSolution(
+    messageId: number,
+    accepted: boolean,
+    actorId: number
+  ): Promise<ChatMessageItem | null> {
+    await ensureChatSchema();
+    await pool.query(
+      `UPDATE chat_messages
+       SET is_accepted_solution = ?,
+           accepted_by = ?,
+           accepted_at = ?,
+           updated_at = NOW()
+       WHERE id = ?`,
+      [
+        accepted ? 1 : 0,
+        accepted ? actorId : null,
+        accepted ? new Date() : null,
+        messageId,
+      ]
+    );
+    return this.getMessageById(messageId, actorId);
+  },
+
+  async setMessageVerifiedSolution(
+    messageId: number,
+    verified: boolean,
+    actorId: number
+  ): Promise<ChatMessageItem | null> {
+    await ensureChatSchema();
+    await pool.query(
+      `UPDATE chat_messages
+       SET is_verified_solution = ?,
+           verified_by = ?,
+           verified_at = ?,
+           updated_at = NOW()
+       WHERE id = ?`,
+      [
+        verified ? 1 : 0,
+        verified ? actorId : null,
+        verified ? new Date() : null,
+        messageId,
+      ]
     );
     return this.getMessageById(messageId, actorId);
   },

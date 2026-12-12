@@ -12,6 +12,7 @@ const REASONS: Array<{ value: ChatReportReason; label: string }> = [
   { value: 'harassment', label: 'Harassment' },
   { value: 'spam', label: 'Spam' },
   { value: 'inappropriate_content', label: 'Inappropriate content' },
+  { value: 'misinformation', label: 'Misinformation' },
   { value: 'other', label: 'Other' },
 ];
 

@@ -343,7 +343,8 @@ export default function MessageComposer({
               <option value="typescript">TypeScript</option>
               <option value="python">Python</option>
               <option value="java">Java</option>
-              <option value="cpp">C / C++</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
               <option value="sql">SQL</option>
               <option value="bash">Bash / Linux</option>
               <option value="html">HTML / CSS</option>

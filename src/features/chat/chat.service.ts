@@ -310,6 +310,109 @@ export const chatService = {
     return updated;
   },
 
+  async acceptSolution(
+    messageId: number,
+    user: Pick<JwtUserPayload, 'id' | 'role'>
+  ) {
+    const existing = await chatRepository.getMessageById(messageId, user.id);
+    if (!existing) throw new AppError('Message not found', 404);
+
+    const course = await chatPermissions.verifyCourseAccess(
+      existing.course_id,
+      user
+    );
+    await chatPermissions.ensureNotBlocked(existing.course_id, user);
+
+    if (existing.is_deleted) {
+      throw new AppError('Deleted messages cannot be marked as a solution.', 400);
+    }
+
+    const isCourseTeacher =
+      user.role === 'teacher' && course.teacher_id === user.id;
+    const isParentOwner =
+      existing.parent_message_id !== null &&
+      existing.parent_sender_id === user.id;
+
+    if (!isCourseTeacher && !isParentOwner) {
+      throw new AppError(
+        'Only the original doubt author or the assigned course teacher can mark an accepted solution.',
+        403
+      );
+    }
+
+    if (
+      existing.parent_message_id === null &&
+      existing.message_type !== 'solution' &&
+      !isCourseTeacher
+    ) {
+      throw new AppError(
+        'Only replies to a doubt or solution messages can be marked as accepted solutions.',
+        400
+      );
+    }
+
+    const nextAccepted = !existing.is_accepted_solution;
+    const updated = await chatRepository.setMessageAcceptedSolution(
+      messageId,
+      nextAccepted,
+      user.id
+    );
+
+    await chatRepository.createModerationLog({
+      courseId: existing.course_id,
+      actorId: user.id,
+      targetUserId: existing.sender_id,
+      messageId,
+      action: nextAccepted ? 'solution_accepted' : 'solution_unaccepted',
+      details: existing.content.slice(0, 120),
+    });
+
+    if (updated) {
+      publishCourseChatEvent(existing.course_id, {
+        type: 'message:updated',
+        message: updated,
+      });
+    }
+    return updated;
+  },
+
+  async verifySolution(
+    messageId: number,
+    user: Pick<JwtUserPayload, 'id' | 'role'>
+  ) {
+    const existing = await chatRepository.getMessageById(messageId, user.id);
+    if (!existing) throw new AppError('Message not found', 404);
+
+    await chatPermissions.requireCourseTeacher(existing.course_id, user);
+    if (existing.is_deleted) {
+      throw new AppError('Deleted messages cannot be verified as a solution.', 400);
+    }
+
+    const nextVerified = !existing.is_verified_solution;
+    const updated = await chatRepository.setMessageVerifiedSolution(
+      messageId,
+      nextVerified,
+      user.id
+    );
+
+    await chatRepository.createModerationLog({
+      courseId: existing.course_id,
+      actorId: user.id,
+      targetUserId: existing.sender_id,
+      messageId,
+      action: nextVerified ? 'solution_verified' : 'solution_unverified',
+      details: existing.content.slice(0, 120),
+    });
+
+    if (updated) {
+      publishCourseChatEvent(existing.course_id, {
+        type: 'message:updated',
+        message: updated,
+      });
+    }
+    return updated;
+  },
+
   async addReaction(
     messageId: number,
     user: Pick<JwtUserPayload, 'id' | 'role'>,

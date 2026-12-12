@@ -1,3 +1,4 @@
+import { RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
 
 declare global {
@@ -33,6 +34,12 @@ const CREATE_CHAT_TABLES_SQL: string[] = [
     is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
     pinned_by INT DEFAULT NULL,
     pinned_at DATETIME DEFAULT NULL,
+    is_accepted_solution BOOLEAN NOT NULL DEFAULT FALSE,
+    accepted_by INT DEFAULT NULL,
+    accepted_at DATETIME DEFAULT NULL,
+    is_verified_solution BOOLEAN NOT NULL DEFAULT FALSE,
+    verified_by INT DEFAULT NULL,
+    verified_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_chat_msg_room_id (room_id, id),
@@ -65,7 +72,7 @@ const CREATE_CHAT_TABLES_SQL: string[] = [
     message_id INT NOT NULL,
     course_id INT NOT NULL,
     reporter_id INT NOT NULL,
-    reason ENUM('abusive_language', 'harassment', 'spam', 'inappropriate_content', 'other') NOT NULL,
+    reason ENUM('abusive_language', 'harassment', 'spam', 'inappropriate_content', 'misinformation', 'other') NOT NULL,
     description TEXT DEFAULT NULL,
     status ENUM('pending', 'under_review', 'resolved', 'rejected') NOT NULL DEFAULT 'pending',
     reviewed_by INT DEFAULT NULL,
@@ -139,6 +146,43 @@ export async function ensureChatSchema(): Promise<void> {
     globalThis.__edusphereChatSchemaReady = (async () => {
       for (const sql of CREATE_CHAT_TABLES_SQL) {
         await pool.query(sql);
+      }
+
+      // Additive column/enum upgrades for pre-existing installations
+      const [colRows] = await pool.query<RowDataPacket[]>(
+        `SELECT COLUMN_NAME, COLUMN_TYPE
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND (
+             (TABLE_NAME = 'chat_messages' AND COLUMN_NAME IN ('is_accepted_solution', 'is_verified_solution'))
+             OR (TABLE_NAME = 'chat_message_reports' AND COLUMN_NAME = 'reason')
+           )`
+      );
+      const colNames = new Set(
+        colRows.map((r) => String(r.COLUMN_NAME))
+      );
+      if (!colNames.has('is_accepted_solution')) {
+        await pool.query(
+          `ALTER TABLE chat_messages
+           ADD COLUMN is_accepted_solution BOOLEAN NOT NULL DEFAULT FALSE AFTER pinned_at,
+           ADD COLUMN accepted_by INT DEFAULT NULL AFTER is_accepted_solution,
+           ADD COLUMN accepted_at DATETIME DEFAULT NULL AFTER accepted_by,
+           ADD COLUMN is_verified_solution BOOLEAN NOT NULL DEFAULT FALSE AFTER accepted_at,
+           ADD COLUMN verified_by INT DEFAULT NULL AFTER is_verified_solution,
+           ADD COLUMN verified_at DATETIME DEFAULT NULL AFTER verified_by`
+        );
+      }
+      const reasonCol = colRows.find(
+        (r) => String(r.COLUMN_NAME) === 'reason'
+      );
+      if (
+        reasonCol &&
+        !String(reasonCol.COLUMN_TYPE || '').includes('misinformation')
+      ) {
+        await pool.query(
+          `ALTER TABLE chat_message_reports
+           MODIFY COLUMN reason ENUM('abusive_language', 'harassment', 'spam', 'inappropriate_content', 'misinformation', 'other') NOT NULL`
+        );
       }
     })().catch((err) => {
       globalThis.__edusphereChatSchemaReady = undefined;

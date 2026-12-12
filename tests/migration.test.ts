@@ -65,7 +65,10 @@ import {
   DELETE as deleteChatMessage,
 } from '@/app/api/chat/messages/[messageId]/route';
 import { POST as toggleChatPin } from '@/app/api/chat/messages/[messageId]/pin/route';
+import { POST as acceptChatSolution } from '@/app/api/chat/messages/[messageId]/accept-solution/route';
+import { POST as verifyChatSolution } from '@/app/api/chat/messages/[messageId]/verify-solution/route';
 import { POST as reportChatMessage } from '@/app/api/chat/messages/[messageId]/report/route';
+import { reportMessageSchema } from '@/lib/validations/chat';
 import { POST as blockChatStudent } from '@/app/api/chat/moderation/block/route';
 import { DELETE as unblockChatStudent } from '@/app/api/chat/moderation/block/[blockId]/route';
 
@@ -1475,6 +1478,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
     sender_role: 'student' as const,
     sender_avatar_url: null,
     parent_message_id: null,
+    parent_sender_id: null,
     reply_preview: null,
     message_type: 'code' as const,
     content: 'Help with async/await',
@@ -1487,6 +1491,14 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
     is_pinned: false,
     pinned_by: null,
     pinned_at: null,
+    is_accepted_solution: false,
+    accepted_by: null,
+    accepted_by_name: null,
+    accepted_at: null,
+    is_verified_solution: false,
+    verified_by: null,
+    verified_by_name: null,
+    verified_at: null,
     reactions: [],
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -2131,5 +2143,197 @@ test('Phase 3: Teacher courses and course-specific dashboard enforce assignment 
     courseRepository.findAll = origFindAll;
     courseRepository.findById = origFindById;
     dashboardRepository.getTeacherCourseDashboardData = origCourseDashboard;
+  }
+});
+
+test('Phase 5-6: Doubt accepted solution, teacher verification, and misinformation report work with strict authorization', async () => {
+  const teacherToken = generateToken({
+    id: 1,
+    email: 't1@edusphere.com',
+    role: 'teacher',
+  });
+  const doubtOwnerToken = generateToken({
+    id: 3,
+    email: 'owner@edusphere.com',
+    role: 'student',
+  });
+  const peerStudentToken = generateToken({
+    id: 4,
+    email: 'peer@edusphere.com',
+    role: 'student',
+  });
+
+  // Misinformation report reason validates cleanly
+  assert.equal(
+    reportMessageSchema.safeParse({
+      reason: 'misinformation',
+      description: 'Incorrect SQL complexity claim',
+    }).success,
+    true
+  );
+
+  const origFindCourse = courseRepository.findById;
+  const origIsEnrolled = courseRepository.isEnrolled;
+  const origGetActiveBlock = chatPermissions.getActiveBlock;
+  const origGetMessageById = chatRepository.getMessageById;
+  const origSetAccepted = chatRepository.setMessageAcceptedSolution;
+  const origSetVerified = chatRepository.setMessageVerifiedSolution;
+  const origCreateLog = chatRepository.createModerationLog;
+
+  let acceptedFlag = false;
+  let verifiedFlag = false;
+
+  const replyMessage = {
+    id: 950,
+    room_id: 11,
+    course_id: 7,
+    sender_id: 4,
+    sender_name: 'Peer Student',
+    sender_role: 'student' as const,
+    sender_avatar_url: null,
+    parent_message_id: 900,
+    parent_sender_id: 3,
+    reply_preview: {
+      id: 900,
+      sender_name: 'Doubt Owner',
+      content: 'Why does deadlock happen here?',
+      is_deleted: false,
+    },
+    message_type: 'solution' as const,
+    content: 'Use lock ordering across resources.',
+    code_language: null,
+    code_snippet: null,
+    resource_url: null,
+    is_edited: false,
+    edited_at: null,
+    is_deleted: false,
+    is_pinned: false,
+    pinned_by: null,
+    pinned_at: null,
+    is_accepted_solution: false,
+    accepted_by: null,
+    accepted_by_name: null,
+    accepted_at: null,
+    is_verified_solution: false,
+    verified_by: null,
+    verified_by_name: null,
+    verified_at: null,
+    reactions: [],
+    created_at: new Date().toISOString(),
+  };
+
+  try {
+    courseRepository.findById = async (id: number) =>
+      id === 7
+        ? {
+            id: 7,
+            title: 'OS Concepts',
+            description: null,
+            course_code: 'PGCP-AC',
+            category: 'Software Development',
+            thumbnail_url: null,
+            teacher_id: 1,
+          }
+        : null;
+    courseRepository.isEnrolled = async () => true;
+    chatPermissions.getActiveBlock = async () => null;
+    chatRepository.createModerationLog = async () => undefined;
+    chatRepository.getMessageById = async () => ({
+      ...replyMessage,
+      is_accepted_solution: acceptedFlag,
+      is_verified_solution: verifiedFlag,
+    });
+    chatRepository.setMessageAcceptedSolution = async (_id, next, actorId) => {
+      acceptedFlag = next;
+      return {
+        ...replyMessage,
+        is_accepted_solution: next,
+        accepted_by: next ? actorId : null,
+        accepted_at: next ? new Date().toISOString() : null,
+        is_verified_solution: verifiedFlag,
+      };
+    };
+    chatRepository.setMessageVerifiedSolution = async (_id, next, actorId) => {
+      verifiedFlag = next;
+      return {
+        ...replyMessage,
+        is_accepted_solution: acceptedFlag,
+        is_verified_solution: next,
+        verified_by: next ? actorId : null,
+        verified_at: next ? new Date().toISOString() : null,
+      };
+    };
+
+    // Random peer student (not the doubt owner) CANNOT accept solution -> 403
+    const peerAcceptRes = await acceptChatSolution(
+      new NextRequest('http://localhost:3000/api/chat/messages/950/accept-solution', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${peerStudentToken}`,
+        },
+      }),
+      { params: Promise.resolve({ messageId: '950' }) }
+    );
+    assert.equal(peerAcceptRes.status, 403);
+
+    // Doubt owner CAN accept solution -> 200
+    const ownerAcceptRes = await acceptChatSolution(
+      new NextRequest('http://localhost:3000/api/chat/messages/950/accept-solution', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${doubtOwnerToken}`,
+        },
+      }),
+      { params: Promise.resolve({ messageId: '950' }) }
+    );
+    assert.equal(ownerAcceptRes.status, 200);
+    const ownerAcceptBody = (await ownerAcceptRes.json()) as {
+      data: { is_accepted_solution: boolean };
+    };
+    assert.equal(ownerAcceptBody.data.is_accepted_solution, true);
+
+    // Students CANNOT verify solution -> 403
+    const studentVerifyRes = await verifyChatSolution(
+      new NextRequest('http://localhost:3000/api/chat/messages/950/verify-solution', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${doubtOwnerToken}`,
+        },
+      }),
+      { params: Promise.resolve({ messageId: '950' }) }
+    );
+    assert.equal(studentVerifyRes.status, 403);
+
+    // Assigned teacher CAN verify solution -> 200
+    const teacherVerifyRes = await verifyChatSolution(
+      new NextRequest('http://localhost:3000/api/chat/messages/950/verify-solution', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `edusphere_token=${teacherToken}`,
+        },
+      }),
+      { params: Promise.resolve({ messageId: '950' }) }
+    );
+    assert.equal(teacherVerifyRes.status, 200);
+    const teacherVerifyBody = (await teacherVerifyRes.json()) as {
+      data: { is_verified_solution: boolean };
+    };
+    assert.equal(teacherVerifyBody.data.is_verified_solution, true);
+  } finally {
+    courseRepository.findById = origFindCourse;
+    courseRepository.isEnrolled = origIsEnrolled;
+    chatPermissions.getActiveBlock = origGetActiveBlock;
+    chatRepository.getMessageById = origGetMessageById;
+    chatRepository.setMessageAcceptedSolution = origSetAccepted;
+    chatRepository.setMessageVerifiedSolution = origSetVerified;
+    chatRepository.createModerationLog = origCreateLog;
   }
 });

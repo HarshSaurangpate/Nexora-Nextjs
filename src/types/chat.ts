@@ -13,6 +13,7 @@ export type ChatReportReason =
   | 'harassment'
   | 'spam'
   | 'inappropriate_content'
+  | 'misinformation'
   | 'other';
 
 export type ChatReportStatus =
@@ -71,6 +72,7 @@ export interface ChatMessageItem {
   sender_role: UserRole;
   sender_avatar_url: string | null;
   parent_message_id: number | null;
+  parent_sender_id?: number | null;
   reply_preview: ChatReplyPreview | null;
   message_type: ChatMessageType;
   content: string;
@@ -83,6 +85,14 @@ export interface ChatMessageItem {
   is_pinned: boolean;
   pinned_by: number | null;
   pinned_at: string | null;
+  is_accepted_solution: boolean;
+  accepted_by: number | null;
+  accepted_by_name?: string | null;
+  accepted_at: string | null;
+  is_verified_solution: boolean;
+  verified_by: number | null;
+  verified_by_name?: string | null;
+  verified_at: string | null;
   reactions: ChatReactionSummary[];
   created_at: string;
   updated_at?: string;

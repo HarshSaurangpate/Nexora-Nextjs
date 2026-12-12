@@ -110,6 +110,7 @@ export const reportMessageSchema = z.object({
     'harassment',
     'spam',
     'inappropriate_content',
+    'misinformation',
     'other',
   ]),
   description: z

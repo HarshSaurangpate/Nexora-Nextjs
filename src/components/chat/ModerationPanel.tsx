@@ -9,8 +9,10 @@ import {
   History,
   CheckCircle2,
   XCircle,
+  BookOpen,
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Loader from '@/components/common/Loader';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
 import {
@@ -34,15 +36,23 @@ export default function ModerationPanel({
   courseTitle,
   onModerationChanged,
 }: ModerationPanelProps) {
-  const [tab, setTab] = useState<'reports' | 'blocked' | 'logs'>('reports');
+  const [tab, setTab] = useState<'reports' | 'blocked' | 'logs' | 'guidelines'>(
+    'reports'
+  );
   const [reports, setReports] = useState<ChatReportItem[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<ChatBlockedUserItem[]>([]);
   const [logs, setLogs] = useState<ChatModerationLogItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [pendingAction, setPendingAction] = useState<{
+    title: string;
+    message: string;
+    confirmText: string;
+    onExecute: () => Promise<void>;
+  } | null>(null);
 
   const fetchTabData = useCallback(async () => {
-    if (!isOpen || !courseId) return;
+    if (!isOpen || !courseId || tab === 'guidelines') return;
     setLoading(true);
     try {
       if (tab === 'reports') {
@@ -69,7 +79,7 @@ export default function ModerationPanel({
   }, [isOpen, courseId, tab]);
 
   useEffect(() => {
-    if (!isOpen || !courseId) return;
+    if (!isOpen || !courseId || tab === 'guidelines') return;
     let active = true;
     (async () => {
       setLoading(true);
@@ -192,9 +202,21 @@ export default function ModerationPanel({
             <History className="w-3.5 h-3.5" />
             Moderation History
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('guidelines')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+              tab === 'guidelines'
+                ? 'bg-white text-indigo-700 shadow-2xs'
+                : 'text-slate-600'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Community Guidelines
+          </button>
         </div>
 
-        {loading ? (
+        {loading && tab !== 'guidelines' ? (
           <Loader text="Loading moderation panel..." />
         ) : tab === 'reports' ? (
           reports.length === 0 ? (
@@ -216,6 +238,11 @@ export default function ModerationPanel({
                       <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold capitalize">
                         {rep.status.replace('_', ' ')}
                       </span>
+                      {rep.course_code && (
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
+                          {rep.course_code}
+                        </span>
+                      )}
                     </div>
                     <span className="text-[11px] text-slate-400">
                       {new Date(rep.created_at).toLocaleString()}
@@ -245,9 +272,15 @@ export default function ModerationPanel({
                         type="button"
                         disabled={processingId === rep.id}
                         onClick={() =>
-                          handleReviewReport(rep, {
-                            status: 'resolved',
-                            deleteMessage: true,
+                          setPendingAction({
+                            title: 'Delete Message & Resolve Report',
+                            message: `Delete "${rep.sender_name}"'s reported message from ${courseTitle} and mark this report resolved?`,
+                            confirmText: 'Delete & Resolve',
+                            onExecute: () =>
+                              handleReviewReport(rep, {
+                                status: 'resolved',
+                                deleteMessage: true,
+                              }),
                           })
                         }
                         className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
@@ -258,10 +291,16 @@ export default function ModerationPanel({
                         type="button"
                         disabled={processingId === rep.id}
                         onClick={() =>
-                          handleReviewReport(rep, {
-                            status: 'resolved',
-                            deleteMessage: true,
-                            blockStudent: true,
+                          setPendingAction({
+                            title: 'Delete Message & Block Student',
+                            message: `Delete this message and block ${rep.sender_name} from participating in ${courseTitle} chat?`,
+                            confirmText: 'Delete & Block',
+                            onExecute: () =>
+                              handleReviewReport(rep, {
+                                status: 'resolved',
+                                deleteMessage: true,
+                                blockStudent: true,
+                              }),
                           })
                         }
                         className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
@@ -341,7 +380,14 @@ export default function ModerationPanel({
                       <button
                         type="button"
                         disabled={processingId === blk.id}
-                        onClick={() => handleUnblock(blk.id)}
+                        onClick={() =>
+                          setPendingAction({
+                            title: 'Unblock Student',
+                            message: `Restore chat participation for ${blk.student_name} in ${blk.course_title || courseTitle}?`,
+                            confirmText: 'Unblock Student',
+                            onExecute: () => handleUnblock(blk.id),
+                          })
+                        }
                         className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
                       >
                         <Unlock className="w-3.5 h-3.5" />
@@ -353,6 +399,43 @@ export default function ModerationPanel({
               })}
             </div>
           )
+        ) : tab === 'guidelines' ? (
+          <div className="space-y-3 text-xs sm:text-sm text-slate-700">
+            <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-1.5">
+              <h4 className="font-bold text-indigo-900">
+                EduSphere Course Community Standards
+              </h4>
+              <p className="text-slate-600 leading-relaxed">
+                This community room is shared by enrolled students and assigned
+                instructors for {courseTitle} to collaborate respectfully on
+                course concepts, technical doubts, and peer solutions.
+              </p>
+            </div>
+            <ul className="space-y-2 p-4 rounded-xl border border-slate-200 bg-white list-disc list-inside text-xs text-slate-600 leading-relaxed">
+              <li>
+                <strong>Respectful Conduct:</strong> Abusive language,
+                harassment, hate speech, and personal attacks are strictly
+                prohibited and filtered server-side.
+              </li>
+              <li>
+                <strong>Academic Integrity &amp; Accuracy:</strong> Share
+                verifiable code snippets, clear explanations, and safe HTTPS
+                documentation links; avoid misinformation or spam.
+              </li>
+              <li>
+                <strong>Doubt Resolution:</strong> Reply directly to doubts.
+                Original authors and instructors can mark{' '}
+                <em>Accepted Solutions</em>, and instructors can badge answers
+                as <em>Verified by Teacher</em>.
+              </li>
+              <li>
+                <strong>Course-Scoped Moderation:</strong> Blocking restricts
+                participation only inside this course&apos;s chat room and does
+                not suspend a student&apos;s LMS account or other courses. All
+                moderation actions are logged for accountability.
+              </li>
+            </ul>
+          </div>
         ) : logs.length === 0 ? (
           <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
             No moderation history recorded yet.
@@ -392,6 +475,20 @@ export default function ModerationPanel({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingAction)}
+        onClose={() => setPendingAction(null)}
+        onConfirm={async () => {
+          if (!pendingAction) return;
+          const act = pendingAction.onExecute;
+          setPendingAction(null);
+          await act();
+        }}
+        title={pendingAction?.title || 'Confirm Action'}
+        message={pendingAction?.message || ''}
+        confirmText={pendingAction?.confirmText || 'Confirm'}
+      />
     </Modal>
   );
 }

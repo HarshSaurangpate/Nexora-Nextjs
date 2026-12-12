@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import {
   Pin,
@@ -511,6 +511,62 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
     }
   };
 
+  const handleAcceptSolution = async (msg: MessageType) => {
+    try {
+      const res = await apiClient.post<MessageType>(
+        `/chat/messages/${msg.id}/accept-solution`
+      );
+      if (res.success && res.data) {
+        const updated = res.data;
+        toast.success(
+          updated.is_accepted_solution
+            ? 'Marked as accepted solution'
+            : 'Accepted solution removed'
+        );
+        setMessages((prev) =>
+          prev.map((m) => (m.id === updated.id ? updated : m))
+        );
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to update accepted solution'));
+    }
+  };
+
+  const handleVerifySolution = async (msg: MessageType) => {
+    try {
+      const res = await apiClient.post<MessageType>(
+        `/chat/messages/${msg.id}/verify-solution`
+      );
+      if (res.success && res.data) {
+        const updated = res.data;
+        toast.success(
+          updated.is_verified_solution
+            ? 'Verified by Teacher badge added'
+            : 'Teacher verification removed'
+        );
+        setMessages((prev) =>
+          prev.map((m) => (m.id === updated.id ? updated : m))
+        );
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to verify solution'));
+    }
+  };
+
+  const resolvedQuestionIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const m of messages) {
+      if (
+        !m.is_deleted &&
+        m.parent_message_id &&
+        (m.is_accepted_solution || m.is_verified_solution)
+      ) {
+        ids.add(m.parent_message_id);
+      }
+    }
+    return ids;
+  }, [messages]);
+
   if (loadingCourses) {
     return <Loader text="Loading course communities..." />;
   }
@@ -657,6 +713,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
                     currentUserId={user?.id || 0}
                     currentUserRole={role}
                     isBlocked={isBlocked}
+                    isQuestionResolved={resolvedQuestionIds.has(msg.id)}
                     onReply={(m) => {
                       setEditingMessage(null);
                       setReplyTo(m);
@@ -667,6 +724,8 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
                     }}
                     onDelete={(m) => setDeleteTarget(m)}
                     onPin={handlePinMessage}
+                    onAcceptSolution={handleAcceptSolution}
+                    onVerifySolution={handleVerifySolution}
                     onToggleReaction={handleToggleReaction}
                     onReport={(m) => setReportTarget(m)}
                     onBlockStudent={(m) =>

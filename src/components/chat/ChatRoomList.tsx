@@ -73,12 +73,21 @@ export default function ChatRoomList({
 
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
         {filtered.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400">
-            {courses.length === 0
-              ? role === 'teacher'
-                ? 'Create a course to open its community chat.'
-                : 'Enroll in a course to join its community chat.'
-              : 'No courses match your search.'}
+          <div className="p-6 text-center space-y-1.5">
+            <p className="text-xs font-semibold text-slate-700">
+              {courses.length === 0
+                ? role === 'teacher'
+                  ? 'No Assigned Course Communities'
+                  : 'No Enrolled Courses Yet'
+                : 'No courses match your search.'}
+            </p>
+            {courses.length === 0 && (
+              <p className="text-xs text-slate-400">
+                {role === 'teacher'
+                  ? 'Your course communities will appear here once a course is assigned to you.'
+                  : 'Enroll in a course to join its community chat.'}
+              </p>
+            )}
           </div>
         ) : (
           filtered.map((course) => {
