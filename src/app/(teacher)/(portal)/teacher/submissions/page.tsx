@@ -3,362 +3,1031 @@
 import React, { Suspense, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
-import { CheckSquare, ExternalLink, Award } from 'lucide-react';
-import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import {
+  CheckSquare,
+  Award,
+  Download,
+  Search,
+  History,
+  UserCheck,
+  Clock,
+  FileText,
+  RotateCcw,
+} from 'lucide-react';
+import { apiClient, extractErrorMessage } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Assignment, AssignmentSubmission, Course } from '@/types';
+import {
+  Assignment,
+  AssignmentSubmission,
+  Course,
+  EvaluationStatus,
+  SubjectAssignmentSummary,
+} from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
+import {
+  SubmissionStatusBadge,
+  formatFileSize,
+} from '@/components/assignments/AssignmentBadges';
+
+interface RosterEntry {
+  student_id: number;
+  student_name: string;
+  student_email: string;
+  enrolled_at: string;
+  submission: AssignmentSubmission | null;
+}
+
+interface RosterResponse {
+  assignment: Assignment;
+  stats: {
+    total_students: number;
+    submitted_count: number;
+    not_submitted_count: number;
+    pending_evaluation_count: number;
+    evaluated_count: number;
+    incomplete_count: number;
+    late_count: number;
+  };
+  roster: RosterEntry[];
+}
+
+type RosterFilterKey =
+  | 'all'
+  | 'submitted'
+  | 'not_submitted'
+  | 'pending_evaluation'
+  | 'evaluated'
+  | 'incomplete'
+  | 'late';
 
 function TeacherSubmissionsContent() {
   const { selectedCourse } = useAuth();
   const searchParams = useSearchParams();
-  const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
+
   const [courses, setCourses] = useState<Course[]>([]);
+  const [subjects, setSubjects] = useState<SubjectAssignmentSummary[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useState({
-    course_id: selectedCourse?.id ? String(selectedCourse.id) : '',
+    course_id:
+      searchParams.get('course_id') ||
+      (selectedCourse?.id ? String(selectedCourse.id) : ''),
+    module_id: searchParams.get('module_id') || '',
     assignment_id: searchParams.get('assignment_id') || '',
-    status: '',
   });
+  const [rosterFilter, setRosterFilter] = useState<RosterFilterKey>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const [evalTarget, setEvalTarget] = useState<AssignmentSubmission | null>(
+  const [rosterData, setRosterData] = useState<RosterResponse | null>(null);
+  const [allSubmissions, setAllSubmissions] = useState<AssignmentSubmission[]>(
+    []
+  );
+  const [loading, setLoading] = useState(true);
+
+  const [reviewTarget, setReviewTarget] = useState<AssignmentSubmission | null>(
     null
   );
-  const [evalForm, setEvalForm] = useState({ marks: '', feedback: '' });
-  const [evaluating, setEvaluating] = useState(false);
+  const [loadingReview, setLoadingReview] = useState(false);
+  const [evalForm, setEvalForm] = useState<{
+    evaluation_status: EvaluationStatus;
+    marks: string;
+    feedback: string;
+    incomplete_reason: string;
+    allow_resubmit: boolean;
+  }>({
+    evaluation_status: 'evaluated',
+    marks: '',
+    feedback: '',
+    incomplete_reason: '',
+    allow_resubmit: false,
+  });
+  const [savingEval, setSavingEval] = useState(false);
 
+  // Load courses + all teacher assignments once
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
         const [cRes, aRes] = await Promise.all([
           apiClient.get<Course[]>('/courses'),
           apiClient.get<Assignment[]>('/assignments'),
         ]);
-        if (cRes.success) setCourses(cRes.data || []);
+        if (!active) return;
+        const cList = cRes.data || [];
+        setCourses(cList);
         if (aRes.success) setAssignments(aRes.data || []);
+        if (!filters.course_id && cList.length > 0) {
+          setFilters((prev) => ({
+            ...prev,
+            course_id: selectedCourse?.id
+              ? String(selectedCourse.id)
+              : String(cList[0].id),
+          }));
+        }
       } catch {
-        // ignore
-      }
-    })();
-  }, []);
-
-  const loadSubmissions = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (filters.course_id) params.append('course_id', filters.course_id);
-      if (filters.assignment_id) {
-        params.append('assignment_id', filters.assignment_id);
-      }
-      if (filters.status) params.append('status', filters.status);
-      const res = await apiClient.get<AssignmentSubmission[]>(
-        `/assignments/submissions/all?${params.toString()}`
-      );
-      if (res.success) setSubmissions(res.data || []);
-    } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to load submissions'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const params = new URLSearchParams();
-        if (filters.course_id) params.append('course_id', filters.course_id);
-        if (filters.assignment_id) {
-          params.append('assignment_id', filters.assignment_id);
-        }
-        if (filters.status) params.append('status', filters.status);
-        const res = await apiClient.get<AssignmentSubmission[]>(
-          `/assignments/submissions/all?${params.toString()}`
-        );
-        if (active && res.success) setSubmissions(res.data || []);
-      } catch (err) {
-        if (active) {
-          toast.error(extractErrorMessage(err, 'Failed to load submissions'));
-        }
-      } finally {
-        if (active) setLoading(false);
+        // ignore initial fetch error
       }
     })();
     return () => {
       active = false;
     };
-  }, [filters]);
+  }, [selectedCourse?.id, filters.course_id]);
 
-  const openEvaluate = (sub: AssignmentSubmission) => {
-    setEvalTarget(sub);
-    setEvalForm({
-      marks:
-        sub.marks !== null && sub.marks !== undefined ? String(sub.marks) : '',
-      feedback: sub.feedback || '',
-    });
-  };
+  // Load course subjects when course changes
+  useEffect(() => {
+    if (!filters.course_id) {
+      setSubjects([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiClient.get<{
+          course: Course;
+          subjects: SubjectAssignmentSummary[];
+        }>(`/courses/${filters.course_id}/subjects`);
+        if (active && res.success && res.data) {
+          setSubjects(res.data.subjects || []);
+        }
+      } catch {
+        if (active) setSubjects([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [filters.course_id]);
 
-  const handleEvaluate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!evalTarget) return;
-    setEvaluating(true);
+  const loadData = useCallback(async () => {
+    setLoading(true);
     try {
-      await apiClient.patch(`/assignments/submissions/${evalTarget.id}/evaluate`, {
-        marks: parseInt(evalForm.marks, 10),
-        feedback: evalForm.feedback.trim(),
-      });
-      toast.success('Submission evaluated');
-      setEvalTarget(null);
-      loadSubmissions();
+      if (filters.assignment_id) {
+        const res = await apiClient.get<RosterResponse>(
+          `/teacher/assignments/${filters.assignment_id}/submissions`
+        );
+        if (res.success && res.data) {
+          setRosterData(res.data);
+        }
+      } else {
+        setRosterData(null);
+        const params = new URLSearchParams();
+        if (filters.course_id) params.append('course_id', filters.course_id);
+        if (filters.module_id) params.append('module_id', filters.module_id);
+        const res = await apiClient.get<AssignmentSubmission[]>(
+          `/assignments/submissions/all?${params.toString()}`
+        );
+        if (res.success) setAllSubmissions(res.data || []);
+      }
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to evaluate submission'));
+      toast.error(extractErrorMessage(err, 'Failed to load submissions'));
     } finally {
-      setEvaluating(false);
+      setLoading(false);
+    }
+  }, [filters.assignment_id, filters.course_id, filters.module_id]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const openReviewModal = async (submissionId: number) => {
+    setLoadingReview(true);
+    try {
+      const res = await apiClient.get<AssignmentSubmission>(
+        `/teacher/submissions/${submissionId}`
+      );
+      if (res.success && res.data) {
+        const sub = res.data;
+        setReviewTarget(sub);
+        const defaultStatus: EvaluationStatus =
+          sub.status === 'incomplete' || sub.status === 'needs_resubmission'
+            ? sub.status
+            : 'evaluated';
+        setEvalForm({
+          evaluation_status: defaultStatus,
+          marks:
+            sub.marks !== null && sub.marks !== undefined
+              ? String(sub.marks)
+              : '',
+          feedback: sub.feedback || '',
+          incomplete_reason: sub.incomplete_reason || '',
+          allow_resubmit: Boolean(sub.allow_resubmit),
+        });
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to load submission review'));
+    } finally {
+      setLoadingReview(false);
     }
   };
 
+  const handleEvaluateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewTarget) return;
+
+    const maxMarks = reviewTarget.max_marks ?? 100;
+    const numericMarks =
+      evalForm.marks.trim() === '' ? null : Number(evalForm.marks);
+
+    if (evalForm.evaluation_status === 'evaluated') {
+      if (numericMarks === null || Number.isNaN(numericMarks)) {
+        toast.error('Please enter obtained marks');
+        return;
+      }
+      if (numericMarks < 0 || numericMarks > maxMarks) {
+        toast.error(`Marks must be between 0 and ${maxMarks}`);
+        return;
+      }
+    } else if (
+      !evalForm.incomplete_reason.trim() &&
+      !evalForm.feedback.trim()
+    ) {
+      toast.error(
+        'Please specify the reason or feedback explaining what needs completion'
+      );
+      return;
+    }
+
+    setSavingEval(true);
+    try {
+      await apiClient.post(
+        `/teacher/submissions/${reviewTarget.id}/evaluate`,
+        {
+          evaluation_status: evalForm.evaluation_status,
+          marks: numericMarks,
+          feedback: evalForm.feedback.trim() || null,
+          incomplete_reason: evalForm.incomplete_reason.trim() || null,
+          allow_resubmit: evalForm.allow_resubmit,
+        }
+      );
+      toast.success('Evaluation saved and student notified');
+      setReviewTarget(null);
+      await loadData();
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to save evaluation'));
+    } finally {
+      setSavingEval(false);
+    }
+  };
+
+  const handleReopenForResubmission = async () => {
+    if (!reviewTarget) return;
+    const reason =
+      evalForm.incomplete_reason.trim() ||
+      evalForm.feedback.trim() ||
+      'Teacher reopened submission for improvement';
+    setSavingEval(true);
+    try {
+      await apiClient.post(
+        `/teacher/submissions/${reviewTarget.id}/request-resubmission`,
+        { reason }
+      );
+      toast.success('Resubmission enabled for student');
+      setReviewTarget(null);
+      await loadData();
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to enable resubmission'));
+    } finally {
+      setSavingEval(false);
+    }
+  };
+
+  const assignmentsForDropdown = assignments.filter((a) => {
+    if (filters.course_id && String(a.course_id) !== filters.course_id) {
+      return false;
+    }
+    if (filters.module_id && String(a.module_id || '') !== filters.module_id) {
+      return false;
+    }
+    return true;
+  });
+
+  const q = searchQuery.trim().toLowerCase();
+
+  const filteredRoster = (rosterData?.roster || []).filter((entry) => {
+    if (
+      q &&
+      !entry.student_name.toLowerCase().includes(q) &&
+      !entry.student_email.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    const sub = entry.submission;
+    switch (rosterFilter) {
+      case 'submitted':
+        return sub !== null;
+      case 'not_submitted':
+        return sub === null;
+      case 'pending_evaluation':
+        return (
+          sub !== null &&
+          (sub.status === 'submitted' || sub.status === 'under_evaluation')
+        );
+      case 'evaluated':
+        return sub !== null && sub.status === 'evaluated';
+      case 'incomplete':
+        return (
+          sub !== null &&
+          (sub.status === 'incomplete' || sub.status === 'needs_resubmission')
+        );
+      case 'late':
+        return sub !== null && Boolean(sub.is_late);
+      default:
+        return true;
+    }
+  });
+
+  const filteredAllSubmissions = allSubmissions.filter((sub) => {
+    if (
+      q &&
+      !(sub.student_name || '').toLowerCase().includes(q) &&
+      !(sub.student_email || '').toLowerCase().includes(q) &&
+      !(sub.assignment_title || '').toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    switch (rosterFilter) {
+      case 'pending_evaluation':
+        return sub.status === 'submitted' || sub.status === 'under_evaluation';
+      case 'evaluated':
+        return sub.status === 'evaluated';
+      case 'incomplete':
+        return (
+          sub.status === 'incomplete' || sub.status === 'needs_resubmission'
+        );
+      case 'late':
+        return Boolean(sub.is_late);
+      default:
+        return true;
+    }
+  });
+
   return (
     <div className="space-y-6">
-      <div>
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">
-          Student Submissions
+          Student Submissions & Evaluation
         </h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Review submitted assignments, assign grades, and provide feedback
+        <p className="text-sm text-slate-500 mt-1">
+          Select an assignment to inspect the complete enrolled student roster, download submissions, and record marks & feedback.
         </p>
-      </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-wrap gap-3">
-        <select
-          value={filters.course_id}
-          onChange={(e) =>
-            setFilters({
-              ...filters,
-              course_id: e.target.value,
-              assignment_id: '',
-            })
-          }
-          className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
-        >
-          <option value="">All Courses</option>
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.course_code} — {c.title}
-            </option>
-          ))}
-        </select>
+        {/* Course -> Subject -> Assignment -> Search */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+          <select
+            value={filters.course_id}
+            onChange={(e) =>
+              setFilters({
+                course_id: e.target.value,
+                module_id: '',
+                assignment_id: '',
+              })
+            }
+            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            aria-label="Filter by course"
+          >
+            <option value="">All Assigned Courses</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.course_code ? `${c.course_code} — ${c.title}` : c.title}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={filters.assignment_id}
-          onChange={(e) =>
-            setFilters({ ...filters, assignment_id: e.target.value })
-          }
-          className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
-        >
-          <option value="">All Assignments</option>
-          {assignments
-            .filter(
-              (a) =>
-                !filters.course_id ||
-                String(a.course_id) === String(filters.course_id)
-            )
-            .map((a) => (
+          <select
+            value={filters.module_id}
+            onChange={(e) =>
+              setFilters((prev) => ({
+                ...prev,
+                module_id: e.target.value,
+                assignment_id: '',
+              }))
+            }
+            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            aria-label="Filter by subject"
+          >
+            <option value="">All Subjects</option>
+            {subjects.map((s) => (
+              <option key={s.id} value={s.id}>
+                Module {s.module_number}: {s.title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filters.assignment_id}
+            onChange={(e) => {
+              setRosterFilter('all');
+              setFilters((prev) => ({
+                ...prev,
+                assignment_id: e.target.value,
+              }));
+            }}
+            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            aria-label="Filter by assignment"
+          >
+            <option value="">All Assignments (Submitted Only)</option>
+            {assignmentsForDropdown.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.title}
               </option>
             ))}
-        </select>
+          </select>
 
-        <select
-          value={filters.status}
-          onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
-        >
-          <option value="">All Statuses</option>
-          <option value="submitted">Pending Evaluation</option>
-          <option value="evaluated">Evaluated</option>
-        </select>
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search student name or email..."
+              className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+        </div>
       </div>
 
-      {loading ? (
-        <Loader text="Loading submissions..." />
-      ) : submissions.length === 0 ? (
-        <EmptyState
-          icon={CheckSquare}
-          title="No submissions found"
-          description="No student submissions match the selected filters."
-        />
-      ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
-                  <th className="py-3.5 px-4">Student</th>
-                  <th className="py-3.5 px-4">Assignment</th>
-                  <th className="py-3.5 px-4">Submitted</th>
-                  <th className="py-3.5 px-4">Work</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">Score</th>
-                  <th className="py-3.5 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {submissions.map((sub) => (
-                  <tr key={sub.id} className="hover:bg-slate-50/60">
-                    <td className="py-3.5 px-4">
-                      <p className="font-medium text-slate-900">
-                        {sub.student_name}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {sub.student_email}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <p className="font-medium text-slate-800">
-                        {sub.assignment_title}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {sub.course_title}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-500 text-xs">
-                      {new Date(sub.submitted_at).toLocaleString()}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {sub.file_url ? (
-                        <a
-                          href={getFileUrl(sub.file_url) || '#'}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-indigo-600 hover:underline text-xs font-medium"
-                        >
-                          View File <ExternalLink className="w-3 h-3" />
-                        </a>
-                      ) : (
-                        <span className="text-xs text-slate-500">
-                          Text only
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${
-                          sub.status === 'evaluated'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {sub.status === 'submitted' ? 'Pending' : 'Evaluated'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-semibold text-slate-800">
-                      {sub.marks !== null && sub.marks !== undefined
-                        ? `${sub.marks} / ${sub.max_marks}`
-                        : `— / ${sub.max_marks}`}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openEvaluate(sub)}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1"
-                      >
-                        <Award className="w-3.5 h-3.5" />
-                        {sub.status === 'evaluated'
-                          ? 'Update Grade'
-                          : 'Evaluate'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Roster Summary & Filter Tabs when assignment is selected */}
+      {rosterData ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Enrolled Students</p>
+              <p className="text-xl font-bold text-slate-900">
+                {rosterData.stats.total_students}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Submitted</p>
+              <p className="text-xl font-bold text-indigo-600">
+                {rosterData.stats.submitted_count}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Not Submitted</p>
+              <p className="text-xl font-bold text-slate-600">
+                {rosterData.stats.not_submitted_count}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Pending Review</p>
+              <p className="text-xl font-bold text-amber-600">
+                {rosterData.stats.pending_evaluation_count}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Evaluated</p>
+              <p className="text-xl font-bold text-emerald-600">
+                {rosterData.stats.evaluated_count}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+              <p className="text-xs text-slate-500">Incomplete / Late</p>
+              <p className="text-xl font-bold text-rose-600">
+                {rosterData.stats.incomplete_count} / {rosterData.stats.late_count}
+              </p>
+            </div>
           </div>
+
+          <div className="flex flex-wrap gap-2 bg-white border border-slate-200 rounded-2xl p-3.5">
+            {(
+              [
+                ['all', `All Students (${rosterData.stats.total_students})`],
+                ['submitted', `Submitted (${rosterData.stats.submitted_count})`],
+                [
+                  'not_submitted',
+                  `Not Submitted (${rosterData.stats.not_submitted_count})`,
+                ],
+                [
+                  'pending_evaluation',
+                  `Pending Evaluation (${rosterData.stats.pending_evaluation_count})`,
+                ],
+                ['evaluated', `Evaluated (${rosterData.stats.evaluated_count})`],
+                ['incomplete', `Incomplete (${rosterData.stats.incomplete_count})`],
+                ['late', `Late (${rosterData.stats.late_count})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setRosterFilter(key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  rosterFilter === key
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <Loader message="Loading enrolled student roster..." />
+          ) : filteredRoster.length === 0 ? (
+            <EmptyState
+              icon={UserCheck}
+              title="No Matching Students"
+              description="No enrolled students match the selected status or search query."
+            />
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <th className="py-3.5 px-4">Student</th>
+                      <th className="py-3.5 px-4">Submission</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4">Marks</th>
+                      <th className="py-3.5 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filteredRoster.map((entry) => {
+                      const sub = entry.submission;
+                      return (
+                        <tr key={entry.student_id} className="hover:bg-slate-50">
+                          <td className="py-3.5 px-4">
+                            <p className="font-semibold text-slate-900">
+                              {entry.student_name}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              ID #{entry.student_id} • {entry.student_email}
+                            </p>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            {sub ? (
+                              <div>
+                                <p className="text-xs font-semibold text-slate-800">
+                                  v{sub.current_version ?? 1} •{' '}
+                                  {sub.original_filename || 'Text Notes'}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  {new Date(sub.submitted_at).toLocaleString()}
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400">
+                                Not Submitted
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <SubmissionStatusBadge
+                              status={sub ? sub.status : 'not_submitted'}
+                              isLate={sub?.is_late}
+                            />
+                          </td>
+                          <td className="py-3.5 px-4">
+                            {sub &&
+                            sub.marks !== null &&
+                            sub.marks !== undefined ? (
+                              <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                                <Award className="w-3.5 h-3.5" />
+                                {sub.marks}/{rosterData.assignment.max_marks}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {sub ? (
+                              <button
+                                type="button"
+                                onClick={() => openReviewModal(sub.id)}
+                                className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                              >
+                                Review
+                              </button>
+                            ) : (
+                              <span className="text-xs text-slate-400">
+                                Awaiting student
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Cross-assignment queue when no single assignment is picked */
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2 bg-white border border-slate-200 rounded-2xl p-3.5">
+            {(
+              [
+                ['all', 'All Submissions'],
+                ['pending_evaluation', 'Pending Evaluation'],
+                ['evaluated', 'Evaluated'],
+                ['incomplete', 'Incomplete / Needs Resubmit'],
+                ['late', 'Late Submissions'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setRosterFilter(key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  rosterFilter === key
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <Loader message="Loading submissions..." />
+          ) : filteredAllSubmissions.length === 0 ? (
+            <EmptyState
+              icon={CheckSquare}
+              title="No Submissions Found"
+              description="Student submissions matching your filters will appear here. Pick a specific assignment above to view the full enrolled student roster."
+            />
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <th className="py-3.5 px-4">Student</th>
+                      <th className="py-3.5 px-4">Assignment & Subject</th>
+                      <th className="py-3.5 px-4">Submitted</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4">Marks</th>
+                      <th className="py-3.5 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filteredAllSubmissions.map((s) => (
+                      <tr key={s.id} className="hover:bg-slate-50">
+                        <td className="py-3.5 px-4">
+                          <p className="font-semibold text-slate-900">
+                            {s.student_name}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {s.student_email}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <p className="font-medium text-slate-800">
+                            {s.assignment_title}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {s.subject_name || s.course_title}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600">
+                          <div>{new Date(s.submitted_at).toLocaleString()}</div>
+                          <div className="text-slate-400">
+                            Version {s.current_version ?? 1}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <SubmissionStatusBadge
+                            status={s.status}
+                            isLate={s.is_late}
+                          />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {s.marks !== null && s.marks !== undefined ? (
+                            <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                              <Award className="w-3.5 h-3.5" />
+                              {s.marks}/{s.max_marks ?? 100}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(s.id)}
+                            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                          >
+                            Review
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
+      {/* Detailed Student Submission Review & Evaluation Modal */}
       <Modal
-        isOpen={Boolean(evalTarget)}
-        onClose={() => setEvalTarget(null)}
-        title={`Evaluate: ${evalTarget?.student_name || ''}`}
+        isOpen={loadingReview || Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        title={
+          reviewTarget
+            ? `Review Submission — ${reviewTarget.student_name}`
+            : 'Loading Submission...'
+        }
       >
-        {evalTarget && (
-          <form onSubmit={handleEvaluate} className="space-y-4">
-            <div className="bg-slate-50 rounded-xl p-3.5 text-sm space-y-2">
-              <p className="font-semibold text-slate-800">
-                {evalTarget.assignment_title}
-              </p>
-              {evalTarget.submission_text && (
-                <p className="text-slate-600 whitespace-pre-wrap text-xs bg-white p-3 rounded-lg border border-slate-200">
-                  {evalTarget.submission_text}
+        {loadingReview ? (
+          <Loader message="Loading student submission..." />
+        ) : reviewTarget ? (
+          <div className="space-y-4 max-h-[78vh] overflow-y-auto pr-1">
+            {/* Student & Assignment Context */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <div>
+                <p className="text-slate-400 font-medium">Student</p>
+                <p className="font-bold text-slate-900 text-sm">
+                  {reviewTarget.student_name} (ID #{reviewTarget.student_id})
                 </p>
-              )}
-              {evalTarget.file_url && (
+                <p className="text-slate-600">{reviewTarget.student_email}</p>
+              </div>
+              <div>
+                <p className="text-slate-400 font-medium">Assignment</p>
+                <p className="font-bold text-slate-900">
+                  {reviewTarget.assignment_title}
+                </p>
+                <p className="text-slate-600">
+                  {reviewTarget.subject_name
+                    ? `${reviewTarget.subject_name} • `
+                    : ''}
+                  {reviewTarget.course_code || reviewTarget.course_title}
+                </p>
+              </div>
+              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                  <Clock className="w-3.5 h-3.5" />
+                  Submitted{' '}
+                  {new Date(reviewTarget.submitted_at).toLocaleString()} (v
+                  {reviewTarget.current_version ?? 1})
+                </span>
+                <SubmissionStatusBadge
+                  status={reviewTarget.status}
+                  isLate={reviewTarget.is_late}
+                />
+              </div>
+            </div>
+
+            {/* Uploaded File Download */}
+            {reviewTarget.file_url ? (
+              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="w-4 h-4 text-indigo-700 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-indigo-900 truncate">
+                      {reviewTarget.original_filename || 'Submitted File'}
+                    </p>
+                    {reviewTarget.file_size && (
+                      <p className="text-[11px] text-indigo-700">
+                        {formatFileSize(reviewTarget.file_size)}
+                      </p>
+                    )}
+                  </div>
+                </div>
                 <a
-                  href={getFileUrl(evalTarget.file_url) || '#'}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline"
+                  href={`/api/teacher/submissions/${reviewTarget.id}/download`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shrink-0"
                 >
-                  Open Submitted File <ExternalLink className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" /> Download Submission
                 </a>
+              </div>
+            ) : null}
+
+            {/* Student Comments */}
+            {reviewTarget.submission_text && (
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                  Student Comments
+                </h4>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 whitespace-pre-wrap">
+                  {reviewTarget.submission_text}
+                </div>
+              </div>
+            )}
+
+            {/* Version History */}
+            {reviewTarget.versions && reviewTarget.versions.length > 0 && (
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5" /> Submission Versions (
+                  {reviewTarget.versions.length})
+                </h4>
+                <div className="space-y-1.5">
+                  {reviewTarget.versions.map((ver) => (
+                    <div
+                      key={ver.id}
+                      className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                    >
+                      <div>
+                        <span className="font-semibold text-slate-800">
+                          Version {ver.version_number}
+                        </span>{' '}
+                        <span className="text-slate-500">
+                          • {new Date(ver.submitted_at).toLocaleString()}
+                        </span>
+                      </div>
+                      {ver.file_url && (
+                        <a
+                          href={`/api/teacher/submissions/${reviewTarget.id}/download?version=${ver.version_number}`}
+                          className="inline-flex items-center gap-1 text-indigo-600 font-semibold hover:underline"
+                        >
+                          <Download className="w-3 h-3" />{' '}
+                          {ver.original_filename || `v${ver.version_number}`}
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Evaluation Form */}
+            <form
+              onSubmit={handleEvaluateSubmit}
+              className="space-y-3 border-t border-slate-200 pt-4"
+            >
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-slate-900">
+                  Teacher Evaluation
+                </h4>
+                {reviewTarget.status === 'evaluated' && (
+                  <button
+                    type="button"
+                    onClick={handleReopenForResubmission}
+                    disabled={savingEval}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded-xl"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> Reopen Resubmission
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Evaluation Status *
+                  </label>
+                  <select
+                    value={evalForm.evaluation_status}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as EvaluationStatus;
+                      setEvalForm((prev) => ({
+                        ...prev,
+                        evaluation_status: nextStatus,
+                        allow_resubmit:
+                          nextStatus === 'incomplete' ||
+                          nextStatus === 'needs_resubmission'
+                            ? true
+                            : prev.allow_resubmit,
+                      }));
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  >
+                    <option value="evaluated">Evaluated (Final Grade)</option>
+                    <option value="incomplete">
+                      Incomplete (Needs Completion)
+                    </option>
+                    <option value="needs_resubmission">
+                      Needs Resubmission
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Obtained Marks (Max: {reviewTarget.max_marks ?? 100}){' '}
+                    {evalForm.evaluation_status === 'evaluated' ? '*' : ''}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={reviewTarget.max_marks ?? 100}
+                    required={evalForm.evaluation_status === 'evaluated'}
+                    value={evalForm.marks}
+                    onChange={(e) =>
+                      setEvalForm({ ...evalForm, marks: e.target.value })
+                    }
+                    placeholder="e.g., 85"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+              </div>
+
+              {(evalForm.evaluation_status === 'incomplete' ||
+                evalForm.evaluation_status === 'needs_resubmission') && (
+                <div>
+                  <label className="block text-xs font-semibold text-amber-800 mb-1">
+                    Reason / Missing Requirements *
+                  </label>
+                  <input
+                    type="text"
+                    value={evalForm.incomplete_reason}
+                    onChange={(e) =>
+                      setEvalForm({
+                        ...evalForm,
+                        incomplete_reason: e.target.value,
+                      })
+                    }
+                    placeholder="e.g., Missing database connection module. Please complete and resubmit."
+                    className="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  />
+                </div>
               )}
-            </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Marks (Max: {evalTarget.max_marks}) *
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Teacher Feedback
+                </label>
+                <textarea
+                  rows={3}
+                  value={evalForm.feedback}
+                  onChange={(e) =>
+                    setEvalForm({ ...evalForm, feedback: e.target.value })
+                  }
+                  placeholder="Provide constructive feedback, code review comments, or next steps..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={evalForm.allow_resubmit}
+                  onChange={(e) =>
+                    setEvalForm({
+                      ...evalForm,
+                      allow_resubmit: e.target.checked,
+                    })
+                  }
+                  className="checkbox checkbox-primary checkbox-xs"
+                />
+                Allow student to upload a resubmission after this evaluation
               </label>
-              <input
-                type="number"
-                min="0"
-                max={evalTarget.max_marks}
-                required
-                value={evalForm.marks}
-                onChange={(e) =>
-                  setEvalForm({ ...evalForm, marks: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Feedback
-              </label>
-              <textarea
-                rows={3}
-                value={evalForm.feedback}
-                onChange={(e) =>
-                  setEvalForm({ ...evalForm, feedback: e.target.value })
-                }
-                placeholder="Write constructive feedback for the student..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewTarget(null)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEval}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl disabled:opacity-60"
+                >
+                  {savingEval ? 'Saving...' : 'Save Evaluation'}
+                </button>
+              </div>
+            </form>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setEvalTarget(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={evaluating}
-                className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
-              >
-                {evaluating ? 'Saving...' : 'Save Evaluation'}
-              </button>
-            </div>
-          </form>
-        )}
+            {/* Evaluation Audit History */}
+            {reviewTarget.evaluation_history &&
+              reviewTarget.evaluation_history.length > 0 && (
+                <div className="border-t border-slate-200 pt-3 space-y-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Evaluation Audit Trail
+                  </h4>
+                  <div className="space-y-1.5">
+                    {reviewTarget.evaluation_history.map((eh) => (
+                      <div
+                        key={eh.id}
+                        className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between font-semibold text-slate-800">
+                          <span className="capitalize">
+                            {eh.status.replace('_', ' ')} • v{eh.version_number}
+                          </span>
+                          <span>
+                            {eh.marks !== null
+                              ? `${eh.marks}/${eh.max_marks}`
+                              : 'No score'}
+                          </span>
+                        </div>
+                        {(eh.incomplete_reason || eh.feedback) && (
+                          <p className="text-slate-600">
+                            {eh.incomplete_reason || eh.feedback}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-slate-400">
+                          {eh.evaluator_name || 'Teacher'} •{' '}
+                          {new Date(eh.evaluated_at).toLocaleString()}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </div>
+        ) : null}
       </Modal>
     </div>
   );
@@ -366,7 +1035,7 @@ function TeacherSubmissionsContent() {
 
 export default function TeacherSubmissionsPage() {
   return (
-    <Suspense fallback={<Loader text="Loading submissions..." />}>
+    <Suspense fallback={<Loader message="Loading submissions..." />}>
       <TeacherSubmissionsContent />
     </Suspense>
   );

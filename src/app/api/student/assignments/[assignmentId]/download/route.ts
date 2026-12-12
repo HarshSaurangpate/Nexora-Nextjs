@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { assignmentService } from '@/features/assignments/assignment.service';
+import { handleApiError } from '@/lib/api/error-handler';
+import { parsePositiveIntId } from '@/lib/api/parse-body';
+import { authenticateRequest } from '@/lib/auth/session';
+import {
+  buildDownloadHeaders,
+  readStoredUploadFile,
+} from '@/lib/security/upload';
+
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ assignmentId: string }> }
+) {
+  try {
+    const { user } = authenticateRequest(req);
+    const { assignmentId } = await context.params;
+    const id = parsePositiveIntId(assignmentId, 'assignment ID');
+    const attachmentParam = req.nextUrl.searchParams.get('attachmentId');
+    const attachmentId = attachmentParam
+      ? parsePositiveIntId(attachmentParam, 'attachment ID')
+      : null;
+
+    const { fileUrl, originalFilename } =
+      await assignmentService.authorizeAssignmentDownload(id, attachmentId, user);
+    const { buffer, contentType } = await readStoredUploadFile(fileUrl);
+
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: buildDownloadHeaders(originalFilename, contentType, true),
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

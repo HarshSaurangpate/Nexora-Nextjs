@@ -96,9 +96,10 @@ export const apiClient = {
     });
   },
   patch<T>(path: string, body?: unknown) {
+    const isFormData = body instanceof FormData;
     return request<T>(path, {
       method: 'PATCH',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   },
   delete<T>(path: string) {

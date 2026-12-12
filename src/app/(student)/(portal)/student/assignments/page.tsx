@@ -1,252 +1,964 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
   FileText,
   Calendar,
+  BookOpen,
+  ArrowLeft,
+  Search,
+  Paperclip,
+  Download,
   Upload,
   CheckCircle2,
-  Paperclip,
-  Lock,
+  AlertTriangle,
+  Clock,
+  Award,
+  History,
+  X,
 } from 'lucide-react';
-import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
-import { Assignment } from '@/types';
+import { apiClient, extractErrorMessage } from '@/lib/api/client';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  Assignment,
+  AssignmentSubmission,
+  Course,
+  SubjectAssignmentSummary,
+} from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
+import {
+  SubmissionStatusBadge,
+  formatFileSize,
+  toProtectedDownloadUrl,
+} from '@/components/assignments/AssignmentBadges';
 
-export default function StudentAssignmentsPage() {
+interface DetailedAssignment extends Assignment {
+  submission?: AssignmentSubmission | null;
+}
+
+function StudentAssignmentsContent() {
+  const { selectedCourse } = useAuth();
+  const searchParams = useSearchParams();
+  const deepAssignmentId = searchParams.get('assignment_id');
+  const deepCourseId = searchParams.get('course_id');
+
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [activeCourseId, setActiveCourseId] = useState<string>(
+    deepCourseId || (selectedCourse?.id ? String(selectedCourse.id) : '')
+  );
+
+  const [subjects, setSubjects] = useState<SubjectAssignmentSummary[]>([]);
+  const [selectedSubject, setSelectedSubject] =
+    useState<SubjectAssignmentSummary | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  const [submitTarget, setSubmitTarget] = useState<Assignment | null>(null);
-  const [submissionText, setSubmissionText] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
+  const [loadingAssignments, setLoadingAssignments] = useState(false);
+
+  const [subjectSearch, setSubjectSearch] = useState('');
+  const [assignmentSearch, setAssignmentSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  const [detailTarget, setDetailTarget] = useState<DetailedAssignment | null>(
+    null
+  );
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const [submitFile, setSubmitFile] = useState<File | null>(null);
+  const [submitNotes, setSubmitNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const fetchAssignments = async () => {
-    try {
-      const res = await apiClient.get<Assignment[]>('/assignments');
-      if (res.success) setAssignments(res.data || []);
-    } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to load assignments'));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const res = await apiClient.get<Assignment[]>('/assignments');
-        if (active && res.success) setAssignments(res.data || []);
+        const res = await apiClient.get<Course[]>('/courses/my-courses');
+        if (!active) return;
+        const list = res.data || [];
+        setCourses(list);
+        if (!activeCourseId && list.length > 0) {
+          setActiveCourseId(
+            selectedCourse?.id ? String(selectedCourse.id) : String(list[0].id)
+          );
+        }
       } catch (err) {
         if (active) {
-          toast.error(extractErrorMessage(err, 'Failed to load assignments'));
+          toast.error(
+            extractErrorMessage(err, 'Failed to load enrolled courses')
+          );
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) setLoadingCourses(false);
       }
     })();
     return () => {
       active = false;
     };
+  }, [selectedCourse?.id, activeCourseId]);
+
+  const loadSubjects = useCallback(async (courseId: string) => {
+    if (!courseId) return;
+    setLoadingSubjects(true);
+    try {
+      const res = await apiClient.get<{
+        course: Course;
+        subjects: SubjectAssignmentSummary[];
+      }>(`/courses/${courseId}/subjects`);
+      if (res.success && res.data) {
+        setSubjects(res.data.subjects || []);
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'Failed to load subjects'));
+    } finally {
+      setLoadingSubjects(false);
+    }
   }, []);
 
-  const openSubmit = (a: Assignment) => {
-    setSubmitTarget(a);
-    setSubmissionText('');
-    setFile(null);
+  useEffect(() => {
+    if (activeCourseId) {
+      setSelectedSubject(null);
+      setAssignments([]);
+      loadSubjects(activeCourseId);
+    }
+  }, [activeCourseId, loadSubjects]);
+
+  const loadSubjectAssignments = useCallback(async (subjectId: number) => {
+    setLoadingAssignments(true);
+    try {
+      const res = await apiClient.get<{
+        subject: SubjectAssignmentSummary;
+        assignments: Assignment[];
+      }>(`/student/subjects/${subjectId}/assignments`);
+      if (res.success && res.data) {
+        setAssignments(res.data.assignments || []);
+      }
+    } catch (err) {
+      toast.error(
+        extractErrorMessage(err, 'Failed to load subject assignments')
+      );
+    } finally {
+      setLoadingAssignments(false);
+    }
+  }, []);
+
+  const openAssignmentDetail = useCallback(async (assignmentId: number) => {
+    setLoadingDetail(true);
+    setSubmitFile(null);
+    setSubmitNotes('');
+    try {
+      const res = await apiClient.get<DetailedAssignment>(
+        `/student/assignments/${assignmentId}`
+      );
+      if (res.success && res.data) {
+        setDetailTarget(res.data);
+      }
+    } catch (err) {
+      toast.error(
+        extractErrorMessage(err, 'Failed to load assignment details')
+      );
+    } finally {
+      setLoadingDetail(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (deepAssignmentId) {
+      const parsedId = Number(deepAssignmentId);
+      if (Number.isInteger(parsedId) && parsedId > 0) {
+        openAssignmentDetail(parsedId);
+      }
+    }
+  }, [deepAssignmentId, openAssignmentDetail]);
+
+  const openSubject = (sub: SubjectAssignmentSummary) => {
+    setSelectedSubject(sub);
+    setAssignmentSearch('');
+    setStatusFilter('all');
+    loadSubjectAssignments(sub.id);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleFilePick = (file: File | null) => {
+    if (!file || !detailTarget) {
+      setSubmitFile(null);
+      return;
+    }
+
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (
+      detailTarget.allowed_file_types &&
+      detailTarget.allowed_file_types.length > 0 &&
+      !detailTarget.allowed_file_types.includes(ext)
+    ) {
+      toast.error(
+        `File type .${ext || 'unknown'} is not allowed. Accepted formats: ${detailTarget.allowed_file_types.map((e) => `.${e}`).join(', ')}`
+      );
+      return;
+    }
+
+    const maxMb = detailTarget.max_file_size_mb ?? 10;
+    if (file.size > maxMb * 1024 * 1024) {
+      toast.error(`File exceeds maximum size limit of ${maxMb} MB`);
+      return;
+    }
+
+    setSubmitFile(file);
+  };
+
+  const handleSubmitWork = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!submitTarget) return;
-    if (!file && !submissionText.trim()) {
-      toast.error('Please attach a file or enter submission notes');
+    if (!detailTarget) return;
+    if (!submitFile && !submitNotes.trim()) {
+      toast.error('Please upload a file or enter submission comments');
       return;
     }
 
     setSubmitting(true);
     try {
       const fd = new FormData();
-      if (file) fd.append('file', file);
-      if (submissionText.trim()) {
-        fd.append('submission_text', submissionText.trim());
-      }
-      await apiClient.post(`/assignments/${submitTarget.id}/submit`, fd);
+      if (submitFile) fd.append('file', submitFile);
+      if (submitNotes.trim()) fd.append('submission_text', submitNotes.trim());
+
+      await apiClient.post(
+        `/student/assignments/${detailTarget.id}/submit`,
+        fd
+      );
       toast.success('Assignment submitted successfully!');
-      setSubmitTarget(null);
-      fetchAssignments();
+      await openAssignmentDetail(detailTarget.id);
+      if (selectedSubject) {
+        await loadSubjectAssignments(selectedSubject.id);
+      }
+      if (activeCourseId) {
+        await loadSubjects(activeCourseId);
+      }
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to submit assignment'));
+      toast.error(extractErrorMessage(err, 'Submission failed'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) return <Loader text="Loading assignments..." />;
+  const activeCourse =
+    courses.find((c) => String(c.id) === activeCourseId) || selectedCourse;
+
+  const filteredSubjects = subjects.filter((s) => {
+    const q = subjectSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      s.title.toLowerCase().includes(q) ||
+      `module ${s.module_number}`.includes(q) ||
+      s.syllabus_content.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredAssignments = assignments.filter((a) => {
+    const subStatus = a.submission_status;
+    if (statusFilter === 'not_submitted' && a.submission_id) return false;
+    if (statusFilter === 'submitted' && subStatus !== 'submitted' && subStatus !== 'under_evaluation') {
+      return false;
+    }
+    if (statusFilter === 'evaluated' && subStatus !== 'evaluated') return false;
+    if (
+      statusFilter === 'action_needed' &&
+      subStatus !== 'incomplete' &&
+      subStatus !== 'needs_resubmission'
+    ) {
+      return false;
+    }
+
+    const q = assignmentSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      a.title.toLowerCase().includes(q) ||
+      (a.description || '').toLowerCase().includes(q)
+    );
+  });
+
+  if (loadingCourses) return <Loader message="Loading your enrolled courses..." />;
+
+  if (courses.length === 0) {
+    return (
+      <EmptyState
+        icon={BookOpen}
+        title="No Enrolled Courses Yet"
+        description="Enroll in an official course first to view subjects and submit assignments."
+      />
+    );
+  }
+
+  const totalPublished = subjects.reduce((s, x) => s + x.total_assignments, 0);
+  const totalSubmitted = subjects.reduce((s, x) => s + x.total_submissions, 0);
+  const totalEvaluated = subjects.reduce((s, x) => s + x.evaluated_count, 0);
+  const totalPending = subjects.reduce((s, x) => s + x.pending_evaluations, 0);
+
+  const canStudentSubmit = (item: DetailedAssignment): boolean => {
+    if (item.status === 'closed' || item.status === 'draft' || item.status === 'archived') {
+      return false;
+    }
+    const deadlinePassed =
+      Boolean(item.due_date) && new Date() > new Date(item.due_date!);
+    if (deadlinePassed && !item.allow_late_submission) {
+      return false;
+    }
+    const sub = item.submission;
+    if (!sub) return true;
+    if (sub.allow_resubmit) return true;
+    if (
+      (item.allow_resubmission ?? true) &&
+      sub.status !== 'evaluated'
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const acceptExtString =
+    detailTarget?.allowed_file_types && detailTarget.allowed_file_types.length > 0
+      ? detailTarget.allowed_file_types.map((e) => `.${e}`).join(',')
+      : '.pdf,.doc,.docx,.ppt,.pptx,.zip,.txt,.java,.py,.c,.cpp,.sql,.png,.jpg,.jpeg';
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Assignments</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          View instructions, track due dates, and submit your work
-        </p>
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-1">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Subject-wise Assignments</span>
+            {activeCourse?.course_code && (
+              <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {activeCourse.course_code}
+              </span>
+            )}
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {selectedSubject ? selectedSubject.title : 'Choose a Subject'}
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            {selectedSubject
+              ? `Module ${selectedSubject.module_number} • ${selectedSubject.course_title}`
+              : 'Browse assignments organized by syllabus subjects, download briefs, and track grades.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={activeCourseId}
+            onChange={(e) => setActiveCourseId(e.target.value)}
+            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            aria-label="Select enrolled course"
+          >
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.course_code ? `${c.course_code} — ${c.title}` : c.title}
+              </option>
+            ))}
+          </select>
+
+          {selectedSubject && (
+            <button
+              type="button"
+              onClick={() => setSelectedSubject(null)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
+            >
+              <ArrowLeft className="w-4 h-4" /> All Subjects
+            </button>
+          )}
+        </div>
       </div>
 
-      {assignments.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title="No assignments yet"
-          description="Assignments from your enrolled courses will appear here."
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {assignments.map((a) => {
-            const isSubmitted = Boolean(a.submission_id);
-            const pastDue = a.due_date && new Date() > new Date(a.due_date);
-            const locked =
-              Boolean(pastDue) && !a.allow_late_submission && !isSubmitted;
+      {/* Stage 1: Subject List */}
+      {!selectedSubject ? (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">
+                Total Assignments
+              </p>
+              <p className="text-2xl font-bold text-slate-900 mt-1">
+                {totalPublished}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">
+                Submitted
+              </p>
+              <p className="text-2xl font-bold text-indigo-600 mt-1">
+                {totalSubmitted}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">
+                Evaluated
+              </p>
+              <p className="text-2xl font-bold text-emerald-600 mt-1">
+                {totalEvaluated}
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-4">
+              <p className="text-xs font-medium text-slate-500 uppercase">
+                Action / Pending
+              </p>
+              <p className="text-2xl font-bold text-amber-600 mt-1">
+                {totalPending}
+              </p>
+            </div>
+          </div>
 
-            return (
-              <div
-                key={a.id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
-                      {a.course_title}
-                    </span>
-                    {isSubmitted ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium capitalize">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {a.submission_status}
-                        {a.marks !== null &&
-                          a.marks !== undefined &&
-                          ` (${a.marks}/${a.max_marks})`}
-                      </span>
-                    ) : locked ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 text-xs font-medium">
-                        <Lock className="w-3 h-3" /> Closed
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">
-                        Pending
-                      </span>
-                    )}
-                  </div>
+          <div className="relative max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={subjectSearch}
+              onChange={(e) => setSubjectSearch(e.target.value)}
+              placeholder="Search course subjects..."
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
 
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {a.title}
-                  </h3>
-                  {a.description && (
-                    <p className="text-sm text-slate-600 mt-1.5">
-                      {a.description}
-                    </p>
-                  )}
-                  {a.instructions && (
-                    <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-600 whitespace-pre-wrap">
-                      <span className="font-semibold text-slate-700 block mb-1">
-                        Instructions:
+          {loadingSubjects ? (
+            <Loader message="Loading subjects..." />
+          ) : filteredSubjects.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title="No Subjects Available"
+              description="Syllabus subjects for this course have not been added by your teacher yet."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {filteredSubjects.map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => openSubject(sub)}
+                  className="text-left group bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                        Subject {sub.module_number}
                       </span>
-                      {a.instructions}
+                      {sub.duration_hours && (
+                        <span className="text-xs text-slate-400">
+                          {sub.duration_hours}
+                        </span>
+                      )}
                     </div>
-                  )}
-
-                  {a.attachment_url && (
-                    <a
-                      href={getFileUrl(a.attachment_url) || '#'}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline mt-3"
-                    >
-                      <Paperclip className="w-3.5 h-3.5" />
-                      Download Attachment
-                    </a>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-100 text-xs">
-                  <div className="text-slate-500 space-x-3">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {a.due_date
-                        ? new Date(a.due_date).toLocaleString()
-                        : 'No deadline'}
-                    </span>
-                    <span>Max: {a.max_marks} pts</span>
+                    <h2 className="text-lg font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                      {sub.title}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">
+                      {sub.syllabus_content}
+                    </p>
                   </div>
 
-                  {!isSubmitted && !locked && (
-                    <button
-                      type="button"
-                      onClick={() => openSubmit(a)}
-                      className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold inline-flex items-center gap-1.5"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Submit
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                  <div className="space-y-3 pt-3 border-t border-slate-100">
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="bg-slate-50 rounded-xl py-2 px-1">
+                        <p className="text-xs text-slate-500">Assignments</p>
+                        <p className="text-sm font-bold text-slate-900">
+                          {sub.total_assignments}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 rounded-xl py-2 px-1">
+                        <p className="text-xs text-slate-500">Submitted</p>
+                        <p className="text-sm font-bold text-indigo-600">
+                          {sub.total_submissions}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 rounded-xl py-2 px-1">
+                        <p className="text-xs text-slate-500">Evaluated</p>
+                        <p className="text-sm font-bold text-emerald-600">
+                          {sub.evaluated_count}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span
+                        className={
+                          sub.pending_evaluations > 0
+                            ? 'text-amber-600'
+                            : 'text-emerald-600'
+                        }
+                      >
+                        {sub.pending_evaluations > 0
+                          ? `${sub.pending_evaluations} pending / action needed`
+                          : 'All caught up'}
+                      </span>
+                      <span className="text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+                        Open Subject →
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Stage 2: Subject Assignments */
+        <div className="space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: 'all', label: 'All' },
+                { key: 'not_submitted', label: 'Not Submitted' },
+                { key: 'submitted', label: 'Submitted' },
+                { key: 'evaluated', label: 'Evaluated' },
+                { key: 'action_needed', label: 'Incomplete / Resubmit' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                    statusFilter === tab.key
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full md:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={assignmentSearch}
+                onChange={(e) => setAssignmentSearch(e.target.value)}
+                placeholder="Search assignment..."
+                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+          </div>
+
+          {loadingAssignments ? (
+            <Loader message="Loading assignments..." />
+          ) : filteredAssignments.length === 0 ? (
+            <EmptyState
+              icon={FileText}
+              title="No Assignments Found"
+              description="No assignments match your current filter in this subject."
+            />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {filteredAssignments.map((a) => {
+                const subStatus = a.submission_id
+                  ? a.submission_status
+                  : 'not_submitted';
+                return (
+                  <div
+                    key={a.id}
+                    className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:shadow-sm transition-shadow"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <SubmissionStatusBadge
+                          status={subStatus}
+                          isLate={a.is_late}
+                        />
+                        <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                          Max Marks: {a.max_marks}
+                        </span>
+                      </div>
+
+                      <h3 className="text-lg font-bold text-slate-900">
+                        {a.title}
+                      </h3>
+                      {a.description && (
+                        <p className="text-sm text-slate-600 line-clamp-2">
+                          {a.description}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1">
+                        {a.teacher_name && <span>By {a.teacher_name}</span>}
+                        {a.published_at && (
+                          <span>
+                            Published{' '}
+                            {new Date(a.published_at).toLocaleDateString()}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {a.due_date
+                            ? `Due ${new Date(a.due_date).toLocaleString()}`
+                            : 'No deadline'}
+                        </span>
+                      </div>
+
+                      {a.submission_status === 'evaluated' &&
+                        a.marks !== null &&
+                        a.marks !== undefined && (
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+                            <Award className="w-3.5 h-3.5" />
+                            Score: {a.marks} / {a.max_marks}
+                          </div>
+                        )}
+
+                      {(a.submission_status === 'incomplete' ||
+                        a.submission_status === 'needs_resubmission') &&
+                        (a.incomplete_reason || a.feedback) && (
+                          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
+                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                            <span>{a.incomplete_reason || a.feedback}</span>
+                          </div>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                      {(a.attachments && a.attachments.length > 0) ||
+                      a.attachment_url ? (
+                        <a
+                          href={`/api/student/assignments/${a.id}/download`}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download Brief
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          No attachments
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => openAssignmentDetail(a.id)}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                      >
+                        {a.submission_id
+                          ? 'View / Manage Submission'
+                          : 'View & Submit'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
+      {/* Assignment Details & Submission Modal */}
       <Modal
-        isOpen={Boolean(submitTarget)}
-        onClose={() => setSubmitTarget(null)}
-        title={`Submit: ${submitTarget?.title || ''}`}
+        isOpen={loadingDetail || Boolean(detailTarget)}
+        onClose={() => {
+          setDetailTarget(null);
+          setSubmitFile(null);
+          setSubmitNotes('');
+        }}
+        title={detailTarget?.title || 'Loading Assignment...'}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Upload Assignment File
-            </label>
-            <input
-              type="file"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-              className="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700"
-            />
-          </div>
+        {loadingDetail ? (
+          <Loader message="Loading assignment details..." />
+        ) : detailTarget ? (
+          <div className="space-y-4 max-h-[78vh] overflow-y-auto pr-1">
+            {/* Status + Meta */}
+            <div className="flex flex-wrap items-center gap-2">
+              <SubmissionStatusBadge
+                status={
+                  detailTarget.submission
+                    ? detailTarget.submission.status
+                    : 'not_submitted'
+                }
+                isLate={detailTarget.submission?.is_late}
+              />
+              {detailTarget.subject_name && (
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                  {detailTarget.subject_name}
+                </span>
+              )}
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+                Max Marks: {detailTarget.max_marks}
+              </span>
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Submission Notes / Text Response
-            </label>
-            <textarea
-              rows={4}
-              value={submissionText}
-              onChange={(e) => setSubmissionText(e.target.value)}
-              placeholder="Write your notes, links, or text answer here..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
+            {/* Description & Instructions */}
+            {detailTarget.description && (
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                  Description
+                </h4>
+                <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                  {detailTarget.description}
+                </p>
+              </div>
+            )}
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setSubmitTarget(null)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
-            >
-              {submitting ? 'Submitting...' : 'Submit Assignment'}
-            </button>
+            {detailTarget.instructions && (
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                  Instructions
+                </h4>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 whitespace-pre-wrap">
+                  {detailTarget.instructions}
+                </div>
+              </div>
+            )}
+
+            {/* Requirements Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div className="flex items-center gap-2 text-slate-600">
+                <Clock className="w-4 h-4 text-slate-400" />
+                <span>
+                  Deadline:{' '}
+                  <strong>
+                    {detailTarget.due_date
+                      ? new Date(detailTarget.due_date).toLocaleString()
+                      : 'Open deadline'}
+                  </strong>
+                </span>
+              </div>
+              <div className="text-slate-600">
+                Max Size: <strong>{detailTarget.max_file_size_mb ?? 10} MB</strong>{' '}
+                • Late:{' '}
+                <strong>
+                  {detailTarget.allow_late_submission ? 'Allowed' : 'Blocked'}
+                </strong>
+              </div>
+              <div className="sm:col-span-2 text-slate-600">
+                Allowed Formats:{' '}
+                <span className="font-semibold uppercase text-slate-800">
+                  {detailTarget.allowed_file_types &&
+                  detailTarget.allowed_file_types.length > 0
+                    ? detailTarget.allowed_file_types.join(', ')
+                    : 'PDF, DOC, DOCX, ZIP, TXT, JAVA, PY, C, CPP, SQL, Images'}
+                </span>
+              </div>
+            </div>
+
+            {/* Teacher Attachments Download */}
+            {((detailTarget.attachments && detailTarget.attachments.length > 0) ||
+              detailTarget.attachment_url) && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Assignment Files
+                </h4>
+                {detailTarget.attachments && detailTarget.attachments.length > 0 ? (
+                  detailTarget.attachments.map((att) => (
+                    <a
+                      key={att.id}
+                      href={`/api/student/assignments/${detailTarget.id}/download?attachmentId=${att.id}`}
+                      className="flex items-center justify-between px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-semibold"
+                    >
+                      <span className="inline-flex items-center gap-2 truncate">
+                        <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                        {att.original_filename} {formatFileSize(att.file_size)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <Download className="w-3.5 h-3.5" /> Download
+                      </span>
+                    </a>
+                  ))
+                ) : (
+                  <a
+                    href={`/api/student/assignments/${detailTarget.id}/download`}
+                    className="flex items-center justify-between px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-semibold"
+                  >
+                    <span>Download Assignment Attachment</span>
+                    <Download className="w-4 h-4" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Evaluation Result & Feedback */}
+            {detailTarget.submission &&
+              (detailTarget.submission.status === 'evaluated' ||
+                detailTarget.submission.status === 'incomplete' ||
+                detailTarget.submission.status === 'needs_resubmission') && (
+                <div
+                  className={`p-4 rounded-xl border ${
+                    detailTarget.submission.status === 'evaluated'
+                      ? 'bg-emerald-50 border-emerald-200'
+                      : 'bg-amber-50 border-amber-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                      {detailTarget.submission.status === 'evaluated' ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          Teacher Evaluation
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="w-4 h-4 text-amber-600" />
+                          Teacher Action Required
+                        </>
+                      )}
+                    </span>
+                    {detailTarget.submission.marks !== null && (
+                      <span className="text-sm font-extrabold text-emerald-700">
+                        {detailTarget.submission.marks} /{' '}
+                        {detailTarget.max_marks}
+                      </span>
+                    )}
+                  </div>
+                  {detailTarget.submission.incomplete_reason && (
+                    <p className="text-xs font-semibold text-amber-900 mb-1">
+                      Reason: {detailTarget.submission.incomplete_reason}
+                    </p>
+                  )}
+                  {detailTarget.submission.feedback && (
+                    <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                      {detailTarget.submission.feedback}
+                    </p>
+                  )}
+                  {detailTarget.submission.evaluator_name && (
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      Reviewed by {detailTarget.submission.evaluator_name}
+                      {detailTarget.submission.evaluated_at
+                        ? ` on ${new Date(detailTarget.submission.evaluated_at).toLocaleString()}`
+                        : ''}
+                    </p>
+                  )}
+                </div>
+              )}
+
+            {/* Submission / Resubmission Upload Form */}
+            {canStudentSubmit(detailTarget) ? (
+              <form
+                onSubmit={handleSubmitWork}
+                className="space-y-3 border-t border-slate-200 pt-4"
+              >
+                <h4 className="text-sm font-bold text-slate-900">
+                  {detailTarget.submission
+                    ? `Submit New Version (v${(detailTarget.submission.current_version ?? 1) + 1})`
+                    : 'Submit Your Assignment'}
+                </h4>
+
+                <div>
+                  <label className="flex items-center justify-center gap-2 px-4 py-3.5 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl cursor-pointer bg-slate-50 text-xs font-semibold text-slate-700">
+                    <Upload className="w-4 h-4 text-indigo-600" />
+                    <span>
+                      {submitFile
+                        ? `${submitFile.name} (${formatFileSize(submitFile.size)})`
+                        : 'Select your submission file'}
+                    </span>
+                    <input
+                      type="file"
+                      accept={acceptExtString}
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFilePick(e.target.files?.[0] || null)
+                      }
+                    />
+                  </label>
+                  {submitFile && (
+                    <button
+                      type="button"
+                      onClick={() => setSubmitFile(null)}
+                      className="mt-1.5 inline-flex items-center gap-1 text-xs text-rose-600 hover:underline"
+                    >
+                      <X className="w-3.5 h-3.5" /> Remove selected file
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Comments / Notes for Teacher (optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={submitNotes}
+                    onChange={(e) => setSubmitNotes(e.target.value)}
+                    placeholder="Add implementation notes, dependencies, or clarification..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl disabled:opacity-60"
+                  >
+                    {submitting
+                      ? 'Uploading & Submitting...'
+                      : detailTarget.submission
+                        ? 'Submit Resubmission'
+                        : 'Submit Assignment'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600">
+                {detailTarget.status === 'closed'
+                  ? 'Submissions are closed for this assignment.'
+                  : detailTarget.submission?.status === 'evaluated'
+                    ? 'This assignment has been evaluated. Resubmission requires teacher reopening.'
+                    : 'Submissions are locked for this assignment.'}
+              </div>
+            )}
+
+            {/* Version History */}
+            {detailTarget.submission?.versions &&
+              detailTarget.submission.versions.length > 0 && (
+                <div className="border-t border-slate-200 pt-4 space-y-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <History className="w-3.5 h-3.5" />
+                    Submission History ({detailTarget.submission.versions.length}{' '}
+                    version
+                    {detailTarget.submission.versions.length > 1 ? 's' : ''})
+                  </h4>
+                  <div className="space-y-2">
+                    {detailTarget.submission.versions.map((ver) => (
+                      <div
+                        key={ver.id}
+                        className="flex items-center justify-between gap-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 font-semibold text-slate-800">
+                            <span>Version {ver.version_number}</span>
+                            {Boolean(ver.is_late) && (
+                              <span className="px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded text-[10px]">
+                                Late
+                              </span>
+                            )}
+                            <span className="text-slate-400 font-normal">
+                              {new Date(ver.submitted_at).toLocaleString()}
+                            </span>
+                          </div>
+                          {ver.submission_text && (
+                            <p className="text-slate-600 mt-0.5 line-clamp-2">
+                              {ver.submission_text}
+                            </p>
+                          )}
+                        </div>
+                        {ver.file_url && (
+                          <a
+                            href={toProtectedDownloadUrl(ver.file_url, true) || '#'}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-indigo-600 font-semibold shrink-0"
+                          >
+                            <Download className="w-3 h-3" />
+                            {ver.original_filename || 'File'}
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
           </div>
-        </form>
+        ) : null}
       </Modal>
     </div>
+  );
+}
+
+export default function StudentAssignmentsPage() {
+  return (
+    <Suspense fallback={<Loader message="Loading assignments..." />}>
+      <StudentAssignmentsContent />
+    </Suspense>
   );
 }

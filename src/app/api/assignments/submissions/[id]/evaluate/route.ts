@@ -15,15 +15,24 @@ export async function PATCH(
     verifyCsrfOrigin(req);
     const user = requireRole(req, 'teacher');
     const { id } = await context.params;
-    const { marks, feedback } = await parseJsonBody(
-      req,
-      evaluateSubmissionSchema
-    );
+    const {
+      marks,
+      feedback,
+      evaluation_status,
+      incomplete_reason,
+      allow_resubmit,
+    } = await parseJsonBody(req, evaluateSubmissionSchema);
+
     const submission = await assignmentService.evaluateSubmission(
       parsePositiveIntId(id, 'submission ID'),
-      marks ?? 0,
+      marks ?? null,
       feedback,
-      user.id
+      user.id,
+      {
+        evaluation_status,
+        incomplete_reason,
+        allow_resubmit,
+      }
     );
     return successResponse('Submission evaluated successfully', submission);
   } catch (err) {

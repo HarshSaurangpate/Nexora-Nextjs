@@ -1,12 +1,122 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { ensureAssignmentSchema } from './assignment.schema';
 import {
   Assignment,
+  AssignmentAttachment,
+  AssignmentStatus,
   AssignmentSubmission,
+  EvaluationStatus,
   SubjectAssignmentSummary,
+  SubmissionEvaluationRecord,
+  SubmissionStatus,
+  SubmissionVersion,
 } from '@/types';
+
+function parseAllowedFileTypes(raw: unknown): string[] | null {
+  if (!raw) return null;
+  if (Array.isArray(raw)) {
+    return raw.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
+      }
+    } catch {
+      const list = raw
+        .split(',')
+        .map((v) => v.trim().toLowerCase())
+        .filter(Boolean);
+      return list.length > 0 ? list : null;
+    }
+  }
+  return null;
+}
+
+function mapAssignmentRow(
+  row: RowDataPacket,
+  attachmentsMap?: Map<number, AssignmentAttachment[]>
+): Assignment {
+  const id = Number(row.id);
+  const attachments = attachmentsMap?.get(id) ?? [];
+  return {
+    ...(row as Assignment),
+    id,
+    course_id: Number(row.course_id),
+    module_id: row.module_id != null ? Number(row.module_id) : null,
+    module_number:
+      row.module_number != null ? Number(row.module_number) : undefined,
+    module_title: row.module_title ? String(row.module_title) : null,
+    subject_name: row.subject_name
+      ? String(row.subject_name)
+      : row.module_title
+        ? String(row.module_title)
+        : null,
+    created_by: row.created_by != null ? Number(row.created_by) : null,
+    max_marks: Number(row.max_marks ?? 100),
+    allowed_file_types: parseAllowedFileTypes(row.allowed_file_types),
+    max_file_size_mb:
+      row.max_file_size_mb != null ? Number(row.max_file_size_mb) : 10,
+    allow_late_submission: Boolean(row.allow_late_submission),
+    allow_resubmission:
+      row.allow_resubmission !== undefined
+        ? Boolean(row.allow_resubmission)
+        : true,
+    status: (row.status as AssignmentStatus) || 'published',
+    attachments,
+    submission_count:
+      row.submission_count !== undefined
+        ? Number(row.submission_count)
+        : undefined,
+    pending_count:
+      row.pending_count !== undefined ? Number(row.pending_count) : undefined,
+    evaluated_count:
+      row.evaluated_count !== undefined
+        ? Number(row.evaluated_count)
+        : undefined,
+    incomplete_count:
+      row.incomplete_count !== undefined
+        ? Number(row.incomplete_count)
+        : undefined,
+    total_students:
+      row.total_students !== undefined ? Number(row.total_students) : undefined,
+  };
+}
+
+async function fetchAttachmentsByAssignmentIds(
+  assignmentIds: number[]
+): Promise<Map<number, AssignmentAttachment[]>> {
+  const map = new Map<number, AssignmentAttachment[]>();
+  if (assignmentIds.length === 0) return map;
+
+  const placeholders = assignmentIds.map(() => '?').join(',');
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT * FROM assignment_attachments
+     WHERE assignment_id IN (${placeholders})
+     ORDER BY id ASC`,
+    assignmentIds
+  );
+
+  for (const row of rows) {
+    const aid = Number(row.assignment_id);
+    const list = map.get(aid) ?? [];
+    list.push({
+      id: Number(row.id),
+      assignment_id: aid,
+      file_url: String(row.file_url),
+      original_filename: String(row.original_filename),
+      mime_type: row.mime_type ? String(row.mime_type) : null,
+      file_size: row.file_size != null ? Number(row.file_size) : null,
+      uploaded_by: row.uploaded_by != null ? Number(row.uploaded_by) : null,
+      created_at: row.created_at ? String(row.created_at) : undefined,
+    });
+    map.set(aid, list);
+  }
+  return map;
+}
 
 export const assignmentRepository = {
   async getSubjectsWithStats(
@@ -107,12 +217,13 @@ export const assignmentRepository = {
     course_id: number;
     module_number: number;
     title: string;
+    duration_hours: string | null;
     course_title: string;
     course_code: string | null;
     teacher_id: number | null;
   } | null> {
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT cm.id, cm.course_id, cm.module_number, cm.title,
+      `SELECT cm.id, cm.course_id, cm.module_number, cm.title, cm.duration_hours,
         c.title AS course_title, c.course_code, c.teacher_id
        FROM course_modules cm
        JOIN courses c ON cm.course_id = c.id
@@ -126,137 +237,420 @@ export const assignmentRepository = {
       course_id: Number(r.course_id),
       module_number: Number(r.module_number),
       title: String(r.title),
+      duration_hours: r.duration_hours ? String(r.duration_hours) : null,
       course_title: String(r.course_title),
       course_code: r.course_code ? String(r.course_code) : null,
       teacher_id: r.teacher_id != null ? Number(r.teacher_id) : null,
     };
   },
+
   async findByCourse(courseId: number): Promise<Assignment[]> {
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT a.*, c.title as course_title,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) as submission_count
+      `SELECT a.*, c.title AS course_title, c.course_code,
+        cm.module_number, cm.title AS module_title, cm.title AS subject_name,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count
       FROM assignments a
       JOIN courses c ON a.course_id = c.id
-      WHERE a.course_id = ?
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
+      WHERE a.course_id = ? AND a.status <> 'archived'
       ORDER BY a.created_at DESC`,
       [courseId]
     );
-    return rows as Assignment[];
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds(
+      rows.map((r) => Number(r.id))
+    );
+    return rows.map((r) => mapAssignmentRow(r, attachmentsMap));
+  },
+
+  async findBySubjectForTeacher(
+    subjectId: number,
+    includeArchived = false
+  ): Promise<Assignment[]> {
+    await ensureCourseStandardsSchema();
+    await ensureAssignmentSchema();
+
+    const statusFilter = includeArchived ? '' : "AND a.status <> 'archived'";
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT a.*, c.title AS course_title, c.course_code, c.teacher_id,
+        cm.module_number, cm.title AS module_title, cm.title AS subject_name,
+        u.full_name AS teacher_name,
+        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('incomplete', 'needs_resubmission')) AS incomplete_count
+       FROM assignments a
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
+       WHERE a.module_id = ? ${statusFilter}
+       ORDER BY FIELD(a.status, 'published', 'draft', 'closed', 'archived'), a.created_at DESC`,
+      [subjectId]
+    );
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds(
+      rows.map((r) => Number(r.id))
+    );
+    return rows.map((r) => mapAssignmentRow(r, attachmentsMap));
+  },
+
+  async findBySubjectForStudent(
+    subjectId: number,
+    studentId: number
+  ): Promise<Assignment[]> {
+    await ensureAssignmentSchema();
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT a.*, c.title AS course_title, c.course_code, c.teacher_id,
+        cm.module_number, cm.title AS module_title, cm.title AS subject_name,
+        u.full_name AS teacher_name,
+        s.id AS submission_id, s.status AS submission_status, s.marks, s.feedback,
+        s.incomplete_reason, s.is_late, s.allow_resubmit, s.current_version, s.submitted_at
+       FROM assignments a
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
+       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ?
+       WHERE a.module_id = ? AND a.status IN ('published', 'closed')
+       ORDER BY COALESCE(a.due_date, a.created_at) ASC`,
+      [studentId, subjectId]
+    );
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds(
+      rows.map((r) => Number(r.id))
+    );
+    return rows.map((r) => mapAssignmentRow(r, attachmentsMap));
   },
 
   async findByTeacher(teacherId: number): Promise<Assignment[]> {
     await ensureCourseStandardsSchema();
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT a.*, c.title as course_title,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) as submission_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'submitted') as pending_count
+      `SELECT a.*, c.title AS course_title, c.course_code,
+        cm.module_number, cm.title AS module_title, cm.title AS subject_name,
+        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('incomplete', 'needs_resubmission')) AS incomplete_count
       FROM assignments a
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
       WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
+        AND a.status <> 'archived'
       ORDER BY a.created_at DESC`,
       [teacherId, teacherId]
     );
-    return rows as Assignment[];
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds(
+      rows.map((r) => Number(r.id))
+    );
+    return rows.map((r) => mapAssignmentRow(r, attachmentsMap));
   },
 
   async findByStudent(studentId: number): Promise<Assignment[]> {
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT a.*, c.title as course_title,
-        s.id as submission_id, s.status as submission_status, s.marks, s.submitted_at
+      `SELECT a.*, c.title AS course_title, c.course_code,
+        cm.module_number, cm.title AS module_title, cm.title AS subject_name,
+        u.full_name AS teacher_name,
+        s.id AS submission_id, s.status AS submission_status, s.marks, s.feedback,
+        s.incomplete_reason, s.is_late, s.allow_resubmit, s.current_version, s.submitted_at
       FROM assignments a
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
+      LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
       JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = ?
       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ?
-      ORDER BY a.due_date ASC`,
+      WHERE a.status IN ('published', 'closed')
+      ORDER BY COALESCE(a.due_date, a.created_at) ASC`,
       [studentId, studentId]
     );
-    return rows as Assignment[];
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds(
+      rows.map((r) => Number(r.id))
+    );
+    return rows.map((r) => mapAssignmentRow(r, attachmentsMap));
   },
 
   async findById(id: number): Promise<Assignment | null> {
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT a.*, c.title as course_title, c.teacher_id
+      `SELECT a.*, c.title AS course_title, c.course_code, c.teacher_id,
+        cm.module_number, cm.title AS module_title, cm.title AS subject_name,
+        u.full_name AS teacher_name,
+        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
+        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count
       FROM assignments a
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
+      LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
       WHERE a.id = ?`,
       [id]
     );
-    return (rows[0] as Assignment | undefined) ?? null;
+    if (!rows[0]) return null;
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds([id]);
+    return mapAssignmentRow(rows[0], attachmentsMap);
+  },
+
+  async hasSubmissions(assignmentId: number): Promise<boolean> {
+    const [rows] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) AS cnt FROM assignment_submissions WHERE assignment_id = ?',
+      [assignmentId]
+    );
+    return Number(rows[0]?.cnt ?? 0) > 0;
   },
 
   async create(data: {
     course_id: number;
+    module_id?: number | null;
     title: string;
     description?: string | null;
     instructions?: string | null;
     attachment_url?: string | null;
+    created_by?: number | null;
     due_date?: string | null;
     max_marks?: number;
+    allowed_file_types?: string[] | null;
+    max_file_size_mb?: number;
     allow_late_submission?: boolean;
+    allow_resubmission?: boolean;
+    status?: 'draft' | 'published' | 'closed' | 'archived';
+    attachments?: Array<{
+      file_url: string;
+      original_filename: string;
+      mime_type?: string | null;
+      file_size?: number | null;
+      uploaded_by?: number | null;
+    }>;
   }): Promise<Assignment> {
+    await ensureAssignmentSchema();
     const dueDateValue = data.due_date ? new Date(data.due_date) : null;
-    const [result] = await pool.query<ResultSetHeader>(
-      `INSERT INTO assignments (course_id, title, description, instructions, attachment_url, due_date, max_marks, allow_late_submission)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        data.course_id,
-        data.title,
-        data.description || null,
-        data.instructions || null,
-        data.attachment_url || null,
-        dueDateValue,
-        data.max_marks || 100,
-        data.allow_late_submission ? 1 : 0,
-      ]
-    );
-    return (await this.findById(result.insertId))!;
+    const status = data.status ?? 'published';
+    const publishedAt = status === 'published' ? new Date() : null;
+    const firstAttachmentUrl =
+      data.attachment_url || data.attachments?.[0]?.file_url || null;
+
+    const conn: PoolConnection = await pool.getConnection();
+    let newId = 0;
+    try {
+      await conn.beginTransaction();
+      const [result] = await conn.query<ResultSetHeader>(
+        `INSERT INTO assignments (
+          course_id, module_id, title, description, instructions, attachment_url,
+          created_by, due_date, max_marks, allowed_file_types, max_file_size_mb,
+          allow_late_submission, allow_resubmission, status, published_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          data.course_id,
+          data.module_id ?? null,
+          data.title,
+          data.description || null,
+          data.instructions || null,
+          firstAttachmentUrl,
+          data.created_by ?? null,
+          dueDateValue,
+          data.max_marks || 100,
+          data.allowed_file_types
+            ? JSON.stringify(data.allowed_file_types)
+            : null,
+          data.max_file_size_mb ?? 10,
+          data.allow_late_submission ? 1 : 0,
+          data.allow_resubmission !== undefined
+            ? data.allow_resubmission
+              ? 1
+              : 0
+            : 1,
+          status,
+          publishedAt,
+        ]
+      );
+      newId = result.insertId;
+
+      if (data.attachments && data.attachments.length > 0) {
+        for (const att of data.attachments) {
+          await conn.query(
+            `INSERT INTO assignment_attachments
+             (assignment_id, file_url, original_filename, mime_type, file_size, uploaded_by)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+              newId,
+              att.file_url,
+              att.original_filename,
+              att.mime_type ?? null,
+              att.file_size ?? null,
+              att.uploaded_by ?? data.created_by ?? null,
+            ]
+          );
+        }
+      }
+
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
+    return (await this.findById(newId))!;
   },
 
   async update(
     id: number,
     data: Partial<{
+      module_id: number | null;
       title: string;
       description: string | null;
       instructions: string | null;
       attachment_url: string | null;
       due_date: string | null;
       max_marks: number;
+      allowed_file_types: string[] | null;
+      max_file_size_mb: number;
       allow_late_submission: boolean;
-    }>
+      allow_resubmission: boolean;
+      status: AssignmentStatus;
+      published_at: Date | null;
+    }>,
+    extraAttachments?: Array<{
+      file_url: string;
+      original_filename: string;
+      mime_type?: string | null;
+      file_size?: number | null;
+      uploaded_by?: number | null;
+    }>,
+    removeAttachmentIds?: number[]
   ): Promise<Assignment | null> {
+    await ensureAssignmentSchema();
     const fields: string[] = [];
     const values: unknown[] = [];
     const allowedFields = [
+      'module_id',
       'title',
       'description',
       'instructions',
       'attachment_url',
       'due_date',
       'max_marks',
+      'allowed_file_types',
+      'max_file_size_mb',
       'allow_late_submission',
+      'allow_resubmission',
+      'status',
+      'published_at',
     ] as const;
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
         fields.push(`${field} = ?`);
-        if (field === 'allow_late_submission') {
+        if (
+          field === 'allow_late_submission' ||
+          field === 'allow_resubmission'
+        ) {
           values.push(data[field] ? 1 : 0);
         } else if (field === 'due_date') {
           values.push(data[field] ? new Date(data[field] as string) : null);
+        } else if (field === 'allowed_file_types') {
+          values.push(
+            data[field] ? JSON.stringify(data[field]) : null
+          );
         } else {
           values.push(data[field] === '' ? null : data[field]);
         }
       }
     }
 
-    if (fields.length === 0) return this.findById(id);
-    fields.push('updated_at = NOW()');
-    values.push(id);
+    const conn: PoolConnection = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
 
-    await pool.query(
-      `UPDATE assignments SET ${fields.join(', ')} WHERE id = ?`,
-      values
-    );
+      if (fields.length > 0) {
+        fields.push('updated_at = NOW()');
+        values.push(id);
+        await conn.query(
+          `UPDATE assignments SET ${fields.join(', ')} WHERE id = ?`,
+          values
+        );
+      }
+
+      if (removeAttachmentIds && removeAttachmentIds.length > 0) {
+        const ph = removeAttachmentIds.map(() => '?').join(',');
+        await conn.query(
+          `DELETE FROM assignment_attachments WHERE assignment_id = ? AND id IN (${ph})`,
+          [id, ...removeAttachmentIds]
+        );
+      }
+
+      if (extraAttachments && extraAttachments.length > 0) {
+        for (const att of extraAttachments) {
+          await conn.query(
+            `INSERT INTO assignment_attachments
+             (assignment_id, file_url, original_filename, mime_type, file_size, uploaded_by)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+              id,
+              att.file_url,
+              att.original_filename,
+              att.mime_type ?? null,
+              att.file_size ?? null,
+              att.uploaded_by ?? null,
+            ]
+          );
+        }
+      }
+
+      // Keep legacy attachment_url synchronized with first attachment if attachments were modified
+      if (
+        (extraAttachments && extraAttachments.length > 0) ||
+        (removeAttachmentIds && removeAttachmentIds.length > 0)
+      ) {
+        const [firstAttRows] = await conn.query<RowDataPacket[]>(
+          'SELECT file_url FROM assignment_attachments WHERE assignment_id = ? ORDER BY id ASC LIMIT 1',
+          [id]
+        );
+        if (firstAttRows[0]) {
+          await conn.query(
+            'UPDATE assignments SET attachment_url = ? WHERE id = ?',
+            [String(firstAttRows[0].file_url), id]
+          );
+        } else if (removeAttachmentIds && removeAttachmentIds.length > 0) {
+          await conn.query(
+            'UPDATE assignments SET attachment_url = NULL WHERE id = ?',
+            [id]
+          );
+        }
+      }
+
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
+    return this.findById(id);
+  },
+
+  async setStatus(
+    id: number,
+    status: AssignmentStatus
+  ): Promise<Assignment | null> {
+    await ensureAssignmentSchema();
+    if (status === 'published') {
+      await pool.query(
+        `UPDATE assignments
+         SET status = 'published',
+             published_at = COALESCE(published_at, NOW()),
+             updated_at = NOW()
+         WHERE id = ?`,
+        [id]
+      );
+    } else {
+      await pool.query(
+        'UPDATE assignments SET status = ?, updated_at = NOW() WHERE id = ?',
+        [status, id]
+      );
+    }
     return this.findById(id);
   },
 
@@ -269,10 +663,13 @@ export const assignmentRepository = {
   },
 
   async getSubmissions(assignmentId: number): Promise<AssignmentSubmission[]> {
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT s.*, u.full_name as student_name, u.email as student_email
+      `SELECT s.*, u.full_name AS student_name, u.email AS student_email,
+        ev.full_name AS evaluator_name
       FROM assignment_submissions s
       JOIN users u ON s.student_id = u.id
+      LEFT JOIN users ev ON s.evaluated_by = ev.id
       WHERE s.assignment_id = ?
       ORDER BY s.submitted_at DESC`,
       [assignmentId]
@@ -280,76 +677,448 @@ export const assignmentRepository = {
     return rows as AssignmentSubmission[];
   },
 
+  /**
+   * Returns ALL enrolled students for the assignment's course alongside any submission record,
+   * so teachers see both Submitted AND Not Submitted students in one roster.
+   */
+  async getAssignmentRosterWithSubmissions(
+    assignmentId: number,
+    courseId: number
+  ): Promise<
+    Array<{
+      student_id: number;
+      student_name: string;
+      student_email: string;
+      enrolled_at: string;
+      submission: AssignmentSubmission | null;
+    }>
+  > {
+    await ensureAssignmentSchema();
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT u.id AS student_id, u.full_name AS student_name, u.email AS student_email,
+        ce.enrolled_at,
+        s.id AS submission_id, s.assignment_id, s.file_url, s.original_filename, s.mime_type, s.file_size,
+        s.submission_text, s.submitted_at, s.marks, s.feedback, s.incomplete_reason,
+        s.evaluated_at, s.evaluated_by, ev.full_name AS evaluator_name,
+        s.status, s.current_version, s.is_late, s.allow_resubmit,
+        a.title AS assignment_title, a.max_marks, a.due_date, a.course_id, a.module_id,
+        c.title AS course_title, c.course_code, cm.title AS subject_name
+       FROM course_enrollments ce
+       JOIN users u ON ce.student_id = u.id
+       JOIN assignments a ON a.id = ?
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = u.id
+       LEFT JOIN users ev ON s.evaluated_by = ev.id
+       WHERE ce.course_id = ? AND u.role = 'student'
+       ORDER BY u.full_name ASC`,
+      [assignmentId, courseId]
+    );
+
+    return rows.map((r) => ({
+      student_id: Number(r.student_id),
+      student_name: String(r.student_name),
+      student_email: String(r.student_email),
+      enrolled_at: String(r.enrolled_at),
+      submission: r.submission_id
+        ? ({
+            id: Number(r.submission_id),
+            assignment_id: Number(r.assignment_id),
+            student_id: Number(r.student_id),
+            file_url: r.file_url ? String(r.file_url) : null,
+            original_filename: r.original_filename
+              ? String(r.original_filename)
+              : null,
+            mime_type: r.mime_type ? String(r.mime_type) : null,
+            file_size: r.file_size != null ? Number(r.file_size) : null,
+            submission_text: r.submission_text
+              ? String(r.submission_text)
+              : null,
+            submitted_at: String(r.submitted_at),
+            marks: r.marks != null ? Number(r.marks) : null,
+            feedback: r.feedback ? String(r.feedback) : null,
+            incomplete_reason: r.incomplete_reason
+              ? String(r.incomplete_reason)
+              : null,
+            evaluated_at: r.evaluated_at ? String(r.evaluated_at) : null,
+            evaluated_by:
+              r.evaluated_by != null ? Number(r.evaluated_by) : null,
+            evaluator_name: r.evaluator_name ? String(r.evaluator_name) : null,
+            status: (r.status as SubmissionStatus) || 'submitted',
+            current_version: Number(r.current_version ?? 1),
+            is_late: Boolean(r.is_late),
+            allow_resubmit: Boolean(r.allow_resubmit),
+            student_name: String(r.student_name),
+            student_email: String(r.student_email),
+            assignment_title: String(r.assignment_title),
+            max_marks: Number(r.max_marks ?? 100),
+            due_date: r.due_date ? String(r.due_date) : null,
+            course_id: Number(r.course_id),
+            course_title: String(r.course_title),
+            course_code: r.course_code ? String(r.course_code) : null,
+            module_id: r.module_id != null ? Number(r.module_id) : null,
+            subject_name: r.subject_name ? String(r.subject_name) : null,
+          } as AssignmentSubmission)
+        : null,
+    }));
+  },
+
   async getSubmissionById(
     submissionId: number
   ): Promise<AssignmentSubmission | null> {
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT s.*, u.full_name as student_name, u.email as student_email,
-        a.title as assignment_title, a.max_marks, a.course_id,
-        c.teacher_id
+      `SELECT s.*, u.full_name AS student_name, u.email AS student_email,
+        ev.full_name AS evaluator_name,
+        a.title AS assignment_title, a.max_marks, a.due_date, a.course_id, a.module_id,
+        c.title AS course_title, c.course_code, c.teacher_id,
+        cm.title AS subject_name
       FROM assignment_submissions s
       JOIN users u ON s.student_id = u.id
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
+      LEFT JOIN users ev ON s.evaluated_by = ev.id
       WHERE s.id = ?`,
       [submissionId]
     );
-    return (rows[0] as AssignmentSubmission | undefined) ?? null;
+    if (!rows[0]) return null;
+    const sub = rows[0] as AssignmentSubmission;
+    const [versions, evalHistory] = await Promise.all([
+      this.getSubmissionVersions(submissionId),
+      this.getEvaluationHistory(submissionId),
+    ]);
+    sub.versions = versions;
+    sub.evaluation_history = evalHistory;
+    return sub;
+  },
+
+  async getSubmissionVersions(
+    submissionId: number
+  ): Promise<SubmissionVersion[]> {
+    await ensureAssignmentSchema();
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT * FROM assignment_submission_versions
+       WHERE submission_id = ?
+       ORDER BY version_number DESC`,
+      [submissionId]
+    );
+    return rows as SubmissionVersion[];
+  },
+
+  async getEvaluationHistory(
+    submissionId: number
+  ): Promise<SubmissionEvaluationRecord[]> {
+    await ensureAssignmentSchema();
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT eh.*, u.full_name AS evaluator_name
+       FROM assignment_evaluation_history eh
+       LEFT JOIN users u ON eh.evaluator_id = u.id
+       WHERE eh.submission_id = ?
+       ORDER BY eh.evaluated_at DESC, eh.id DESC`,
+      [submissionId]
+    );
+    return rows as SubmissionEvaluationRecord[];
   },
 
   async getStudentSubmission(
     assignmentId: number,
     studentId: number
   ): Promise<AssignmentSubmission | null> {
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM assignment_submissions WHERE assignment_id = ? AND student_id = ?',
+      `SELECT s.*, ev.full_name AS evaluator_name
+       FROM assignment_submissions s
+       LEFT JOIN users ev ON s.evaluated_by = ev.id
+       WHERE s.assignment_id = ? AND s.student_id = ?`,
       [assignmentId, studentId]
     );
-    return (rows[0] as AssignmentSubmission | undefined) ?? null;
+    if (!rows[0]) return null;
+    const sub = rows[0] as AssignmentSubmission;
+    const [versions, evalHistory] = await Promise.all([
+      this.getSubmissionVersions(sub.id),
+      this.getEvaluationHistory(sub.id),
+    ]);
+    sub.versions = versions;
+    sub.evaluation_history = evalHistory;
+    return sub;
   },
 
   async createSubmission(data: {
     assignment_id: number;
     student_id: number;
     file_url: string | null;
+    original_filename?: string | null;
+    mime_type?: string | null;
+    file_size?: number | null;
     submission_text: string | null;
+    is_late?: boolean;
   }): Promise<AssignmentSubmission> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO assignment_submissions (assignment_id, student_id, file_url, submission_text) VALUES (?, ?, ?, ?)',
-      [
-        data.assignment_id,
-        data.student_id,
-        data.file_url || null,
-        data.submission_text || null,
-      ]
-    );
-    return (await this.getSubmissionById(result.insertId))!;
+    await ensureAssignmentSchema();
+    const conn = await pool.getConnection();
+    let subId = 0;
+    try {
+      await conn.beginTransaction();
+      const [result] = await conn.query<ResultSetHeader>(
+        `INSERT INTO assignment_submissions (
+          assignment_id, student_id, file_url, original_filename, mime_type, file_size,
+          submission_text, status, current_version, is_late, allow_resubmit
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted', 1, ?, FALSE)`,
+        [
+          data.assignment_id,
+          data.student_id,
+          data.file_url || null,
+          data.original_filename || null,
+          data.mime_type || null,
+          data.file_size ?? null,
+          data.submission_text || null,
+          data.is_late ? 1 : 0,
+        ]
+      );
+      subId = result.insertId;
+
+      await conn.query(
+        `INSERT INTO assignment_submission_versions (
+          submission_id, version_number, file_url, original_filename, mime_type, file_size,
+          submission_text, is_late
+        ) VALUES (?, 1, ?, ?, ?, ?, ?, ?)`,
+        [
+          subId,
+          data.file_url || null,
+          data.original_filename || null,
+          data.mime_type || null,
+          data.file_size ?? null,
+          data.submission_text || null,
+          data.is_late ? 1 : 0,
+        ]
+      );
+
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
+    return (await this.getSubmissionById(subId))!;
+  },
+
+  async resubmitSubmission(
+    submissionId: number,
+    data: {
+      file_url: string | null;
+      original_filename?: string | null;
+      mime_type?: string | null;
+      file_size?: number | null;
+      submission_text: string | null;
+      is_late: boolean;
+    }
+  ): Promise<AssignmentSubmission> {
+    await ensureAssignmentSchema();
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+
+      // Ensure v1 exists in version history if record predates migration
+      const [verRows] = await conn.query<RowDataPacket[]>(
+        'SELECT COALESCE(MAX(version_number), 0) AS max_ver FROM assignment_submission_versions WHERE submission_id = ?',
+        [submissionId]
+      );
+      const maxVer = Number(verRows[0]?.max_ver ?? 0);
+      if (maxVer === 0) {
+        const [curRows] = await conn.query<RowDataPacket[]>(
+          'SELECT file_url, original_filename, mime_type, file_size, submission_text, is_late, submitted_at FROM assignment_submissions WHERE id = ?',
+          [submissionId]
+        );
+        if (curRows[0]) {
+          await conn.query(
+            `INSERT INTO assignment_submission_versions (
+              submission_id, version_number, file_url, original_filename, mime_type, file_size,
+              submission_text, is_late, submitted_at
+            ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              submissionId,
+              curRows[0].file_url ?? null,
+              curRows[0].original_filename ?? null,
+              curRows[0].mime_type ?? null,
+              curRows[0].file_size ?? null,
+              curRows[0].submission_text ?? null,
+              curRows[0].is_late ? 1 : 0,
+              curRows[0].submitted_at,
+            ]
+          );
+        }
+      }
+
+      const nextVersion = Math.max(1, maxVer) + 1;
+
+      await conn.query(
+        `INSERT INTO assignment_submission_versions (
+          submission_id, version_number, file_url, original_filename, mime_type, file_size,
+          submission_text, is_late
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          submissionId,
+          nextVersion,
+          data.file_url || null,
+          data.original_filename || null,
+          data.mime_type || null,
+          data.file_size ?? null,
+          data.submission_text || null,
+          data.is_late ? 1 : 0,
+        ]
+      );
+
+      await conn.query(
+        `UPDATE assignment_submissions
+         SET file_url = ?, original_filename = ?, mime_type = ?, file_size = ?,
+             submission_text = ?, submitted_at = NOW(), status = 'submitted',
+             current_version = ?, is_late = ?, allow_resubmit = FALSE
+         WHERE id = ?`,
+        [
+          data.file_url || null,
+          data.original_filename || null,
+          data.mime_type || null,
+          data.file_size ?? null,
+          data.submission_text || null,
+          nextVersion,
+          data.is_late ? 1 : 0,
+          submissionId,
+        ]
+      );
+
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
+    return (await this.getSubmissionById(submissionId))!;
   },
 
   async evaluateSubmission(
     submissionId: number,
-    marks: number,
-    feedback?: string | null
+    marks: number | null,
+    feedback?: string | null,
+    options?: {
+      evaluation_status?: EvaluationStatus;
+      incomplete_reason?: string | null;
+      allow_resubmit?: boolean;
+      evaluator_id?: number | null;
+      max_marks?: number;
+      current_version?: number;
+    }
   ): Promise<AssignmentSubmission | null> {
-    await pool.query(
-      `UPDATE assignment_submissions SET marks = ?, feedback = ?, status = 'evaluated', evaluated_at = NOW() WHERE id = ?`,
-      [marks, feedback || null, submissionId]
-    );
+    await ensureAssignmentSchema();
+    const evalStatus: EvaluationStatus =
+      options?.evaluation_status ?? 'evaluated';
+    const allowResubmit =
+      options?.allow_resubmit !== undefined
+        ? options.allow_resubmit
+        : evalStatus === 'incomplete' || evalStatus === 'needs_resubmission';
+
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query(
+        `UPDATE assignment_submissions
+         SET marks = ?, feedback = ?, incomplete_reason = ?, status = ?,
+             evaluated_at = NOW(), evaluated_by = ?, allow_resubmit = ?
+         WHERE id = ?`,
+        [
+          evalStatus === 'evaluated' ? (marks ?? 0) : (marks ?? null),
+          feedback || null,
+          options?.incomplete_reason || null,
+          evalStatus,
+          options?.evaluator_id ?? null,
+          allowResubmit ? 1 : 0,
+          submissionId,
+        ]
+      );
+
+      await conn.query(
+        `INSERT INTO assignment_evaluation_history (
+          submission_id, version_number, evaluator_id, marks, max_marks,
+          status, feedback, incomplete_reason
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          submissionId,
+          options?.current_version ?? 1,
+          options?.evaluator_id ?? null,
+          evalStatus === 'evaluated' ? (marks ?? 0) : (marks ?? null),
+          options?.max_marks ?? 100,
+          evalStatus,
+          feedback || null,
+          options?.incomplete_reason || null,
+        ]
+      );
+
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
     return this.getSubmissionById(submissionId);
   },
 
+  async reopenSubmissionForResubmit(
+    submissionId: number,
+    teacherId: number,
+    reason: string,
+    maxMarks: number,
+    currentVersion: number
+  ): Promise<AssignmentSubmission | null> {
+    return this.evaluateSubmission(submissionId, null, reason, {
+      evaluation_status: 'needs_resubmission',
+      incomplete_reason: reason,
+      allow_resubmit: true,
+      evaluator_id: teacherId,
+      max_marks: maxMarks,
+      current_version: currentVersion,
+    });
+  },
+
   async getStudentSubmissions(
-    studentId: number
+    studentId: number,
+    filters?: { course_id?: string; module_id?: string; status?: string }
   ): Promise<AssignmentSubmission[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT s.*, a.title as assignment_title, a.max_marks, c.title as course_title
+    await ensureAssignmentSchema();
+    let query = `
+      SELECT s.*, a.title AS assignment_title, a.max_marks, a.due_date,
+        a.course_id, a.module_id, a.allow_resubmission,
+        c.title AS course_title, c.course_code,
+        cm.title AS subject_name,
+        ev.full_name AS evaluator_name
       FROM assignment_submissions s
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
+      LEFT JOIN users ev ON s.evaluated_by = ev.id
       WHERE s.student_id = ?
-      ORDER BY s.submitted_at DESC`,
-      [studentId]
-    );
+    `;
+    const params: unknown[] = [studentId];
+
+    if (filters?.course_id) {
+      query += ' AND a.course_id = ?';
+      params.push(parseInt(filters.course_id, 10));
+    }
+    if (filters?.module_id) {
+      query += ' AND a.module_id = ?';
+      params.push(parseInt(filters.module_id, 10));
+    }
+    if (filters?.status) {
+      query += ' AND s.status = ?';
+      params.push(filters.status);
+    }
+
+    query += ' ORDER BY s.submitted_at DESC';
+    const [rows] = await pool.query<RowDataPacket[]>(query, params);
     return rows as AssignmentSubmission[];
   },
 
@@ -357,14 +1126,19 @@ export const assignmentRepository = {
     teacherId: number
   ): Promise<AssignmentSubmission[]> {
     await ensureCourseStandardsSchema();
+    await ensureAssignmentSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT s.*, u.full_name as student_name, u.email as student_email, a.title as assignment_title, a.course_id, c.title as course_title, a.max_marks
+      `SELECT s.*, u.full_name AS student_name, u.email AS student_email,
+        a.title AS assignment_title, a.course_id, a.module_id,
+        c.title AS course_title, c.course_code, a.max_marks,
+        cm.title AS subject_name
       FROM assignment_submissions s
       JOIN users u ON s.student_id = u.id
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
       WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
-        AND s.status = 'submitted'
+        AND s.status IN ('submitted', 'under_evaluation')
       ORDER BY s.submitted_at ASC`,
       [teacherId, teacherId]
     );
@@ -373,16 +1147,26 @@ export const assignmentRepository = {
 
   async getAllTeacherSubmissions(
     teacherId: number,
-    filters: { course_id?: string; assignment_id?: string; status?: string } = {}
+    filters: {
+      course_id?: string;
+      module_id?: string;
+      assignment_id?: string;
+      status?: string;
+    } = {}
   ): Promise<AssignmentSubmission[]> {
     await ensureCourseStandardsSchema();
+    await ensureAssignmentSchema();
     let query = `
-      SELECT s.*, u.full_name as student_name, u.email as student_email,
-        a.title as assignment_title, a.course_id, a.max_marks, c.title as course_title
+      SELECT s.*, u.full_name AS student_name, u.email AS student_email,
+        a.title AS assignment_title, a.course_id, a.module_id, a.max_marks,
+        a.due_date, c.title AS course_title, c.course_code,
+        cm.title AS subject_name, ev.full_name AS evaluator_name
       FROM assignment_submissions s
       JOIN users u ON s.student_id = u.id
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN course_modules cm ON a.module_id = cm.id
+      LEFT JOIN users ev ON s.evaluated_by = ev.id
       WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
     `;
     const params: unknown[] = [teacherId, teacherId];
@@ -391,13 +1175,23 @@ export const assignmentRepository = {
       query += ' AND a.course_id = ?';
       params.push(parseInt(filters.course_id, 10));
     }
+    if (filters.module_id) {
+      query += ' AND a.module_id = ?';
+      params.push(parseInt(filters.module_id, 10));
+    }
     if (filters.assignment_id) {
       query += ' AND s.assignment_id = ?';
       params.push(parseInt(filters.assignment_id, 10));
     }
     if (
       filters.status &&
-      ['submitted', 'evaluated'].includes(filters.status)
+      [
+        'submitted',
+        'under_evaluation',
+        'evaluated',
+        'incomplete',
+        'needs_resubmission',
+      ].includes(filters.status)
     ) {
       query += ' AND s.status = ?';
       params.push(filters.status);
