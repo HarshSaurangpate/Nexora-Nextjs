@@ -1,5 +1,6 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
+import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { Assignment, AssignmentSubmission } from '@/types';
 
 export const assignmentRepository = {
@@ -17,15 +18,16 @@ export const assignmentRepository = {
   },
 
   async findByTeacher(teacherId: number): Promise<Assignment[]> {
+    await ensureCourseStandardsSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT a.*, c.title as course_title,
         (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) as submission_count,
         (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'submitted') as pending_count
       FROM assignments a
       JOIN courses c ON a.course_id = c.id
-      WHERE c.teacher_id = ?
+      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
       ORDER BY a.created_at DESC`,
-      [teacherId]
+      [teacherId, teacherId]
     );
     return rows as Assignment[];
   },
@@ -227,15 +229,17 @@ export const assignmentRepository = {
   async getTeacherPendingSubmissions(
     teacherId: number
   ): Promise<AssignmentSubmission[]> {
+    await ensureCourseStandardsSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT s.*, u.full_name as student_name, u.email as student_email, a.title as assignment_title, a.course_id, c.title as course_title, a.max_marks
       FROM assignment_submissions s
       JOIN users u ON s.student_id = u.id
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
-      WHERE c.teacher_id = ? AND s.status = 'submitted'
+      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
+        AND s.status = 'submitted'
       ORDER BY s.submitted_at ASC`,
-      [teacherId]
+      [teacherId, teacherId]
     );
     return rows as AssignmentSubmission[];
   },
@@ -244,6 +248,7 @@ export const assignmentRepository = {
     teacherId: number,
     filters: { course_id?: string; assignment_id?: string; status?: string } = {}
   ): Promise<AssignmentSubmission[]> {
+    await ensureCourseStandardsSchema();
     let query = `
       SELECT s.*, u.full_name as student_name, u.email as student_email,
         a.title as assignment_title, a.course_id, a.max_marks, c.title as course_title
@@ -251,9 +256,9 @@ export const assignmentRepository = {
       JOIN users u ON s.student_id = u.id
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
-      WHERE c.teacher_id = ?
+      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
     `;
-    const params: unknown[] = [teacherId];
+    const params: unknown[] = [teacherId, teacherId];
 
     if (filters.course_id) {
       query += ' AND a.course_id = ?';

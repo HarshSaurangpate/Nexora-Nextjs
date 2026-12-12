@@ -1,5 +1,6 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
+import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import {
   Question,
   QuestionDifficulty,
@@ -11,15 +12,16 @@ import {
 
 export const quizRepository = {
   async findByTeacher(teacherId: number): Promise<Quiz[]> {
+    await ensureCourseStandardsSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT q.*, c.title as course_title,
         (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = q.id) as question_count,
         (SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id = q.id AND is_completed = 1) as attempt_count
       FROM quizzes q
       JOIN courses c ON q.course_id = c.id
-      WHERE c.teacher_id = ?
+      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
       ORDER BY q.created_at DESC`,
-      [teacherId]
+      [teacherId, teacherId]
     );
     return rows as Quiz[];
   },
@@ -156,13 +158,14 @@ export const quizRepository = {
     teacherId: number,
     filters: { course_id?: string; difficulty?: string; topic?: string } = {}
   ): Promise<Question[]> {
+    await ensureCourseStandardsSchema();
     let query = `
       SELECT q.*, c.title as course_title
       FROM questions q
       JOIN courses c ON q.course_id = c.id
-      WHERE c.teacher_id = ?
+      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
     `;
-    const params: unknown[] = [teacherId];
+    const params: unknown[] = [teacherId, teacherId];
     if (filters.course_id) {
       query += ' AND q.course_id = ?';
       params.push(parseInt(filters.course_id, 10));

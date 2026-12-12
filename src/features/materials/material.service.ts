@@ -18,7 +18,7 @@ export const materialService = {
     if (user.role === 'teacher') {
       const course = await courseRepository.findById(courseId);
       if (!course) throw new AppError('Course not found', 404);
-      if (course.teacher_id !== user.id) {
+      if (!(await courseRepository.isTeacherAssigned(courseId, user.id))) {
         throw new AppError('Access denied', 403);
       }
     } else {
@@ -44,7 +44,7 @@ export const materialService = {
   ) {
     const course = await courseRepository.findById(data.course_id);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(data.course_id, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return materialRepository.create({ ...data, uploaded_by: teacherId });
@@ -65,13 +65,18 @@ export const materialService = {
   ) {
     const material = await materialRepository.findById(id);
     if (!material) throw new AppError('Material not found', 404);
-    if (material.teacher_id !== teacherId) {
+    if (
+      material.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(material.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     if (data.course_id && data.course_id !== material.course_id) {
       const targetCourse = await courseRepository.findById(data.course_id);
       if (!targetCourse) throw new AppError('Course not found', 404);
-      if (targetCourse.teacher_id !== teacherId) {
+      if (
+        !(await courseRepository.isTeacherAssigned(data.course_id, teacherId))
+      ) {
         throw new AppError('Access denied', 403);
       }
     }
@@ -81,7 +86,10 @@ export const materialService = {
   async deleteMaterial(id: number, teacherId: number) {
     const material = await materialRepository.findById(id);
     if (!material) throw new AppError('Material not found', 404);
-    if (material.teacher_id !== teacherId) {
+    if (
+      material.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(material.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return materialRepository.delete(id);

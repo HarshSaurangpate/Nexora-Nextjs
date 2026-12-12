@@ -1,5 +1,6 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
+import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { MaterialType, StudyMaterial } from '@/types';
 
 export const materialRepository = {
@@ -17,14 +18,15 @@ export const materialRepository = {
   },
 
   async findByTeacher(teacherId: number): Promise<StudyMaterial[]> {
+    await ensureCourseStandardsSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT m.*, c.title as course_title, u.full_name as uploaded_by_name
       FROM study_materials m
       JOIN courses c ON m.course_id = c.id
       JOIN users u ON m.uploaded_by = u.id
-      WHERE c.teacher_id = ?
+      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
       ORDER BY m.created_at DESC`,
-      [teacherId]
+      [teacherId, teacherId]
     );
     return rows as StudyMaterial[];
   },

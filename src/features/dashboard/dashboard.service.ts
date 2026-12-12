@@ -15,7 +15,11 @@ export const dashboardService = {
     if (!course) {
       throw new AppError('Course not found', 404);
     }
-    if (course.teacher_id !== teacherId) {
+    const assigned = await courseRepository.isTeacherAssigned(
+      courseId,
+      teacherId
+    );
+    if (!assigned) {
       throw new AppError(
         'Access denied. You can only view dashboards for courses assigned to you.',
         403

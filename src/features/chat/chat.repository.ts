@@ -1,6 +1,8 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
+import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
+import { OFFICIAL_COURSE_CODES } from '@/lib/courses/official-courses';
 import {
   ChatBlockedUserItem,
   ChatCourseSummary,
@@ -180,11 +182,28 @@ export const chatRepository = {
     role: UserRole
   ): Promise<ChatCourseSummary[]> {
     await ensureChatSchema();
+    await ensureCourseStandardsSchema();
+
+    const codePlaceholders = OFFICIAL_COURSE_CODES.map(() => '?').join(', ');
+    const teacherPredicate =
+      '(c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+
+    const whereClause =
+      role === 'teacher'
+        ? `WHERE c.course_code IN (${codePlaceholders}) AND ${teacherPredicate}`
+        : `WHERE c.course_code IN (${codePlaceholders})`;
 
     const membershipJoin =
-      role === 'teacher'
-        ? 'WHERE c.teacher_id = ?'
-        : 'JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = ?';
+      role === 'student'
+        ? 'JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = ?'
+        : '';
+
+    const params: unknown[] = [userId, userId, userId, userId];
+    if (role === 'student') {
+      params.push(userId, ...OFFICIAL_COURSE_CODES);
+    } else {
+      params.push(...OFFICIAL_COURSE_CODES, userId, userId);
+    }
 
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT
@@ -219,15 +238,15 @@ export const chatRepository = {
         (SELECT COUNT(*) FROM chat_message_reports r WHERE r.course_id = c.id AND r.status IN ('pending', 'under_review')) AS pending_reports_count
        FROM courses c
        JOIN users tu ON c.teacher_id = tu.id
-       ${role === 'student' ? membershipJoin : ''}
+       ${membershipJoin}
        LEFT JOIN chat_rooms cr ON cr.course_id = c.id
        LEFT JOIN chat_messages lm ON lm.id = (
          SELECT MAX(id) FROM chat_messages WHERE room_id = cr.id
        )
        LEFT JOIN users lmu ON lm.sender_id = lmu.id
-       ${role === 'teacher' ? membershipJoin : ''}
-       ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.id DESC`,
-      [userId, userId, userId, userId, userId]
+       ${whereClause}
+       ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.id ASC`,
+      params
     );
 
     return (rows as Array<Record<string, unknown>>).map((r) => ({
@@ -626,8 +645,10 @@ export const chatRepository = {
     options: { courseId?: number; status?: string } = {}
   ): Promise<ChatReportItem[]> {
     await ensureChatSchema();
-    let where = 'WHERE c.teacher_id = ?';
-    const params: unknown[] = [teacherId];
+    await ensureCourseStandardsSchema();
+    let where =
+      'WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+    const params: unknown[] = [teacherId, teacherId];
     if (options.courseId) {
       where += ' AND r.course_id = ?';
       params.push(options.courseId);
@@ -828,8 +849,10 @@ export const chatRepository = {
     includeHistory = false
   ): Promise<ChatBlockedUserItem[]> {
     await ensureChatSchema();
-    let where = 'WHERE c.teacher_id = ?';
-    const params: unknown[] = [teacherId];
+    await ensureCourseStandardsSchema();
+    let where =
+      'WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+    const params: unknown[] = [teacherId, teacherId];
     if (courseId) {
       where += ' AND b.course_id = ?';
       params.push(courseId);
@@ -882,8 +905,10 @@ export const chatRepository = {
     courseId?: number
   ): Promise<ChatModerationLogItem[]> {
     await ensureChatSchema();
-    let where = 'WHERE c.teacher_id = ?';
-    const params: unknown[] = [teacherId];
+    await ensureCourseStandardsSchema();
+    let where =
+      'WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+    const params: unknown[] = [teacherId, teacherId];
     if (courseId) {
       where += ' AND l.course_id = ?';
       params.push(courseId);

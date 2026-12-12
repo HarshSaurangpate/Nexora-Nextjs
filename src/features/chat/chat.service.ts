@@ -236,14 +236,13 @@ export const chatService = {
     const existing = await chatRepository.getMessageById(messageId, user.id);
     if (!existing) throw new AppError('Message not found', 404);
 
-    const course = await chatPermissions.verifyCourseAccess(
+    await chatPermissions.verifyCourseAccess(
       existing.course_id,
       user
     );
 
     const isOwner = existing.sender_id === user.id;
-    const isCourseTeacher =
-      user.role === 'teacher' && course.teacher_id === user.id;
+    const isCourseTeacher = user.role === 'teacher';
 
     if (!isOwner && !isCourseTeacher) {
       throw new AppError(
@@ -317,7 +316,7 @@ export const chatService = {
     const existing = await chatRepository.getMessageById(messageId, user.id);
     if (!existing) throw new AppError('Message not found', 404);
 
-    const course = await chatPermissions.verifyCourseAccess(
+    await chatPermissions.verifyCourseAccess(
       existing.course_id,
       user
     );
@@ -327,8 +326,7 @@ export const chatService = {
       throw new AppError('Deleted messages cannot be marked as a solution.', 400);
     }
 
-    const isCourseTeacher =
-      user.role === 'teacher' && course.teacher_id === user.id;
+    const isCourseTeacher = user.role === 'teacher';
     const isParentOwner =
       existing.parent_message_id !== null &&
       existing.parent_sender_id === user.id;

@@ -84,7 +84,7 @@ export default function ChatRoomList({
             {courses.length === 0 && (
               <p className="text-xs text-slate-400">
                 {role === 'teacher'
-                  ? 'Your course communities will appear here once a course is assigned to you.'
+                  ? 'Your assigned course communities will appear here once a course is assigned.'
                   : 'Enroll in a course to join its community chat.'}
               </p>
             )}

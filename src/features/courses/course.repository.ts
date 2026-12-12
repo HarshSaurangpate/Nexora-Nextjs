@@ -1,26 +1,39 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
+import {
+  isOfficialCourseCode,
+  OFFICIAL_COURSE_CODES,
+  sortCoursesCanonically,
+} from '@/lib/courses/official-courses';
 import { Course, CourseModule, EnrolledStudent } from '@/types';
+import { ensureCourseStandardsSchema } from './course.schema';
+
+const OFFICIAL_CODES_PLACEHOLDERS = OFFICIAL_COURSE_CODES.map(() => '?').join(
+  ', '
+);
 
 export const courseRepository = {
   async findAll(teacherId: number | null = null): Promise<Course[]> {
+    await ensureCourseStandardsSchema();
     let query = `
       SELECT c.*, u.full_name as teacher_name,
         (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count,
         (SELECT COUNT(*) FROM course_modules WHERE course_id = c.id) as module_count
       FROM courses c
       JOIN users u ON c.teacher_id = u.id
+      WHERE c.course_code IN (${OFFICIAL_CODES_PLACEHOLDERS})
     `;
-    const params: unknown[] = [];
+    const params: unknown[] = [...OFFICIAL_COURSE_CODES];
 
     if (teacherId) {
-      query += ' WHERE c.teacher_id = ?';
-      params.push(teacherId);
+      query +=
+        ' AND (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+      params.push(teacherId, teacherId);
     }
 
-    query += ' ORDER BY c.created_at DESC';
+    query += ' ORDER BY c.id ASC';
     const [rows] = await pool.query<RowDataPacket[]>(query, params);
-    return rows as Course[];
+    return sortCoursesCanonically(rows as Course[]);
   },
 
   async findById(id: number): Promise<Course | null> {
@@ -148,6 +161,22 @@ export const courseRepository = {
     return result.affectedRows > 0;
   },
 
+  async isTeacherAssigned(
+    courseId: number,
+    teacherId: number
+  ): Promise<boolean> {
+    const course = await this.findById(courseId);
+    if (!course || !isOfficialCourseCode(course.course_code)) return false;
+    if (course.teacher_id === teacherId) return true;
+
+    await ensureCourseStandardsSchema();
+    const [rows] = await pool.query<RowDataPacket[]>(
+      'SELECT id FROM course_teachers WHERE course_id = ? AND teacher_id = ? LIMIT 1',
+      [courseId, teacherId]
+    );
+    return rows.length > 0;
+  },
+
   async isEnrolled(courseId: number, studentId: number): Promise<boolean> {
     const [rows] = await pool.query<RowDataPacket[]>(
       'SELECT id FROM course_enrollments WHERE course_id = ? AND student_id = ?',
@@ -157,6 +186,7 @@ export const courseRepository = {
   },
 
   async getStudentCourses(studentId: number): Promise<Course[]> {
+    await ensureCourseStandardsSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT c.*, u.full_name as teacher_name, ce.enrolled_at,
         (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count
@@ -164,23 +194,26 @@ export const courseRepository = {
       JOIN courses c ON ce.course_id = c.id
       JOIN users u ON c.teacher_id = u.id
       WHERE ce.student_id = ?
+        AND c.course_code IN (${OFFICIAL_CODES_PLACEHOLDERS})
       ORDER BY ce.enrolled_at DESC`,
-      [studentId]
+      [studentId, ...OFFICIAL_COURSE_CODES]
     );
-    return rows as Course[];
+    return sortCoursesCanonically(rows as Course[]);
   },
 
   async getAvailableCourses(studentId: number): Promise<Course[]> {
+    await ensureCourseStandardsSchema();
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT c.*, u.full_name as teacher_name,
         (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count,
         (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id AND student_id = ?) as is_enrolled
       FROM courses c
       JOIN users u ON c.teacher_id = u.id
-      ORDER BY c.created_at DESC`,
-      [studentId]
+      WHERE c.course_code IN (${OFFICIAL_CODES_PLACEHOLDERS})
+      ORDER BY c.id ASC`,
+      [studentId, ...OFFICIAL_COURSE_CODES]
     );
-    return rows as Course[];
+    return sortCoursesCanonically(rows as Course[]);
   },
 
   async getModules(courseId: number): Promise<CourseModule[]> {

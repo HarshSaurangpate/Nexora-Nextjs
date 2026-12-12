@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/api/error-handler';
 import { authRepository } from '@/features/auth/auth.repository';
 import { notificationRepository } from '@/features/notifications/notification.repository';
+import { isOfficialCourseCode } from '@/lib/courses/official-courses';
 import { JwtUserPayload } from '@/types';
 import { courseRepository } from './course.repository';
 
@@ -22,11 +23,19 @@ export const courseService = {
     }
 
     if (user.role === 'teacher') {
-      if (course.teacher_id !== user.id) {
+      const assigned = await courseRepository.isTeacherAssigned(
+        courseId,
+        user.id
+      );
+      if (!assigned) {
         throw new AppError('Access denied', 403);
       }
       const enrolledStudents = await courseRepository.getEnrolledStudents(courseId);
       return { ...course, enrolled_students: enrolledStudents };
+    }
+
+    if (!isOfficialCourseCode(course.course_code)) {
+      throw new AppError('Course is not active in the official catalog', 404);
     }
 
     const enrolled = await courseRepository.isEnrolled(courseId, user.id);
@@ -125,7 +134,9 @@ export const courseService = {
 
   async enrollInCourse(courseId: number, studentId: number) {
     const course = await courseRepository.findById(courseId);
-    if (!course) throw new AppError('Course not found', 404);
+    if (!course || !isOfficialCourseCode(course.course_code)) {
+      throw new AppError('Course not found', 404);
+    }
 
     const isEnrolled = await courseRepository.isEnrolled(courseId, studentId);
     if (isEnrolled) {
@@ -147,7 +158,7 @@ export const courseService = {
   async getEnrolledStudents(courseId: number, teacherId: number) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return courseRepository.getEnrolledStudents(courseId);
@@ -164,7 +175,7 @@ export const courseService = {
   ) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
 
@@ -194,7 +205,7 @@ export const courseService = {
   async removeStudent(courseId: number, studentId: number, teacherId: number) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return courseRepository.unenrollStudent(courseId, studentId);
@@ -207,7 +218,10 @@ export const courseService = {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
 
-    if (user.role === 'teacher' && course.teacher_id !== user.id) {
+    if (
+      user.role === 'teacher' &&
+      !(await courseRepository.isTeacherAssigned(courseId, user.id))
+    ) {
       throw new AppError('Access denied', 403);
     }
     if (user.role === 'student') {
@@ -234,7 +248,7 @@ export const courseService = {
   ) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return courseRepository.createModule({ ...data, course_id: courseId });
@@ -253,7 +267,7 @@ export const courseService = {
   ) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     const existing = await courseRepository.getModuleById(moduleId);
@@ -270,7 +284,7 @@ export const courseService = {
   ) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     const existing = await courseRepository.getModuleById(moduleId);

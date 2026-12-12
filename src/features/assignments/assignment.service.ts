@@ -19,7 +19,11 @@ export const assignmentService = {
     const assignment = await assignmentRepository.findById(id);
     if (!assignment) throw new AppError('Assignment not found', 404);
 
-    if (user.role === 'teacher' && assignment.teacher_id !== user.id) {
+    if (
+      user.role === 'teacher' &&
+      assignment.teacher_id !== user.id &&
+      !(await courseRepository.isTeacherAssigned(assignment.course_id, user.id))
+    ) {
       throw new AppError('Access denied', 403);
     }
     if (user.role === 'student') {
@@ -52,7 +56,7 @@ export const assignmentService = {
   ) {
     const course = await courseRepository.findById(data.course_id);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(data.course_id, teacherId))) {
       throw new AppError(
         'You can only create assignments for your own courses',
         403
@@ -84,7 +88,10 @@ export const assignmentService = {
   ) {
     const assignment = await assignmentRepository.findById(id);
     if (!assignment) throw new AppError('Assignment not found', 404);
-    if (assignment.teacher_id !== teacherId) {
+    if (
+      assignment.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(assignment.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return assignmentRepository.update(id, data);
@@ -93,7 +100,10 @@ export const assignmentService = {
   async deleteAssignment(id: number, teacherId: number) {
     const assignment = await assignmentRepository.findById(id);
     if (!assignment) throw new AppError('Assignment not found', 404);
-    if (assignment.teacher_id !== teacherId) {
+    if (
+      assignment.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(assignment.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return assignmentRepository.delete(id);
@@ -150,7 +160,10 @@ export const assignmentService = {
   async getSubmissions(assignmentId: number, teacherId: number) {
     const assignment = await assignmentRepository.findById(assignmentId);
     if (!assignment) throw new AppError('Assignment not found', 404);
-    if (assignment.teacher_id !== teacherId) {
+    if (
+      assignment.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(assignment.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return assignmentRepository.getSubmissions(assignmentId);
@@ -164,7 +177,13 @@ export const assignmentService = {
   ) {
     const submission = await assignmentRepository.getSubmissionById(submissionId);
     if (!submission) throw new AppError('Submission not found', 404);
-    if (submission.teacher_id !== teacherId) {
+    if (
+      submission.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(
+        submission.course_id ?? 0,
+        teacherId
+      ))
+    ) {
       throw new AppError('Access denied', 403);
     }
     const maxMarks = submission.max_marks ?? 100;

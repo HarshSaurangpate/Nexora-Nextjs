@@ -2,6 +2,7 @@ import { RowDataPacket } from 'mysql2/promise';
 import { AppError } from '@/lib/api/error-handler';
 import { pool } from '@/lib/db/pool';
 import { courseRepository } from '@/features/courses/course.repository';
+import { isOfficialCourseCode } from '@/lib/courses/official-courses';
 import { Course, JwtUserPayload } from '@/types';
 import { ensureChatSchema } from './chat.schema';
 
@@ -17,12 +18,16 @@ export const chatPermissions = {
     user: Pick<JwtUserPayload, 'id' | 'role'>
   ): Promise<Course> {
     const course = await courseRepository.findById(courseId);
-    if (!course) {
+    if (!course || !isOfficialCourseCode(course.course_code)) {
       throw new AppError('Course not found', 404);
     }
 
     if (user.role === 'teacher') {
-      if (course.teacher_id !== user.id) {
+      const assigned = await courseRepository.isTeacherAssigned(
+        courseId,
+        user.id
+      );
+      if (!assigned) {
         throw new AppError(
           'Access denied. You can only access chat rooms for courses you manage.',
           403
@@ -52,10 +57,14 @@ export const chatPermissions = {
       );
     }
     const course = await courseRepository.findById(courseId);
-    if (!course) {
+    if (!course || !isOfficialCourseCode(course.course_code)) {
       throw new AppError('Course not found', 404);
     }
-    if (course.teacher_id !== user.id) {
+    const assigned = await courseRepository.isTeacherAssigned(
+      courseId,
+      user.id
+    );
+    if (!assigned) {
       throw new AppError(
         'Access denied. You can only moderate your own courses.',
         403

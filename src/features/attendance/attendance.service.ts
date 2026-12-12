@@ -12,7 +12,7 @@ export const attendanceService = {
   ) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
 
@@ -39,7 +39,7 @@ export const attendanceService = {
       const courseId = parseInt(query.course_id, 10);
       const course = await courseRepository.findById(courseId);
       if (!course) throw new AppError('Course not found', 404);
-      if (course.teacher_id !== user.id) {
+      if (!(await courseRepository.isTeacherAssigned(courseId, user.id))) {
         throw new AppError('Access denied', 403);
       }
       return attendanceRepository.findByCourseAndDate(courseId, query.date);
@@ -56,7 +56,10 @@ export const attendanceService = {
   ) {
     const record = await attendanceRepository.findById(id);
     if (!record) throw new AppError('Attendance record not found', 404);
-    if (record.teacher_id !== teacherId) {
+    if (
+      record.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(record.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return attendanceRepository.update(id, status);
@@ -69,7 +72,7 @@ export const attendanceService = {
   async getCourseReport(courseId: number, teacherId: number) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return attendanceRepository.getCourseAttendanceReport(courseId);

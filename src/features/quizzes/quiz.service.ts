@@ -20,7 +20,12 @@ export const quizService = {
     const quiz = await quizRepository.findById(id);
     if (!quiz) throw new AppError('Quiz not found', 404);
 
-    if (user.role === 'teacher' && quiz.teacher_id !== user.id) {
+    const isAssignedTeacher =
+      user.role === 'teacher' &&
+      (quiz.teacher_id === user.id ||
+        (await courseRepository.isTeacherAssigned(quiz.course_id, user.id)));
+
+    if (user.role === 'teacher' && !isAssignedTeacher) {
       throw new AppError('Access denied', 403);
     }
 
@@ -34,8 +39,7 @@ export const quizService = {
       }
     }
 
-    const includeAnswers =
-      user.role === 'teacher' && quiz.teacher_id === user.id;
+    const includeAnswers = isAssignedTeacher;
     const questions = await quizRepository.getQuizQuestions(id, includeAnswers);
     return { ...quiz, questions };
   },
@@ -57,7 +61,7 @@ export const quizService = {
   ) {
     const course = await courseRepository.findById(data.course_id);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(data.course_id, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     if (data.passing_marks > data.max_marks) {
@@ -83,7 +87,10 @@ export const quizService = {
   ) {
     const quiz = await quizRepository.findById(id);
     if (!quiz) throw new AppError('Quiz not found', 404);
-    if (quiz.teacher_id !== teacherId) {
+    if (
+      quiz.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(quiz.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
 
@@ -102,7 +109,10 @@ export const quizService = {
   async deleteQuiz(id: number, teacherId: number) {
     const quiz = await quizRepository.findById(id);
     if (!quiz) throw new AppError('Quiz not found', 404);
-    if (quiz.teacher_id !== teacherId) {
+    if (
+      quiz.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(quiz.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return quizRepository.delete(id);
@@ -116,7 +126,10 @@ export const quizService = {
   ) {
     const quiz = await quizRepository.findById(quizId);
     if (!quiz) throw new AppError('Quiz not found', 404);
-    if (quiz.teacher_id !== teacherId) {
+    if (
+      quiz.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(quiz.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     await quizRepository.addQuestionsToQuiz(quizId, questionIds, marks);
@@ -130,7 +143,10 @@ export const quizService = {
   ) {
     const quiz = await quizRepository.findById(quizId);
     if (!quiz) throw new AppError('Quiz not found', 404);
-    if (quiz.teacher_id !== teacherId) {
+    if (
+      quiz.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(quiz.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return quizRepository.removeQuestionFromQuiz(quizId, questionId);
@@ -146,7 +162,7 @@ export const quizService = {
   async getQuestionsByCourse(courseId: number, teacherId: number) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(courseId, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return quizRepository.findQuestionsByCourse(courseId);
@@ -169,7 +185,7 @@ export const quizService = {
   ) {
     const course = await courseRepository.findById(data.course_id);
     if (!course) throw new AppError('Course not found', 404);
-    if (course.teacher_id !== teacherId) {
+    if (!(await courseRepository.isTeacherAssigned(data.course_id, teacherId))) {
       throw new AppError('Access denied', 403);
     }
     return quizRepository.createQuestion(data);
@@ -193,13 +209,18 @@ export const quizService = {
   ) {
     const question = await quizRepository.findQuestionById(id);
     if (!question) throw new AppError('Question not found', 404);
-    if (question.teacher_id !== teacherId) {
+    if (
+      question.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(question.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     if (data.course_id !== undefined && data.course_id !== question.course_id) {
       const targetCourse = await courseRepository.findById(data.course_id);
       if (!targetCourse) throw new AppError('Course not found', 404);
-      if (targetCourse.teacher_id !== teacherId) {
+      if (
+        !(await courseRepository.isTeacherAssigned(data.course_id, teacherId))
+      ) {
         throw new AppError('Access denied', 403);
       }
     }
@@ -209,7 +230,10 @@ export const quizService = {
   async deleteQuestion(id: number, teacherId: number) {
     const question = await quizRepository.findQuestionById(id);
     if (!question) throw new AppError('Question not found', 404);
-    if (question.teacher_id !== teacherId) {
+    if (
+      question.teacher_id !== teacherId &&
+      !(await courseRepository.isTeacherAssigned(question.course_id, teacherId))
+    ) {
       throw new AppError('Access denied', 403);
     }
     return quizRepository.deleteQuestion(id);
@@ -329,7 +353,10 @@ export const quizService = {
     if (!quiz) throw new AppError('Quiz not found', 404);
 
     if (user.role === 'teacher') {
-      if (quiz.teacher_id !== user.id) {
+      if (
+        quiz.teacher_id !== user.id &&
+        !(await courseRepository.isTeacherAssigned(quiz.course_id, user.id))
+      ) {
         throw new AppError('Access denied', 403);
       }
       const results = await quizRepository.getQuizResults(quizId);

@@ -14,34 +14,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import {
+  groupOfficialCoursesByCategory,
+  OFFICIAL_CATEGORY_BAR_STYLES,
+} from '@/lib/courses/official-courses';
 import { Course } from '@/types';
 import ProtectedClientGuard from '@/components/common/ProtectedClientGuard';
 import Loader from '@/components/common/Loader';
-
-const CATEGORY_ORDER = [
-  'Software Development',
-  'Electronics & Software',
-  'Artificial Intelligence & Data Science',
-  'Security & Blockchain',
-];
-
-const COURSE_CODE_ORDER = [
-  'PGCP-AC',
-  'PGCP-MC',
-  'PGCP-VLSI',
-  'PGCP-ESD',
-  'PGCP-AI',
-  'PGCP-BDA',
-  'PGCP-ITISS',
-  'PGCP-CSF',
-];
-
-const CATEGORY_BAR_STYLES: Record<string, string> = {
-  'Software Development': 'bg-[#f2bdb6] text-slate-900',
-  'Electronics & Software': 'bg-[#c6dfcb] text-slate-900',
-  'Artificial Intelligence & Data Science': 'bg-[#f2dcd3] text-slate-900',
-  'Security & Blockchain': 'bg-[#efc2b8] text-slate-900',
-};
 
 function SelectCourseContent() {
   const { user, selectedCourse, selectCourse, logout } = useAuth();
@@ -75,33 +54,7 @@ function SelectCourseContent() {
         (c.category || '').toLowerCase().includes(query)
     );
 
-    const groups = new Map<string, Course[]>();
-    for (const c of filtered) {
-      const cat = c.category?.trim() || 'Other Programmes';
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat)!.push(c);
-    }
-
-    return Array.from(groups.entries())
-      .sort(([a], [b]) => {
-        const ia = CATEGORY_ORDER.indexOf(a);
-        const ib = CATEGORY_ORDER.indexOf(b);
-        if (ia !== -1 && ib !== -1) return ia - ib;
-        if (ia !== -1) return -1;
-        if (ib !== -1) return 1;
-        return a.localeCompare(b);
-      })
-      .map(([cat, items]): [string, Course[]] => [
-        cat,
-        [...items].sort((a, b) => {
-          const ia = COURSE_CODE_ORDER.indexOf(a.course_code);
-          const ib = COURSE_CODE_ORDER.indexOf(b.course_code);
-          if (ia !== -1 && ib !== -1) return ia - ib;
-          if (ia !== -1) return -1;
-          if (ib !== -1) return 1;
-          return a.course_code.localeCompare(b.course_code);
-        }),
-      ]);
+    return groupOfficialCoursesByCategory(filtered);
   }, [courses, search]);
 
   const handleSelectCourse = async (course: Course) => {
@@ -216,7 +169,7 @@ function SelectCourseContent() {
           <div className="space-y-8">
             {groupedCourses.map(([category, items]) => {
               const barStyle =
-                CATEGORY_BAR_STYLES[category] ||
+                OFFICIAL_CATEGORY_BAR_STYLES[category] ||
                 'bg-slate-200/80 text-slate-900';
 
               return (

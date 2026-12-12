@@ -1,39 +1,44 @@
 import { RowDataPacket } from 'mysql2/promise';
 import { pool } from '@/lib/db/pool';
+import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
+
+const TEACHER_ASSIGNED_PREDICATE =
+  '(c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
 
 export const dashboardRepository = {
   async getTeacherDashboardData(teacherId: number) {
+    await ensureCourseStandardsSchema();
     const [[courseCount]] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) as count FROM courses WHERE teacher_id = ?',
-      [teacherId]
+      `SELECT COUNT(*) as count FROM courses c WHERE ${TEACHER_ASSIGNED_PREDICATE}`,
+      [teacherId, teacherId]
     );
     const [[studentCount]] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(DISTINCT ce.student_id) as count FROM course_enrollments ce JOIN courses c ON ce.course_id = c.id WHERE c.teacher_id = ?',
-      [teacherId]
+      `SELECT COUNT(DISTINCT ce.student_id) as count FROM course_enrollments ce JOIN courses c ON ce.course_id = c.id WHERE ${TEACHER_ASSIGNED_PREDICATE}`,
+      [teacherId, teacherId]
     );
     const [[assignmentCount]] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) as count FROM assignments a JOIN courses c ON a.course_id = c.id WHERE c.teacher_id = ?',
-      [teacherId]
+      `SELECT COUNT(*) as count FROM assignments a JOIN courses c ON a.course_id = c.id WHERE ${TEACHER_ASSIGNED_PREDICATE}`,
+      [teacherId, teacherId]
     );
     const [[pendingSubmissions]] = await pool.query<RowDataPacket[]>(
       `SELECT COUNT(*) as count FROM assignment_submissions s
       JOIN assignments a ON s.assignment_id = a.id
       JOIN courses c ON a.course_id = c.id
-      WHERE c.teacher_id = ? AND s.status = 'submitted'`,
-      [teacherId]
+      WHERE ${TEACHER_ASSIGNED_PREDICATE} AND s.status = 'submitted'`,
+      [teacherId, teacherId]
     );
     const [[upcomingQuizzes]] = await pool.query<RowDataPacket[]>(
       `SELECT COUNT(*) as count FROM quizzes q JOIN courses c ON q.course_id = c.id
-      WHERE c.teacher_id = ? AND (q.end_time IS NULL OR q.end_time > NOW())`,
-      [teacherId]
+      WHERE ${TEACHER_ASSIGNED_PREDICATE} AND (q.end_time IS NULL OR q.end_time > NOW())`,
+      [teacherId, teacherId]
     );
 
     const [enrollmentStats] = await pool.query<RowDataPacket[]>(
       `SELECT c.title, c.course_code, COUNT(ce.id) as students
       FROM courses c LEFT JOIN course_enrollments ce ON ce.course_id = c.id
-      WHERE c.teacher_id = ?
+      WHERE ${TEACHER_ASSIGNED_PREDICATE}
       GROUP BY c.id, c.title, c.course_code ORDER BY students DESC LIMIT 10`,
-      [teacherId]
+      [teacherId, teacherId]
     );
 
     const [submissionStats] = await pool.query<RowDataPacket[]>(
@@ -43,9 +48,9 @@ export const dashboardRepository = {
       FROM courses c
       LEFT JOIN assignments a ON a.course_id = c.id
       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id
-      WHERE c.teacher_id = ?
+      WHERE ${TEACHER_ASSIGNED_PREDICATE}
       GROUP BY c.id, c.title`,
-      [teacherId]
+      [teacherId, teacherId]
     );
 
     const [coursePerformance] = await pool.query<RowDataPacket[]>(
@@ -63,9 +68,9 @@ export const dashboardRepository = {
           WHERE a.course_id = c.id AND s.status = 'evaluated'
         ), 0), 1) as avg_assignment_score
       FROM courses c
-      WHERE c.teacher_id = ?
+      WHERE ${TEACHER_ASSIGNED_PREDICATE}
       LIMIT 10`,
-      [teacherId]
+      [teacherId, teacherId]
     );
 
     const [recentActivities] = await pool.query<RowDataPacket[]>(
@@ -74,17 +79,17 @@ export const dashboardRepository = {
         JOIN users u ON s.student_id = u.id
         JOIN assignments a ON s.assignment_id = a.id
         JOIN courses c ON a.course_id = c.id
-        WHERE c.teacher_id = ?
+        WHERE ${TEACHER_ASSIGNED_PREDICATE}
         ORDER BY s.submitted_at DESC LIMIT 5)
       UNION ALL
       (SELECT 'enrollment' as type, CONCAT(u.full_name, ' enrolled in ', c.title) as description, ce.enrolled_at as time
         FROM course_enrollments ce
         JOIN users u ON ce.student_id = u.id
         JOIN courses c ON ce.course_id = c.id
-        WHERE c.teacher_id = ?
+        WHERE ${TEACHER_ASSIGNED_PREDICATE}
         ORDER BY ce.enrolled_at DESC LIMIT 5)
       ORDER BY time DESC LIMIT 10`,
-      [teacherId, teacherId]
+      [teacherId, teacherId, teacherId, teacherId]
     );
 
     return {
