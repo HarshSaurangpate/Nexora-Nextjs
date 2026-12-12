@@ -61,23 +61,93 @@ export interface CourseModule {
   updated_at?: string;
 }
 
+export type AssignmentStatus = 'draft' | 'published' | 'closed' | 'archived';
+
+export type SubmissionStatus =
+  | 'submitted'
+  | 'under_evaluation'
+  | 'evaluated'
+  | 'incomplete'
+  | 'needs_resubmission';
+
+export type EvaluationStatus = 'evaluated' | 'incomplete' | 'needs_resubmission';
+
+export interface AssignmentAttachment {
+  id: number;
+  assignment_id: number;
+  file_url: string;
+  original_filename: string;
+  mime_type: string | null;
+  file_size: number | null;
+  uploaded_by: number | null;
+  created_at?: string;
+}
+
+export interface SubmissionVersion {
+  id: number;
+  submission_id: number;
+  version_number: number;
+  file_url: string | null;
+  original_filename: string | null;
+  mime_type: string | null;
+  file_size: number | null;
+  submission_text: string | null;
+  is_late: boolean | number;
+  submitted_at: string;
+}
+
+export interface SubmissionEvaluationRecord {
+  id: number;
+  submission_id: number;
+  version_number: number;
+  evaluator_id: number | null;
+  evaluator_name?: string | null;
+  marks: number | null;
+  max_marks: number;
+  status: EvaluationStatus;
+  feedback: string | null;
+  incomplete_reason: string | null;
+  evaluated_at: string;
+}
+
 export interface Assignment {
   id: number;
   course_id: number;
+  module_id?: number | null;
+  module_number?: number | null;
+  module_title?: string | null;
+  subject_name?: string | null;
   course_title?: string;
+  course_code?: string | null;
   teacher_id?: number;
+  created_by?: number | null;
+  teacher_name?: string | null;
   title: string;
   description: string | null;
   instructions: string | null;
   attachment_url: string | null;
+  attachments?: AssignmentAttachment[];
   due_date: string | null;
   max_marks: number;
+  allowed_file_types?: string[] | null;
+  max_file_size_mb?: number;
   allow_late_submission: boolean | number;
+  allow_resubmission?: boolean | number;
+  status?: AssignmentStatus;
+  published_at?: string | null;
   submission_count?: number;
   pending_count?: number;
+  evaluated_count?: number;
+  incomplete_count?: number;
+  total_students?: number;
   submission_id?: number | null;
-  submission_status?: 'submitted' | 'evaluated' | null;
+  submission_status?: SubmissionStatus | null;
   marks?: number | null;
+  feedback?: string | null;
+  incomplete_reason?: string | null;
+  is_late?: boolean | number;
+  allow_resubmit?: boolean | number;
+  current_version?: number | null;
   submitted_at?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -88,19 +158,34 @@ export interface AssignmentSubmission {
   assignment_id: number;
   student_id: number;
   file_url: string | null;
+  original_filename?: string | null;
+  mime_type?: string | null;
+  file_size?: number | null;
   submission_text: string | null;
   submitted_at: string;
   marks: number | null;
   feedback: string | null;
+  incomplete_reason?: string | null;
   evaluated_at: string | null;
-  status: 'submitted' | 'evaluated';
+  evaluated_by?: number | null;
+  evaluator_name?: string | null;
+  status: SubmissionStatus;
+  current_version?: number;
+  is_late?: boolean | number;
+  allow_resubmit?: boolean | number;
   student_name?: string;
   student_email?: string;
   assignment_title?: string;
   max_marks?: number;
+  due_date?: string | null;
   course_id?: number;
   course_title?: string;
+  course_code?: string | null;
+  module_id?: number | null;
+  subject_name?: string | null;
   teacher_id?: number;
+  versions?: SubmissionVersion[];
+  evaluation_history?: SubmissionEvaluationRecord[];
 }
 
 export type QuestionOption = 'A' | 'B' | 'C' | 'D';

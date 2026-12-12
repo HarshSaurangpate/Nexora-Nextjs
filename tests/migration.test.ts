@@ -22,6 +22,12 @@ import { courseRepository } from '@/features/courses/course.repository';
 import { courseService } from '@/features/courses/course.service';
 import { assignmentRepository } from '@/features/assignments/assignment.repository';
 import { assignmentService } from '@/features/assignments/assignment.service';
+import {
+  createAssignmentSchema,
+  updateAssignmentSchema,
+  evaluateSubmissionSchema,
+  requestResubmissionSchema,
+} from '@/lib/validations/assignment';
 import { quizRepository } from '@/features/quizzes/quiz.repository';
 import { quizService } from '@/features/quizzes/quiz.service';
 import { authRepository } from '@/features/auth/auth.repository';
@@ -223,10 +229,10 @@ test('Course access blocks non-enrolled students and hides student roster from e
   try {
     courseRepository.findById = async () => ({
       id: 10,
-      title: 'DB Systems',
+      title: 'Advanced Computing',
       description: null,
-      course_code: 'CS201',
-      category: null,
+      course_code: 'PGCP-AC',
+      category: 'Software Development',
       thumbnail_url: null,
       teacher_id: 1,
     });
@@ -246,6 +252,8 @@ test('Course access blocks non-enrolled students and hides student roster from e
       (err: unknown) => (err as { statusCode?: number }).statusCode === 403
     );
 
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.isEnrolled = async () => true;
     const studentView = await courseService.getCourseById(10, {
       id: 3,
@@ -277,6 +285,8 @@ test('Assignment submission blocks past-deadline submissions when late submissio
       max_marks: 100,
       allow_late_submission: false,
     });
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.isEnrolled = async () => true;
     assignmentRepository.getStudentSubmission = async () => null;
 
@@ -587,6 +597,7 @@ test('Email OTP flows: registration, update password, and forgot password', asyn
 
 test('Course modules enforce enrollment/ownership checks and CRUD', async () => {
   const origFindCourse = courseRepository.findById;
+  const origIsAssigned = courseRepository.isTeacherAssigned;
   const origIsEnrolled = courseRepository.isEnrolled;
   const origGetModules = courseRepository.getModules;
   const origCreateModule = courseRepository.createModule;
@@ -601,6 +612,8 @@ test('Course modules enforce enrollment/ownership checks and CRUD', async () => 
       thumbnail_url: null,
       teacher_id: 1,
     });
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.isEnrolled = async () => false;
     courseRepository.getModules = async () => [
       {
@@ -626,6 +639,8 @@ test('Course modules enforce enrollment/ownership checks and CRUD', async () => 
       (err: unknown) => (err as { statusCode?: number }).statusCode === 403
     );
 
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.isEnrolled = async () => true;
     const mods = await courseService.getCourseModules(7, {
       id: 3,
@@ -657,6 +672,7 @@ test('Course modules enforce enrollment/ownership checks and CRUD', async () => 
     assert.equal(created.title, 'Android');
   } finally {
     courseRepository.findById = origFindCourse;
+    courseRepository.isTeacherAssigned = origIsAssigned;
     courseRepository.isEnrolled = origIsEnrolled;
     courseRepository.getModules = origGetModules;
     courseRepository.createModule = origCreateModule;
@@ -1101,6 +1117,8 @@ test('Question Bank auto quiz hides answers pre-submit, grades on backend, and b
       thumbnail_url: null,
       teacher_id: 1,
     });
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.isEnrolled = async () => true;
 
     const studentAToken = generateToken({
@@ -1452,6 +1470,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
   });
 
   const origFindCourse = courseRepository.findById;
+  const origIsAssignedSol = courseRepository.isTeacherAssigned;
   const origIsEnrolled = courseRepository.isEnrolled;
   const origGetActiveBlock = chatPermissions.getActiveBlock;
   const origGetOrCreateRoom = chatRepository.getOrCreateRoom;
@@ -1532,6 +1551,8 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
         : null;
 
     // Student 3 is enrolled in course 7 AND course 8; Student 4 is NOT enrolled in course 7
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      (courseId === 7 || courseId === 8) && teacherId === 1;
     courseRepository.isEnrolled = async (courseId: number, studentId: number) => {
       if (studentId === 3 && (courseId === 7 || courseId === 8)) return true;
       if (studentId === 4 && courseId === 8) return true;
@@ -1897,6 +1918,7 @@ test('Course Chat enforces course isolation, student/teacher permissions, course
   } finally {
     unsubscribe();
     courseRepository.findById = origFindCourse;
+    courseRepository.isTeacherAssigned = origIsAssignedSol;
     courseRepository.isEnrolled = origIsEnrolled;
     chatPermissions.getActiveBlock = origGetActiveBlock;
     chatRepository.getOrCreateRoom = origGetOrCreateRoom;
@@ -2022,9 +2044,12 @@ test('Phase 3: Teacher courses and course-specific dashboard enforce assignment 
 
   const origFindAll = courseRepository.findAll;
   const origFindById = courseRepository.findById;
+  const origIsAssignedDash = courseRepository.isTeacherAssigned;
   const origCourseDashboard = dashboardRepository.getTeacherCourseDashboardData;
 
   try {
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.findAll = async (teacherId) =>
       teacherId === 1
         ? [
@@ -2151,6 +2176,7 @@ test('Phase 3: Teacher courses and course-specific dashboard enforce assignment 
   } finally {
     courseRepository.findAll = origFindAll;
     courseRepository.findById = origFindById;
+    courseRepository.isTeacherAssigned = origIsAssignedDash;
     dashboardRepository.getTeacherCourseDashboardData = origCourseDashboard;
   }
 });
@@ -2182,6 +2208,7 @@ test('Phase 5-6: Doubt accepted solution, teacher verification, and misinformati
   );
 
   const origFindCourse = courseRepository.findById;
+  const origIsAssignedSol = courseRepository.isTeacherAssigned;
   const origIsEnrolled = courseRepository.isEnrolled;
   const origGetActiveBlock = chatPermissions.getActiveBlock;
   const origGetMessageById = chatRepository.getMessageById;
@@ -2244,6 +2271,8 @@ test('Phase 5-6: Doubt accepted solution, teacher verification, and misinformati
             teacher_id: 1,
           }
         : null;
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 1;
     courseRepository.isEnrolled = async () => true;
     chatPermissions.getActiveBlock = async () => null;
     chatRepository.createModerationLog = async () => undefined;
@@ -2338,6 +2367,7 @@ test('Phase 5-6: Doubt accepted solution, teacher verification, and misinformati
     assert.equal(teacherVerifyBody.data.is_verified_solution, true);
   } finally {
     courseRepository.findById = origFindCourse;
+    courseRepository.isTeacherAssigned = origIsAssignedSol;
     courseRepository.isEnrolled = origIsEnrolled;
     chatPermissions.getActiveBlock = origGetActiveBlock;
     chatRepository.getMessageById = origGetMessageById;
@@ -2467,4 +2497,82 @@ test('Unified 8 PGCP courses catalog, canonical sorting, non-official isolation,
     chatRepository.touchPresence = origTouch;
     chatRepository.getRoomMessages = origGetMessages;
   }
+});
+
+test('Phase 2: Assignment & Evaluation Zod schemas validate subject fields, file types, and incomplete reason', () => {
+  const validCreate = createAssignmentSchema.parse({
+    course_id: 7,
+    module_id: 12,
+    title: 'Java Socket Programming Lab',
+    description: 'Build a multi-threaded client-server chat app',
+    max_marks: 100,
+    allowed_file_types: 'pdf, .java, ZIP',
+    max_file_size_mb: 15,
+    allow_late_submission: 'true',
+    allow_resubmission: 'false',
+    status: 'draft',
+  });
+  assert.equal(validCreate.module_id, 12);
+  assert.deepEqual(validCreate.allowed_file_types, ['pdf', 'java', 'zip']);
+  assert.equal(validCreate.max_file_size_mb, 15);
+  assert.equal(validCreate.allow_late_submission, true);
+  assert.equal(validCreate.allow_resubmission, false);
+  assert.equal(validCreate.status, 'draft');
+
+  // Disallow unsafe extensions like .exe or .sh
+  assert.throws(() =>
+    createAssignmentSchema.parse({
+      course_id: 7,
+      title: 'Unsafe test',
+      allowed_file_types: ['pdf', 'exe'],
+    })
+  );
+
+  // Valid evaluated submission
+  const evalOk = evaluateSubmissionSchema.parse({
+    marks: 85,
+    evaluation_status: 'evaluated',
+    feedback: 'Good implementation.',
+  });
+  assert.equal(evalOk.marks, 85);
+  assert.equal(evalOk.evaluation_status, 'evaluated');
+
+  // Missing marks when status is evaluated fails
+  assert.throws(() =>
+    evaluateSubmissionSchema.parse({
+      evaluation_status: 'evaluated',
+      feedback: 'No score provided',
+    })
+  );
+
+  // Incomplete without reason/feedback fails
+  assert.throws(() =>
+    evaluateSubmissionSchema.parse({
+      evaluation_status: 'incomplete',
+    })
+  );
+
+  // Incomplete with reason passes even without marks
+  const incompleteOk = evaluateSubmissionSchema.parse({
+    evaluation_status: 'incomplete',
+    incomplete_reason: 'Missing database connection module.',
+    allow_resubmit: true,
+  });
+  assert.equal(incompleteOk.evaluation_status, 'incomplete');
+  assert.equal(incompleteOk.allow_resubmit, true);
+
+  // Update schema accepts archived status and valid file types
+  const updateOk = updateAssignmentSchema.parse({
+    status: 'archived',
+    allowed_file_types: JSON.stringify(['py', 'sql']),
+  });
+  assert.equal(updateOk.status, 'archived');
+  assert.deepEqual(updateOk.allowed_file_types, ['py', 'sql']);
+
+  // Request resubmission requires a non-trivial reason
+  assert.throws(() => requestResubmissionSchema.parse({ reason: 'no' }));
+  const reqOk = requestResubmissionSchema.parse({
+    reason: 'I fixed the SQL foreign key error in version 2.',
+  });
+  assert.ok(reqOk.reason.includes('SQL'));
 });

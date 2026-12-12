@@ -37,6 +37,9 @@ DROP TABLE IF EXISTS quiz_attempts;
 DROP TABLE IF EXISTS quiz_questions;
 DROP TABLE IF EXISTS questions;
 DROP TABLE IF EXISTS quizzes;
+DROP TABLE IF EXISTS assignment_evaluation_history;
+DROP TABLE IF EXISTS assignment_submission_versions;
+DROP TABLE IF EXISTS assignment_attachments;
 DROP TABLE IF EXISTS assignment_submissions;
 DROP TABLE IF EXISTS assignments;
 DROP TABLE IF EXISTS course_teachers;
@@ -136,22 +139,38 @@ CREATE TABLE course_teachers (
 CREATE TABLE assignments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     course_id INT NOT NULL,
+    module_id INT DEFAULT NULL,
     title VARCHAR(200) NOT NULL,
     description TEXT DEFAULT NULL,
     instructions TEXT DEFAULT NULL,
     attachment_url VARCHAR(500) DEFAULT NULL,
+    created_by INT DEFAULT NULL,
     due_date DATETIME DEFAULT NULL,
     max_marks INT DEFAULT 100,
+    allowed_file_types JSON DEFAULT NULL,
+    max_file_size_mb INT NOT NULL DEFAULT 10,
     allow_late_submission BOOLEAN DEFAULT FALSE,
+    allow_resubmission BOOLEAN NOT NULL DEFAULT TRUE,
+    status ENUM('draft', 'published', 'closed', 'archived') NOT NULL DEFAULT 'published',
+    published_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
     INDEX idx_assignments_course (course_id),
+    INDEX idx_assignments_module (module_id),
+    INDEX idx_assignments_status (status),
+    INDEX idx_assignments_created_by (created_by),
     INDEX idx_assignments_due_date (due_date),
 
     CONSTRAINT fk_assignments_course
         FOREIGN KEY (course_id) REFERENCES courses (id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_assignments_module
+        FOREIGN KEY (module_id) REFERENCES course_modules (id)
+        ON DELETE SET NULL,
+    CONSTRAINT fk_assignments_created_by
+        FOREIGN KEY (created_by) REFERENCES users (id)
+        ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
@@ -163,23 +182,35 @@ CREATE TABLE assignment_submissions (
     assignment_id INT NOT NULL,
     student_id INT NOT NULL,
     file_url VARCHAR(500) DEFAULT NULL,
+    original_filename VARCHAR(255) DEFAULT NULL,
+    mime_type VARCHAR(150) DEFAULT NULL,
+    file_size INT DEFAULT NULL,
     submission_text TEXT DEFAULT NULL,
     submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     marks INT DEFAULT NULL,
     feedback TEXT DEFAULT NULL,
+    incomplete_reason TEXT DEFAULT NULL,
     evaluated_at DATETIME DEFAULT NULL,
-    status ENUM('submitted', 'evaluated') DEFAULT 'submitted',
+    evaluated_by INT DEFAULT NULL,
+    status ENUM('submitted', 'under_evaluation', 'evaluated', 'incomplete', 'needs_resubmission') NOT NULL DEFAULT 'submitted',
+    current_version INT NOT NULL DEFAULT 1,
+    is_late BOOLEAN NOT NULL DEFAULT FALSE,
+    allow_resubmit BOOLEAN NOT NULL DEFAULT FALSE,
 
     UNIQUE INDEX idx_submission_unique (assignment_id, student_id),
     INDEX idx_submissions_student (student_id),
     INDEX idx_submissions_status (status),
+    INDEX idx_submissions_evaluated_by (evaluated_by),
 
     CONSTRAINT fk_submissions_assignment
         FOREIGN KEY (assignment_id) REFERENCES assignments (id)
         ON DELETE CASCADE,
     CONSTRAINT fk_submissions_student
         FOREIGN KEY (student_id) REFERENCES users (id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_submissions_evaluator
+        FOREIGN KEY (evaluated_by) REFERENCES users (id)
+        ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
@@ -826,6 +857,81 @@ CREATE TABLE chat_moderation_logs (
         ON DELETE SET NULL,
     CONSTRAINT fk_chat_modlog_message
         FOREIGN KEY (message_id) REFERENCES chat_messages (id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- 29. assignment_attachments
+-- Stores one or more teacher attachment files per assignment.
+-- ============================================================================
+CREATE TABLE assignment_attachments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    assignment_id INT NOT NULL,
+    file_url VARCHAR(500) NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(150) DEFAULT NULL,
+    file_size INT DEFAULT NULL,
+    uploaded_by INT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_assign_attach_assignment (assignment_id),
+
+    CONSTRAINT fk_assign_attach_assignment
+        FOREIGN KEY (assignment_id) REFERENCES assignments (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_assign_attach_uploader
+        FOREIGN KEY (uploaded_by) REFERENCES users (id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- 30. assignment_submission_versions
+-- Preserves immutable student submission file/text snapshots across resubmissions.
+-- ============================================================================
+CREATE TABLE assignment_submission_versions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    submission_id INT NOT NULL,
+    version_number INT NOT NULL,
+    file_url VARCHAR(500) DEFAULT NULL,
+    original_filename VARCHAR(255) DEFAULT NULL,
+    mime_type VARCHAR(150) DEFAULT NULL,
+    file_size INT DEFAULT NULL,
+    submission_text TEXT DEFAULT NULL,
+    is_late BOOLEAN NOT NULL DEFAULT FALSE,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE INDEX idx_sub_ver_unique (submission_id, version_number),
+    INDEX idx_sub_ver_submission (submission_id),
+
+    CONSTRAINT fk_sub_ver_submission
+        FOREIGN KEY (submission_id) REFERENCES assignment_submissions (id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- 31. assignment_evaluation_history
+-- Audit trail of teacher evaluations, incomplete flags, and resubmission reopens.
+-- ============================================================================
+CREATE TABLE assignment_evaluation_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    submission_id INT NOT NULL,
+    version_number INT NOT NULL DEFAULT 1,
+    evaluator_id INT DEFAULT NULL,
+    marks INT DEFAULT NULL,
+    max_marks INT NOT NULL DEFAULT 100,
+    status ENUM('evaluated', 'incomplete', 'needs_resubmission') NOT NULL,
+    feedback TEXT DEFAULT NULL,
+    incomplete_reason TEXT DEFAULT NULL,
+    evaluated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_eval_hist_submission (submission_id, evaluated_at),
+    INDEX idx_eval_hist_evaluator (evaluator_id),
+
+    CONSTRAINT fk_eval_hist_submission
+        FOREIGN KEY (submission_id) REFERENCES assignment_submissions (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_eval_hist_evaluator
+        FOREIGN KEY (evaluator_id) REFERENCES users (id)
         ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -21,7 +21,7 @@ export async function PATCH(
     );
     const submission = await assignmentService.evaluateSubmission(
       parsePositiveIntId(id, 'submission ID'),
-      marks,
+      marks ?? 0,
       feedback,
       user.id
     );
