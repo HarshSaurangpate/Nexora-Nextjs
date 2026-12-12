@@ -39,6 +39,7 @@ DROP TABLE IF EXISTS questions;
 DROP TABLE IF EXISTS quizzes;
 DROP TABLE IF EXISTS assignment_submissions;
 DROP TABLE IF EXISTS assignments;
+DROP TABLE IF EXISTS course_teachers;
 DROP TABLE IF EXISTS course_enrollments;
 DROP TABLE IF EXISTS courses;
 DROP TABLE IF EXISTS users;
@@ -103,6 +104,28 @@ CREATE TABLE course_enrollments (
         ON DELETE CASCADE,
     CONSTRAINT fk_enrollments_student
         FOREIGN KEY (student_id) REFERENCES users (id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- 3b. course_teachers
+-- Junction table mapping authorized instructors to assigned official courses.
+-- Supports co-teaching alongside primary courses.teacher_id ownership.
+-- ============================================================================
+CREATE TABLE course_teachers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    teacher_id INT NOT NULL,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE INDEX idx_course_teacher_unique (course_id, teacher_id),
+    INDEX idx_course_teachers_teacher (teacher_id),
+
+    CONSTRAINT fk_course_teachers_course
+        FOREIGN KEY (course_id) REFERENCES courses (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_course_teachers_teacher
+        FOREIGN KEY (teacher_id) REFERENCES users (id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
