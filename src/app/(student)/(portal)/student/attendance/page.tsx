@@ -57,16 +57,16 @@ export default function StudentAttendancePage() {
   if (loading) return <Loader text="Loading attendance..." />;
 
   const statusBadge = (s: string) => {
-    if (s === 'present') return 'bg-emerald-50 text-emerald-700';
-    if (s === 'late') return 'bg-amber-50 text-amber-700';
-    return 'bg-red-50 text-red-700';
+    if (s === 'present') return 'bg-emerald-500/15 text-[#10B981] border border-emerald-500/30';
+    if (s === 'late') return 'bg-amber-500/15 text-[#F59E0B] border border-amber-500/30';
+    return 'bg-rose-500/15 text-[#F43F5E] border border-rose-500/30';
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Attendance</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">My Attendance</h1>
+        <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
           View your attendance percentages and daily class history
         </p>
       </div>
@@ -137,7 +137,7 @@ export default function StudentAttendancePage() {
                   <Bar
                     dataKey="percentage"
                     name="Attendance %"
-                    fill="#8B5CF6"
+                    fill="#0891B2"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

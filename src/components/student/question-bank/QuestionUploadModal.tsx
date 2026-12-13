@@ -326,9 +326,9 @@ export default function QuestionUploadModal({
     >
       {!preview ? (
         <form onSubmit={handleParsePreview} className="space-y-4">
-          <div className="p-4 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-[#123044]/70 border border-[#164E63] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-[var(--nx-text-primary)]">
-              <p className="font-semibold text-[#A78BFA]">Standardized 4-MCQ TXT Format</p>
+              <p className="font-semibold text-[#67E8F9]">Standardized 4-MCQ TXT Format</p>
               <p className="text-[var(--nx-text-secondary)] mt-0.5">
                 Select a Subject from your Module Syllabus, then upload a{' '}
                 <code className="text-[#22D3EE]">.txt</code> file containing exactly 4 questions, options
@@ -421,15 +421,15 @@ export default function QuestionUploadModal({
             </label>
             <label
               htmlFor="qb-txt-input"
-              className="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-[var(--nx-border)] hover:border-[#8B5CF6]/60 bg-[var(--nx-elevated)] cursor-pointer transition-colors text-center"
+              className="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-[var(--nx-border)] hover:border-[#22D3EE]/60 bg-[var(--nx-elevated)] cursor-pointer transition-colors text-center"
             >
-              <div className="w-11 h-11 rounded-xl bg-[#8B5CF6]/15 text-[#A78BFA] flex items-center justify-center mb-2.5">
+              <div className="w-11 h-11 rounded-xl bg-[#123044] text-[#22D3EE] border border-[#164E63] flex items-center justify-center mb-2.5">
                 <FileUp className="w-5 h-5" />
               </div>
               {selectedFile ? (
                 <div>
                   <p className="text-sm font-semibold text-[var(--nx-text-primary)] inline-flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-[#A78BFA]" />
+                    <FileText className="w-4 h-4 text-[#22D3EE]" />
                     {selectedFile.name}
                   </p>
                   <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5">
@@ -476,14 +476,14 @@ export default function QuestionUploadModal({
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl hover:border-[#8B5CF6]/40 transition-colors"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!selectedFile || parsing}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {parsing ? 'Validating TXT...' : 'Validate & Preview Questions'}
             </button>
@@ -549,7 +549,7 @@ export default function QuestionUploadModal({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#A78BFA]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#67E8F9]">
                     Question {q.question_number}
                   </span>
                   <div className="flex items-center gap-2">
@@ -603,7 +603,7 @@ export default function QuestionUploadModal({
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl hover:border-[#8B5CF6]/40 transition-colors"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
@@ -611,7 +611,7 @@ export default function QuestionUploadModal({
               type="button"
               onClick={handleConfirmSave}
               disabled={saving || preview.hasDuplicates}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {saving ? 'Saving...' : 'Confirm & Save 4 Questions'}
             </button>

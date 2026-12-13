@@ -101,7 +101,7 @@ export default function QuizConfigurationModal({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {selectedSubjectTitle && (
-          <div className="px-3.5 py-2 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-xs text-[#A78BFA]">
+          <div className="px-3.5 py-2 rounded-xl bg-[#123044] border border-[#164E63] text-xs text-[#67E8F9]">
             Subject Scope: <strong className="text-[var(--nx-text-primary)]">{selectedSubjectTitle}</strong>
           </div>
         )}
@@ -118,13 +118,13 @@ export default function QuizConfigurationModal({
                 onClick={() => setMode(m.id)}
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   active
-                    ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 ring-2 ring-[#8B5CF6]/20'
-                    : 'border-[var(--nx-border)] hover:border-[#8B5CF6]/40 bg-[var(--nx-elevated)]'
+                    ? 'border-[#22D3EE] bg-[#123044] ring-2 ring-[#22D3EE]/20'
+                    : 'border-[var(--nx-border)] hover:border-[#0E7490] bg-[var(--nx-elevated)]'
                 } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <Icon
                   className={`w-5 h-5 mb-2 ${
-                    active ? 'text-[#A78BFA]' : 'text-[var(--nx-text-secondary)]'
+                    active ? 'text-[#22D3EE]' : 'text-[var(--nx-text-secondary)]'
                   }`}
                 />
                 <p className="text-sm font-semibold text-[var(--nx-text-primary)]">{m.title}</p>
@@ -184,7 +184,7 @@ export default function QuizConfigurationModal({
                 type="checkbox"
                 checked={instantFeedback}
                 onChange={(e) => setInstantFeedback(e.target.checked)}
-                className="mt-0.5 rounded border-[var(--nx-border)] text-[#8B5CF6]"
+                className="mt-0.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
               />
               <span>
                 Allow <strong className="text-[var(--nx-text-primary)]">Check Answer</strong> feedback during practice
@@ -231,8 +231,8 @@ export default function QuizConfigurationModal({
                     onClick={() => setRandomCount(count)}
                     className={`py-2.5 rounded-xl border text-sm font-semibold transition-colors ${
                       selected
-                        ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
-                        : 'bg-[var(--nx-card)] text-[var(--nx-text-primary)] border-[var(--nx-border)] hover:border-[#8B5CF6]/40'
+                        ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                        : 'bg-[var(--nx-card)] text-[var(--nx-text-primary)] border-[var(--nx-border)] hover:border-[#0E7490]'
                     }`}
                   >
                     {exceeds && count > totalQuestions
@@ -253,14 +253,14 @@ export default function QuizConfigurationModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl hover:border-[#8B5CF6]/40 transition-colors"
+            className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={starting || totalQuestions === 0}
-            className="px-5 py-2 text-sm font-semibold text-white bg-[#10B981] hover:bg-emerald-600 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-60 transition-colors"
+            className="nx-btn nx-btn-success px-5 py-2 text-sm"
           >
             <Play className="w-4 h-4" />
             {starting ? 'Starting Quiz...' : 'Start Quiz'}

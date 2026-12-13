@@ -152,7 +152,7 @@ export default function QuizAttemptView({
     <div className="max-w-3xl mx-auto space-y-5">
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+          <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
             {modeLabel}
           </span>
           <h1 className="text-lg font-bold text-[var(--nx-text-primary)] mt-1">
@@ -171,7 +171,7 @@ export default function QuizAttemptView({
           <button
             type="button"
             onClick={onCancelExit}
-            className="px-3 py-1.5 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 transition-colors"
+            className="nx-btn nx-btn-secondary px-3 py-1.5 text-xs"
           >
             Exit
           </button>
@@ -181,7 +181,7 @@ export default function QuizAttemptView({
       {/* Question Card */}
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#A78BFA] uppercase tracking-wider">
+          <span className="text-xs font-semibold text-[#67E8F9] uppercase tracking-wider">
             Question {currentIndex + 1} of {questions.length}
           </span>
           {currentQ.topic && (
@@ -204,7 +204,7 @@ export default function QuizAttemptView({
               currentFeedback && isSelected && !currentFeedback.is_correct;
 
             let styleClass =
-              'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#8B5CF6]/40 hover:text-[var(--nx-text-primary)]';
+              'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#0E7490] hover:text-[var(--nx-text-primary)]';
             if (currentFeedback) {
               if (isCorrectOpt) {
                 styleClass =
@@ -215,7 +215,7 @@ export default function QuizAttemptView({
               }
             } else if (isSelected) {
               styleClass =
-                'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[var(--nx-text-primary)] font-medium';
+                'border-[#22D3EE] bg-[#123044] text-[#F8FAFC] font-medium';
             }
 
             return (
@@ -229,7 +229,7 @@ export default function QuizAttemptView({
                 <span
                   className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'bg-[#8B5CF6] text-white'
+                      ? 'bg-[#0891B2] text-white'
                       : 'bg-[var(--nx-card)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)]'
                   }`}
                 >
@@ -300,7 +300,7 @@ export default function QuizAttemptView({
                 onClick={() => setCurrentIndex(idx)}
                 className={`w-8 h-8 rounded-lg text-xs font-semibold transition-colors ${
                   isCurrent
-                    ? 'bg-[#8B5CF6] text-white'
+                    ? 'bg-[#0891B2] text-white'
                     : isAnswered
                     ? 'bg-emerald-500/20 text-[#10B981] border border-emerald-500/30'
                     : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
@@ -317,7 +317,7 @@ export default function QuizAttemptView({
             type="button"
             disabled={currentIndex === 0}
             onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-            className="px-3.5 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs sm:text-sm font-medium text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 inline-flex items-center gap-1 disabled:opacity-40 transition-colors"
+            className="nx-btn nx-btn-secondary px-3.5 py-2 text-xs sm:text-sm font-medium"
           >
             <ChevronLeft className="w-4 h-4" />
             Previous
@@ -329,7 +329,7 @@ export default function QuizAttemptView({
               onClick={() =>
                 setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))
               }
-              className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-xs sm:text-sm"
             >
               Next
               <ChevronRight className="w-4 h-4" />
@@ -338,7 +338,7 @@ export default function QuizAttemptView({
             <button
               type="button"
               onClick={() => setConfirmSubmit(true)}
-              className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="nx-btn nx-btn-success px-4 py-2 text-xs sm:text-sm"
             >
               <Send className="w-4 h-4" />
               Submit Quiz

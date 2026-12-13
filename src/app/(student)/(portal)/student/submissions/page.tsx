@@ -425,7 +425,7 @@ export default function StudentSubmissionsPage() {
                               {sub.course_code}
                             </span>
                           )}
-                          <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                             Subject {sub.module_number}
                           </span>
                           <h3 className="text-base font-bold text-[var(--nx-text-primary)]">
@@ -485,7 +485,7 @@ export default function StudentSubmissionsPage() {
                                   a.attachment_url ? (
                                     <a
                                       href={`/api/student/assignments/${a.id}/download`}
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
+                                      className="nx-btn nx-btn-secondary px-3 py-1.5 text-xs"
                                     >
                                       <Download className="w-3.5 h-3.5" /> Brief
                                     </a>
@@ -495,7 +495,7 @@ export default function StudentSubmissionsPage() {
                                     <button
                                       type="button"
                                       onClick={() => openUploadModal(a)}
-                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                                      className="nx-btn nx-btn-primary px-3.5 py-2 text-xs"
                                     >
                                       <Upload className="w-3.5 h-3.5" />
                                       {eligibility.isResubmit
@@ -519,7 +519,7 @@ export default function StudentSubmissionsPage() {
                                   ) : (
                                     <Link
                                       href={`/student/assignments?assignment_id=${a.id}&course_id=${a.course_id}`}
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
+                                      className="nx-btn nx-btn-secondary px-3 py-1.5 text-xs"
                                     >
                                       Details <ArrowRight className="w-3.5 h-3.5" />
                                     </Link>
@@ -563,7 +563,7 @@ export default function StudentSubmissionsPage() {
                         <button
                           type="button"
                           onClick={() => openUploadModal(a)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                          className="nx-btn nx-btn-primary px-3.5 py-2 text-xs"
                         >
                           <Upload className="w-3.5 h-3.5" /> Upload Assignment
                         </button>
@@ -593,7 +593,7 @@ export default function StudentSubmissionsPage() {
                 {submissions.map((s) => (
                   <div
                     key={s.id}
-                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
+                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -602,7 +602,7 @@ export default function StudentSubmissionsPage() {
                           isLate={s.is_late}
                         />
                         {s.subject_name && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                             {s.subject_name}
                           </span>
                         )}
@@ -660,7 +660,7 @@ export default function StudentSubmissionsPage() {
                       {s.file_url && (
                         <a
                           href={toProtectedDownloadUrl(s.file_url, true) || '#'}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
+                          className="nx-btn nx-btn-secondary px-3.5 py-2 text-xs"
                         >
                           <Download className="w-3.5 h-3.5" /> Download My File
                         </a>
@@ -668,7 +668,7 @@ export default function StudentSubmissionsPage() {
 
                       <Link
                         href={`/student/assignments?assignment_id=${s.assignment_id}&course_id=${s.course_id || ''}`}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                        className="nx-btn nx-btn-primary px-3.5 py-2 text-xs"
                       >
                         <span>
                           {s.allow_resubmit ||
@@ -706,7 +706,7 @@ export default function StudentSubmissionsPage() {
           <form onSubmit={handleUploadSubmit} className="space-y-4">
             <div className="p-3 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-xs space-y-1">
               {uploadTarget.subject_name && (
-                <p className="font-semibold text-[#A78BFA]">
+                <p className="font-semibold text-[#67E8F9]">
                   Subject: {uploadTarget.subject_name}
                 </p>
               )}
@@ -728,7 +728,7 @@ export default function StudentSubmissionsPage() {
               uploadTarget.attachment_url) && (
               <a
                 href={`/api/student/assignments/${uploadTarget.id}/download`}
-                className="flex items-center justify-between px-3.5 py-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-xl text-xs font-semibold transition-colors"
+                className="flex items-center justify-between px-3.5 py-2 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Paperclip className="w-3.5 h-3.5" /> Download Teacher
@@ -739,8 +739,8 @@ export default function StudentSubmissionsPage() {
             )}
 
             <div>
-              <label className="flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-[var(--nx-border)] hover:border-[#8B5CF6]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] transition-colors">
-                <Upload className="w-4 h-4 text-[#A78BFA]" />
+              <label className="flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-[var(--nx-border)] hover:border-[#22D3EE]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] transition-colors">
+                <Upload className="w-4 h-4 text-[#22D3EE]" />
                 <span>
                   {submitFile
                     ? `${submitFile.name} (${formatFileSize(submitFile.size)})`
@@ -781,14 +781,14 @@ export default function StudentSubmissionsPage() {
               <button
                 type="button"
                 onClick={() => setUploadTarget(null)}
-                className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-xl transition-colors"
+                className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
+                className="nx-btn nx-btn-primary px-4 py-2 text-sm"
               >
                 {submitting ? 'Uploading...' : 'Submit Assignment'}
               </button>

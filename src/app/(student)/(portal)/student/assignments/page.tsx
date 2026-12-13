@@ -388,7 +388,7 @@ function StudentAssignmentsContent() {
             <BookOpen className="w-3.5 h-3.5" />
             <span>Subject-wise Assignments</span>
             {activeCourse?.course_code && (
-              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+              <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63]">
                 {activeCourse.course_code}
               </span>
             )}
@@ -427,7 +427,7 @@ function StudentAssignmentsContent() {
             <button
               type="button"
               onClick={() => setSelectedSubject(null)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-xl transition-colors"
+              className="nx-btn nx-btn-secondary px-3.5 py-2.5 text-sm font-medium"
             >
               <ArrowLeft className="w-4 h-4" /> All Subjects
             </button>
@@ -451,7 +451,7 @@ function StudentAssignmentsContent() {
               <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
                 Submitted
               </p>
-              <p className="text-2xl font-bold text-[#A78BFA] mt-1">
+              <p className="text-2xl font-bold text-[#22D3EE] mt-1">
                 {totalSubmitted}
               </p>
             </div>
@@ -506,7 +506,7 @@ function StudentAssignmentsContent() {
                       return (
                         <div
                           key={a.id}
-                          className="bg-[var(--nx-card)] border border-[#8B5CF6]/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#8B5CF6]/60 transition-colors"
+                          className="bg-[var(--nx-card)] border border-[#164E63] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#22D3EE]/60 transition-colors"
                         >
                           <div className="space-y-1.5 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
@@ -515,7 +515,7 @@ function StudentAssignmentsContent() {
                                 isLate={a.is_late}
                               />
                               {a.subject_name && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold truncate max-w-xs">
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold truncate max-w-xs">
                                   {a.subject_name}
                                 </span>
                               )}
@@ -533,7 +533,7 @@ function StudentAssignmentsContent() {
                           <button
                             type="button"
                             onClick={() => openAssignmentDetail(a.id)}
-                            className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
+                            className="nx-btn nx-btn-primary px-4 py-2 text-xs shrink-0"
                           >
                             {a.submission_id ? 'View / Manage' : 'View & Submit'}
                           </button>
@@ -557,11 +557,11 @@ function StudentAssignmentsContent() {
                       key={sub.id}
                       type="button"
                       onClick={() => openSubject(sub)}
-                      className="text-left group bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/50 rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
+                      className="text-left group bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2.5">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                             Subject {sub.module_number}
                           </span>
                           {sub.duration_hours && (
@@ -570,7 +570,7 @@ function StudentAssignmentsContent() {
                             </span>
                           )}
                         </div>
-                        <h2 className="text-lg font-bold text-[var(--nx-text-primary)] group-hover:text-[#A78BFA] transition-colors">
+                        <h2 className="text-lg font-bold text-[var(--nx-text-primary)] group-hover:text-[#67E8F9] transition-colors">
                           {sub.title}
                         </h2>
                         <p className="text-xs text-[var(--nx-text-secondary)] mt-1.5 line-clamp-2">
@@ -588,7 +588,7 @@ function StudentAssignmentsContent() {
                           </div>
                           <div className="bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl py-2 px-1">
                             <p className="text-xs text-[var(--nx-text-secondary)]">Submitted</p>
-                            <p className="text-sm font-bold text-[#A78BFA]">
+                            <p className="text-sm font-bold text-[#22D3EE]">
                               {sub.total_submissions}
                             </p>
                           </div>
@@ -642,7 +642,7 @@ function StudentAssignmentsContent() {
                   onClick={() => setStatusFilter(tab.key)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     statusFilter === tab.key
-                      ? 'bg-[#8B5CF6] text-white'
+                      ? 'bg-[#0891B2] text-white'
                       : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                   }`}
                 >
@@ -680,7 +680,7 @@ function StudentAssignmentsContent() {
                 return (
                   <div
                     key={a.id}
-                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors"
+                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -755,7 +755,7 @@ function StudentAssignmentsContent() {
                       <button
                         type="button"
                         onClick={() => openAssignmentDetail(a.id)}
-                        className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                        className="nx-btn nx-btn-primary px-4 py-2 text-xs"
                       >
                         {a.submission_id
                           ? 'View / Manage Submission'
@@ -795,7 +795,7 @@ function StudentAssignmentsContent() {
                 isLate={detailTarget.submission?.is_late}
               />
               {detailTarget.subject_name && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                   {detailTarget.subject_name}
                 </span>
               )}
@@ -870,7 +870,7 @@ function StudentAssignmentsContent() {
                     <a
                       key={att.id}
                       href={`/api/student/assignments/${detailTarget.id}/download?attachmentId=${att.id}`}
-                      className="flex items-center justify-between px-3.5 py-2.5 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-xl text-xs font-semibold transition-colors"
+                      className="flex items-center justify-between px-3.5 py-2.5 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 truncate">
                         <Paperclip className="w-3.5 h-3.5 shrink-0" />
@@ -884,7 +884,7 @@ function StudentAssignmentsContent() {
                 ) : (
                   <a
                     href={`/api/student/assignments/${detailTarget.id}/download`}
-                    className="flex items-center justify-between px-3.5 py-2.5 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-xl text-xs font-semibold transition-colors"
+                    className="flex items-center justify-between px-3.5 py-2.5 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
                   >
                     <span>Download Assignment Attachment</span>
                     <Download className="w-4 h-4" />
@@ -960,8 +960,8 @@ function StudentAssignmentsContent() {
                 </h4>
 
                 <div>
-                  <label className="flex items-center justify-center gap-2 px-4 py-3.5 border-2 border-dashed border-[var(--nx-border)] hover:border-[#8B5CF6]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] transition-colors">
-                    <Upload className="w-4 h-4 text-[#A78BFA]" />
+                  <label className="flex items-center justify-center gap-2 px-4 py-3.5 border-2 border-dashed border-[var(--nx-border)] hover:border-[#22D3EE]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] transition-colors">
+                    <Upload className="w-4 h-4 text-[#22D3EE]" />
                     <span>
                       {submitFile
                         ? `${submitFile.name} (${formatFileSize(submitFile.size)})`
@@ -1004,7 +1004,7 @@ function StudentAssignmentsContent() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl disabled:opacity-60 transition-colors"
+                    className="nx-btn nx-btn-primary px-4 py-2.5 text-sm"
                   >
                     {submitting
                       ? 'Uploading & Submitting...'
@@ -1061,7 +1061,7 @@ function StudentAssignmentsContent() {
                         {ver.file_url && (
                           <a
                             href={toProtectedDownloadUrl(ver.file_url, true) || '#'}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-lg text-[#22D3EE] font-semibold shrink-0 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#22D3EE]/50 rounded-lg text-[#22D3EE] font-semibold shrink-0 transition-colors"
                           >
                             <Download className="w-3 h-3" />
                             {ver.original_filename || 'File'}

@@ -95,7 +95,7 @@ export default function StudentQuizzesPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                       {q.course_title}
                     </span>
                     {completed ? (
@@ -146,7 +146,7 @@ export default function StudentQuizzesPage() {
                         type="button"
                         disabled={loadingResults}
                         onClick={() => handleViewResults(q)}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        className="nx-btn nx-btn-secondary px-3.5 py-1.5 text-xs"
                       >
                         <Award className="w-3.5 h-3.5" />
                         View Results
@@ -163,7 +163,7 @@ export default function StudentQuizzesPage() {
                         onClick={() =>
                           router.push(`/student/quizzes/${q.id}/attempt`)
                         }
-                        className="px-4 py-1.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        className="nx-btn nx-btn-primary px-4 py-1.5 text-xs"
                       >
                         <Play className="w-3.5 h-3.5" />
                         {q.attempt_id ? 'Resume Quiz' : 'Start Quiz'}
@@ -185,9 +185,9 @@ export default function StudentQuizzesPage() {
       >
         {resultModal && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-[#123044]/70 border border-[#164E63] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#A78BFA] font-semibold uppercase">
+                <p className="text-xs text-[#67E8F9] font-semibold uppercase">
                   Your Score
                 </p>
                 <p className="text-2xl font-bold text-[var(--nx-text-primary)]">

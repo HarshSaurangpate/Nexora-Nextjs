@@ -105,7 +105,7 @@ export default function StudentCoursesPage() {
             onClick={() => setTab('enrolled')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               tab === 'enrolled'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -116,7 +116,7 @@ export default function StudentCoursesPage() {
             onClick={() => setTab('browse')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               tab === 'browse'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -154,7 +154,7 @@ export default function StudentCoursesPage() {
               <button
                 type="button"
                 onClick={() => setTab('browse')}
-                className="px-4 py-2 bg-[#8B5CF6] text-white text-sm font-medium rounded-xl hover:bg-[#7C3AED]"
+                className="nx-btn nx-btn-primary px-4 py-2 text-sm font-medium"
               >
                 Browse Courses
               </button>
@@ -168,7 +168,7 @@ export default function StudentCoursesPage() {
             return (
               <div
                 key={c.id}
-                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden flex flex-col hover:border-[#8B5CF6]/50 transition-colors"
+                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden flex flex-col hover:border-[#0E7490] transition-colors"
               >
                 <div className="h-36 bg-white/95 border-b border-[var(--nx-border)] relative flex items-center justify-center p-3">
                   {c.thumbnail_url ? (
@@ -178,7 +178,7 @@ export default function StudentCoursesPage() {
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <BookOpen className="w-10 h-10 text-[#8B5CF6]" />
+                    <BookOpen className="w-10 h-10 text-[#22D3EE]" />
                   )}
                   <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/90 text-[#22D3EE] text-xs font-semibold">
                     {c.course_code}
@@ -220,7 +220,7 @@ export default function StudentCoursesPage() {
                           </button>
                           <Link
                             href={`/student/courses/${c.id}`}
-                            className="px-3 py-1.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center gap-1"
+                            className="nx-btn nx-btn-secondary px-3 py-1.5 rounded-lg text-xs"
                           >
                             Open <ArrowUpRight className="w-3.5 h-3.5" />
                           </Link>
@@ -230,7 +230,7 @@ export default function StudentCoursesPage() {
                           type="button"
                           disabled={processingId === c.id}
                           onClick={() => handleEnroll(c.id)}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold disabled:opacity-60"
+                          className="nx-btn nx-btn-primary px-3.5 py-1.5 rounded-lg text-xs"
                         >
                           {processingId === c.id ? 'Enrolling...' : 'Enroll Now'}
                         </button>

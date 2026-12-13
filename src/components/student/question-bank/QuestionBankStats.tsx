@@ -19,7 +19,7 @@ export default function QuestionBankStats({
       label: 'Total Questions',
       value: stats.total_questions,
       icon: HelpCircle,
-      color: 'bg-[#8B5CF6]/15 text-[#A78BFA]',
+      color: 'bg-[#123044] text-[#67E8F9]',
     },
     {
       label: 'Total Contributors',

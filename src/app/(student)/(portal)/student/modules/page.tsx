@@ -119,7 +119,7 @@ export default function StudentModulesPage() {
           )}
           <Link
             href="/student/select-course"
-            className="px-3.5 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-card)] hover:border-[#8B5CF6]/50 text-xs font-semibold text-[var(--nx-text-primary)] inline-flex items-center gap-1.5"
+            className="nx-btn nx-btn-secondary px-3.5 py-2 text-xs"
           >
             <ArrowLeftRight className="w-3.5 h-3.5 text-[#22D3EE]" />
             Switch Course
@@ -137,11 +137,11 @@ export default function StudentModulesPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-6 h-6 text-[#8B5CF6]" />
+              <BookOpen className="w-6 h-6 text-[#22D3EE]" />
             )}
           </div>
           <div>
-            <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] border border-[#164E63] text-[#67E8F9] text-xs font-bold">
               {activeCourse.course_code}
             </span>
             <h2 className="text-base font-bold text-[var(--nx-text-primary)] mt-1">
@@ -174,7 +174,7 @@ export default function StudentModulesPage() {
                   className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[var(--nx-elevated)]/50 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-[#8B5CF6] text-white text-sm font-bold flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#0891B2] text-white text-sm font-bold flex items-center justify-center shrink-0">
                       {mod.module_number}
                     </span>
                     <div className="min-w-0">

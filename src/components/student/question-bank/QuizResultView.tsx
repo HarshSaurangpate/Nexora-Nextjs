@@ -50,7 +50,7 @@ export default function QuizResultView({
           <button
             type="button"
             onClick={onRetakeNew}
-            className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-primary px-4 py-2 text-xs sm:text-sm"
           >
             <RotateCcw className="w-4 h-4" />
             Take Another Quiz
@@ -62,7 +62,7 @@ export default function QuizResultView({
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#8B5CF6]/15 text-[#A78BFA] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#123044] text-[#22D3EE] border border-[#164E63] flex items-center justify-center shrink-0">
               <Award className="w-7 h-7" />
             </div>
             <div>
@@ -78,7 +78,7 @@ export default function QuizResultView({
           </div>
 
           <div className="text-left sm:text-right">
-            <p className="text-2xl sm:text-3xl font-bold text-[#A78BFA]">
+            <p className="text-2xl sm:text-3xl font-bold text-[#22D3EE]">
               Score: {attempt.score}/{attempt.total_questions}
             </p>
             <p className="text-sm font-semibold text-[var(--nx-text-primary)]">
@@ -201,7 +201,7 @@ export default function QuizResultView({
                 })}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 text-xs sm:text-sm text-[var(--nx-text-secondary)] flex items-start gap-2">
+              <div className="p-3.5 rounded-xl bg-[#123044]/70 border border-[#164E63] text-xs sm:text-sm text-[var(--nx-text-secondary)] flex items-start gap-2">
                 <Lightbulb className="w-4 h-4 text-[#22D3EE] shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-[var(--nx-text-primary)]">

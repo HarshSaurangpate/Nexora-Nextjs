@@ -311,7 +311,7 @@ function QuestionBankPageContent() {
           action={
             <Link
               href="/student/courses"
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-block"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               Browse Courses
             </Link>
@@ -377,7 +377,7 @@ function QuestionBankPageContent() {
           <button
             type="button"
             onClick={() => handleSelectCourse(String(courses[0].id))}
-            className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto transition-colors"
+            className="nx-btn nx-btn-primary px-4 py-2 text-xs sm:text-sm shrink-0 self-start sm:self-auto"
           >
             Open My Enrolled Course
           </button>
@@ -402,7 +402,7 @@ function QuestionBankPageContent() {
                   <button
                     type="button"
                     onClick={() => setUploadOpen(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    className="nx-btn nx-btn-primary px-3.5 py-1.5 text-xs"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Insert into {activeSubjectObj.title.split(':')[0]}
@@ -416,8 +416,8 @@ function QuestionBankPageContent() {
                   onClick={() => handleSelectSubject('')}
                   className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                     !selectedModuleId
-                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[var(--nx-text-primary)] ring-1 ring-[#8B5CF6]/30'
-                      : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#8B5CF6]/40 hover:text-[var(--nx-text-primary)]'
+                      ? 'border-[#22D3EE] bg-[#123044] text-[#67E8F9] ring-1 ring-[#164E63]'
+                      : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#0E7490] hover:text-[var(--nx-text-primary)]'
                   }`}
                 >
                   <span className="text-xs font-semibold">
@@ -441,8 +441,8 @@ function QuestionBankPageContent() {
                       onClick={() => handleSelectSubject(String(subj.id))}
                       className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[var(--nx-text-primary)] ring-1 ring-[#8B5CF6]/30'
-                          : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#8B5CF6]/40 hover:text-[var(--nx-text-primary)]'
+                          ? 'border-[#22D3EE] bg-[#123044] text-[#67E8F9] ring-1 ring-[#164E63]'
+                          : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#0E7490] hover:text-[var(--nx-text-primary)]'
                       }`}
                     >
                       <span className="text-xs font-semibold truncate">
@@ -511,7 +511,7 @@ function QuestionBankPageContent() {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
-                          <span className="font-semibold text-[#A78BFA]">
+                          <span className="font-semibold text-[#22D3EE]">
                             Score: {att.score} / {att.total_questions}
                           </span>
                           <span className="inline-flex items-center gap-1">
@@ -527,7 +527,7 @@ function QuestionBankPageContent() {
 
                         <Link
                           href={`/student/question-bank/attempts/${att.id}`}
-                          className="w-full min-h-10 px-3 rounded-xl bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                          className="w-full nx-btn nx-btn-secondary min-h-10 px-3 text-xs"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           View Review
@@ -561,7 +561,7 @@ function QuestionBankPageContent() {
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 font-semibold text-[#A78BFA]">
+                          <td className="py-3 px-4 font-semibold text-[#22D3EE]">
                             {att.score} / {att.total_questions}
                           </td>
                           <td className="py-3 px-4">
@@ -583,7 +583,7 @@ function QuestionBankPageContent() {
                           <td className="py-3 px-4 text-right">
                             <Link
                               href={`/student/question-bank/attempts/${att.id}`}
-                              className="px-3 py-1.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                              className="nx-btn nx-btn-secondary px-3 py-1.5 rounded-lg text-xs"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               View Review
@@ -690,7 +690,7 @@ function QuestionBankPageContent() {
                     <button
                       type="button"
                       onClick={() => setUploadOpen(true)}
-                      className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold transition-colors"
+                      className="nx-btn nx-btn-primary px-4 py-2 text-sm"
                     >
                       Insert Questions (.TXT)
                     </button>

@@ -197,7 +197,7 @@ export default function StudentAIChatPage() {
         <button
           type="button"
           onClick={handleNewChat}
-          className="flex-1 min-h-11 px-3 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors"
+          className="flex-1 nx-btn nx-btn-ai min-h-11 px-3 text-sm"
         >
           <Plus className="w-4 h-4" />
           New Chat
@@ -224,7 +224,7 @@ export default function StudentAIChatPage() {
               onClick={() => selectConversation(c.id)}
               className={`group flex items-center justify-between gap-2 px-3 min-h-11 rounded-xl cursor-pointer text-sm transition-colors border ${
                 activeId === c.id
-                  ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/30 text-[#A78BFA] font-medium'
+                  ? 'nx-nav-active font-medium'
                   : 'border-transparent text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)]'
               }`}
             >
@@ -273,7 +273,7 @@ export default function StudentAIChatPage() {
       <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--nx-bg-primary)]/40">
         <div className="px-3 sm:px-5 py-3 border-b border-[var(--nx-border)] flex items-center justify-between gap-2 bg-[var(--nx-card)] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#22D3EE] text-[#0B1020] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#164E63] border border-[#0E7490] text-[#67E8F9] flex items-center justify-center shrink-0">
               <Bot className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
@@ -295,7 +295,7 @@ export default function StudentAIChatPage() {
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              className="min-h-10 px-2.5 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/50 inline-flex items-center gap-1.5"
+              className="nx-btn nx-btn-secondary min-h-10 px-2.5 text-xs"
               aria-label="Open chat history"
             >
               <History className="w-4 h-4 text-[#22D3EE]" />
@@ -304,7 +304,7 @@ export default function StudentAIChatPage() {
             <button
               type="button"
               onClick={handleNewChat}
-              className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA]"
+              className="nx-btn nx-btn-ai min-h-10 min-w-10"
               aria-label="New chat"
             >
               <Plus className="w-4 h-4" />
@@ -319,7 +319,7 @@ export default function StudentAIChatPage() {
             </div>
           ) : messages.length === 0 ? (
             <div className="max-w-xl mx-auto text-center py-8 space-y-5">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#8B5CF6]/15 border border-[#22D3EE]/30 text-[#22D3EE] flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#164E63]/70 border border-[#0E7490] text-[#67E8F9] flex items-center justify-center">
                 <Sparkles className="w-7 h-7" />
               </div>
               <div>
@@ -354,14 +354,14 @@ export default function StudentAIChatPage() {
                   }`}
                 >
                   {!isUser && (
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#22D3EE] text-[#0B1020] flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-xl bg-[#164E63] border border-[#0E7490] text-[#67E8F9] flex items-center justify-center shrink-0 mt-0.5">
                       <Bot className="w-4 h-4" />
                     </div>
                   )}
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
                       isUser
-                        ? 'bg-[#8B5CF6] text-white rounded-tr-xs shadow-sm'
+                        ? 'bg-[#0891B2] text-white rounded-tr-xs shadow-sm'
                         : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] rounded-tl-xs markdown-body'
                     }`}
                   >
@@ -442,7 +442,7 @@ export default function StudentAIChatPage() {
               type="button"
               disabled={!input.trim() || sending}
               onClick={() => handleSend()}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white disabled:opacity-50 transition-colors shrink-0"
+              className="nx-btn nx-btn-primary min-h-11 min-w-11 shrink-0"
               aria-label="Send message"
             >
               <Send className="w-4 h-4" />

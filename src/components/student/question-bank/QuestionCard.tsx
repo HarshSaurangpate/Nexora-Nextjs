@@ -24,12 +24,12 @@ export default function QuestionCard({
   ];
 
   return (
-    <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 p-5 flex flex-col justify-between gap-4 transition-colors">
+    <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-5 flex flex-col justify-between gap-4 transition-colors">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {question.course_code && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                 {question.course_code}
               </span>
             )}
@@ -73,7 +73,7 @@ export default function QuestionCard({
               key={opt.key}
               className="px-3 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs sm:text-sm text-[var(--nx-text-primary)] flex items-start gap-2"
             >
-              <span className="font-bold text-[#A78BFA] shrink-0">
+              <span className="font-bold text-[#22D3EE] shrink-0">
                 {opt.key}.
               </span>
               <span className="break-words">{opt.text}</span>

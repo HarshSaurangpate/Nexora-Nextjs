@@ -130,7 +130,7 @@ export default function StudentDashboardPage() {
       label: 'Enrolled Courses',
       value: stats?.enrolled_courses ?? 0,
       icon: BookOpen,
-      color: 'bg-[#8B5CF6]/15 text-[#A78BFA]',
+      color: 'bg-[#123044] text-[#67E8F9]',
       to: '/student/courses',
     },
     {
@@ -158,7 +158,7 @@ export default function StudentDashboardPage() {
       label: 'Attendance',
       value: `${stats?.attendance_percentage ?? 100}%`,
       icon: CalendarCheck,
-      color: 'bg-[#8B5CF6]/15 text-[#C4B5FD]',
+      color: 'bg-[#164E63]/60 text-[#22D3EE]',
       to: '/student/attendance',
     },
     {
@@ -183,7 +183,7 @@ export default function StudentDashboardPage() {
         </div>
         <Link
           href="/student/ai-chat"
-          className="px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 self-start sm:self-auto transition-colors shadow-sm"
+          className="nx-btn nx-btn-ai px-4 py-2.5 text-sm self-start sm:self-auto"
         >
           <Bot className="w-4 h-4 text-[#22D3EE]" />
           Ask NEXORA AI
@@ -191,7 +191,7 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Selected Course Hero Banner */}
-      <div className="bg-[var(--nx-card)] rounded-2xl border border-[#8B5CF6]/30 p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[#164E63] p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           <div className="w-24 h-16 rounded-xl bg-white/95 border border-[var(--nx-border)] p-1.5 flex items-center justify-center shrink-0">
             {selectedCourse.thumbnail_url ? (
@@ -201,12 +201,12 @@ export default function StudentDashboardPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-7 h-7 text-[#8B5CF6]" />
+              <BookOpen className="w-7 h-7 text-[#22D3EE]" />
             )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-bold">
                 {selectedCourse.course_code}
               </span>
               {selectedCourse.category && (
@@ -232,7 +232,7 @@ export default function StudentDashboardPage() {
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center">
           <Link
             href="/student/modules"
-            className="px-3.5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-primary px-3.5 py-2 text-xs"
           >
             <Layers className="w-3.5 h-3.5" />
             Modules & Syllabus
@@ -252,7 +252,7 @@ export default function StudentDashboardPage() {
           </Link>
           <Link
             href="/student/select-course"
-            className="px-3.5 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/50 text-[var(--nx-text-primary)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-secondary px-3.5 py-2 text-xs"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
             Switch Course
@@ -268,7 +268,7 @@ export default function StudentDashboardPage() {
             <Link
               key={card.label}
               href={card.to}
-              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 p-5 transition-colors"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-5 transition-colors"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-[var(--nx-text-secondary)]">
@@ -327,14 +327,14 @@ export default function StudentDashboardPage() {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             href={`/student/question-bank?courseId=${selectedCourse.id}`}
-            className="px-4 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-secondary px-4 py-2 text-xs sm:text-sm"
           >
-            <HelpCircle className="w-4 h-4 text-[#A78BFA]" />
+            <HelpCircle className="w-4 h-4 text-[#22D3EE]" />
             Open Question Bank
           </Link>
           <Link
             href={`/student/question-bank?courseId=${selectedCourse.id}&action=upload`}
-            className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-primary px-4 py-2 text-xs sm:text-sm"
           >
             <Upload className="w-4 h-4" />
             Insert Questions
@@ -342,7 +342,7 @@ export default function StudentDashboardPage() {
           {(qbStats?.total_questions ?? 0) > 0 && (
             <Link
               href={`/student/question-bank?courseId=${selectedCourse.id}&action=quiz`}
-              className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="nx-btn nx-btn-success px-4 py-2 text-xs sm:text-sm"
             >
               <PlayCircle className="w-4 h-4" />
               Take Quiz
@@ -385,7 +385,7 @@ export default function StudentDashboardPage() {
                   <Bar
                     dataKey="progress_percentage"
                     name="Completion %"
-                    fill="#8B5CF6"
+                    fill="#0891B2"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

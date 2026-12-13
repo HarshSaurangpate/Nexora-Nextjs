@@ -46,7 +46,7 @@ export default function QuestionBankHeader({
     <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#8B5CF6]/15 text-[#A78BFA] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#123044] text-[#22D3EE] border border-[#164E63] flex items-center justify-center shrink-0">
             <HelpCircle className="w-6 h-6" />
           </div>
           <div>
@@ -64,10 +64,10 @@ export default function QuestionBankHeader({
           <button
             type="button"
             onClick={onToggleHistory}
-            className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+            className={`nx-btn px-3.5 py-2.5 text-xs sm:text-sm ${
               showHistory
-                ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
-                : 'bg-[var(--nx-elevated)] text-[var(--nx-text-primary)] border-[var(--nx-border)] hover:border-[#8B5CF6]/40'
+                ? 'nx-btn-primary'
+                : 'nx-btn-secondary'
             }`}
           >
             <History className="w-4 h-4" />
@@ -78,7 +78,7 @@ export default function QuestionBankHeader({
             type="button"
             onClick={onOpenQuizConfig}
             disabled={!hasQuestions}
-            className="px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            className="nx-btn nx-btn-success px-4 py-2.5 text-xs sm:text-sm"
           >
             <PlayCircle className="w-4 h-4" />
             Take Quiz
@@ -87,7 +87,7 @@ export default function QuestionBankHeader({
           <button
             type="button"
             onClick={onOpenUpload}
-            className="px-4 py-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-primary px-4 py-2.5 text-xs sm:text-sm"
           >
             <Upload className="w-4 h-4" />
             Insert Questions

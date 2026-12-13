@@ -38,7 +38,7 @@ export default function QuestionFilters({
             onClick={() => onFilterTabChange(tab.id)}
             className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
               filterTab === tab.id
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
