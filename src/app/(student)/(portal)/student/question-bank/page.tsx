@@ -487,8 +487,57 @@ function QuestionBankPageContent() {
                   description="Take a Practice, Quick, or Random quiz from this course Question Bank to track your scores."
                 />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                <>
+                  <div className="md:hidden space-y-3">
+                    {attempts.map((att) => (
+                      <div
+                        key={att.id}
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-semibold text-sm text-slate-900 capitalize block">
+                              {att.quiz_mode} Quiz
+                            </span>
+                            {(att.subject_title || att.set_title) && (
+                              <span className="block text-xs text-slate-500 mt-0.5 break-words">
+                                {att.subject_title || att.set_title}
+                              </span>
+                            )}
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold shrink-0">
+                            {Number(att.percentage).toFixed(0)}%
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                          <span className="font-semibold text-indigo-600">
+                            Score: {att.score} / {att.total_questions}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5" />
+                            {att.time_taken}s
+                          </span>
+                          <span>
+                            {att.submitted_at
+                              ? new Date(att.submitted_at).toLocaleDateString()
+                              : '-'}
+                          </span>
+                        </div>
+
+                        <Link
+                          href={`/student/question-bank/attempts/${att.id}`}
+                          className="w-full min-h-10 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          View Review
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                         <th className="py-3 px-4">Mode / Subject</th>
@@ -545,6 +594,7 @@ function QuestionBankPageContent() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
           ) : (
@@ -660,7 +710,7 @@ function QuestionBankPageContent() {
                   </div>
 
                   {pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-between pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                       <p className="text-xs text-slate-500">
                         Page {pagination.page} of {pagination.totalPages} (
                         {pagination.total} total)
@@ -670,7 +720,7 @@ function QuestionBankPageContent() {
                           type="button"
                           disabled={pagination.page <= 1}
                           onClick={() => setPage((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
+                          className="px-3.5 min-h-10 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                           Previous
@@ -683,7 +733,7 @@ function QuestionBankPageContent() {
                               Math.min(pagination.totalPages, p + 1)
                             )
                           }
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
+                          className="px-3.5 min-h-10 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
                         >
                           Next
                           <ChevronRight className="w-3.5 h-3.5" />

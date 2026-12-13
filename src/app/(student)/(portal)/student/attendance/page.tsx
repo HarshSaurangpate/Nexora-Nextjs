@@ -147,7 +147,7 @@ export default function StudentAttendancePage() {
         <select
           value={courseFilter}
           onChange={(e) => setCourseFilter(e.target.value)}
-          className="px-3.5 py-2 bg-white rounded-xl border border-slate-200 text-sm"
+          className="w-full sm:w-auto px-3.5 py-2.5 bg-white rounded-xl border border-slate-200 text-sm"
         >
           <option value="">All Courses</option>
           {stats.map((s) => (
@@ -166,7 +166,32 @@ export default function StudentAttendancePage() {
         />
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-slate-100">
+            {records.map((rec) => (
+              <div
+                key={rec.id}
+                className="p-4 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {new Date(rec.date).toLocaleDateString()}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5 break-words">
+                    {rec.course_code} — {rec.course_title}
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize shrink-0 ${statusBadge(
+                    rec.status
+                  )}`}
+                >
+                  {rec.status}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">

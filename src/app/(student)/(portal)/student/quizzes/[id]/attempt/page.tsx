@@ -185,17 +185,19 @@ export default function QuizAttemptPage() {
   const answeredCount = Object.keys(answers).length;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">{quiz?.title}</h1>
+    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-slate-900 break-words">
+            {quiz?.title}
+          </h1>
           <p className="text-xs text-slate-500">
             Question {currentIndex + 1} of {questions.length} • {answeredCount}{' '}
             answered
           </p>
         </div>
         <div
-          className={`px-4 py-2 rounded-xl font-mono text-sm font-bold inline-flex items-center gap-2 ${
+          className={`px-3.5 py-2 rounded-xl font-mono text-sm font-bold inline-flex items-center gap-2 shrink-0 ${
             timeLeft !== null && timeLeft < 60
               ? 'bg-red-50 text-red-600 border border-red-200'
               : 'bg-indigo-50 text-indigo-700'
@@ -206,8 +208,40 @@ export default function QuizAttemptPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-6 flex flex-col justify-between min-h-[340px]">
+      {/* Compact Mobile Question Map */}
+      <div className="lg:hidden bg-white rounded-2xl border border-slate-200/80 p-3 space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+          <span>Question Navigator</span>
+          <span>
+            {answeredCount}/{questions.length} answered
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {questions.map((q, idx) => {
+            const isAnswered = Boolean(answers[q.id]);
+            const isCurrent = idx === currentIndex;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                className={`min-w-9 h-9 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
+                  isCurrent
+                    ? 'bg-indigo-600 text-white'
+                    : isAnswered
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 flex flex-col justify-between min-h-[300px] sm:min-h-[340px]">
           <div>
             <div className="flex items-center justify-between mb-4">
               <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
@@ -261,12 +295,12 @@ export default function QuizAttemptPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-6 mt-6 border-t border-slate-100">
+          <div className="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-slate-100">
             <button
               type="button"
               disabled={currentIndex === 0}
               onClick={() => setCurrentIndex((i) => i - 1)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"
+              className="px-4 min-h-11 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1"
             >
               <ChevronLeft className="w-4 h-4" /> Previous
             </button>
@@ -275,7 +309,7 @@ export default function QuizAttemptPage() {
               <button
                 type="button"
                 onClick={() => setCurrentIndex((i) => i + 1)}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-1"
+                className="px-5 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-1"
               >
                 Next <ChevronRight className="w-4 h-4" />
               </button>
@@ -284,7 +318,7 @@ export default function QuizAttemptPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => handleSubmitQuiz(false)}
-                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                className="px-5 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Send className="w-4 h-4" />
                 {submitting ? 'Submitting...' : 'Submit Quiz'}
