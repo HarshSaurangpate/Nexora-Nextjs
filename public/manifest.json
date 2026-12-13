@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "EduSphere",
-  "short_name": "EduSphere",
-  "description": "A modern educational platform for students and teachers to manage courses, learning materials, assignments, attendance and assessments.",
+  "name": "NEXORA",
+  "short_name": "NEXORA",
+  "description": "An intelligent learning ecosystem powered by AI.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#4f46e5",
-  "background_color": "#f8fafc",
+  "theme_color": "#0B1020",
+  "background_color": "#0B1020",
   "categories": ["education", "productivity"],
   "shortcuts": [
     {

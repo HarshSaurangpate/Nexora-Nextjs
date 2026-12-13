@@ -111,43 +111,45 @@ export default function ProfileView() {
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
             Account Settings
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage your profile information and password
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-1">
+            Manage your profile information and security credentials
           </p>
         </div>
         <InstallButton />
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white text-xl font-bold flex items-center justify-center shrink-0">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 flex items-center gap-4">
+        <div className="w-14 h-14 rounded-2xl bg-[#8B5CF6] text-white text-xl font-bold flex items-center justify-center shrink-0">
           {(user?.full_name || 'U').charAt(0).toUpperCase()}
         </div>
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] truncate">
             {user?.full_name}
           </h2>
-          <p className="text-sm text-slate-500">{user?.email}</p>
-          <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 capitalize">
+          <p className="text-sm text-[var(--nx-text-secondary)] truncate">
+            {user?.email}
+          </p>
+          <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 capitalize">
             <Shield className="w-3 h-3" />
             {user?.role}
           </span>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
-        <h3 className="text-base font-semibold text-slate-900 mb-4">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6">
+        <h3 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
           Personal Information
         </h3>
         <form onSubmit={handleProfileUpdate} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
               Full Name
             </label>
             <div className="relative">
-              <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <UserIcon className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 required
@@ -155,17 +157,17 @@ export default function ProfileView() {
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, full_name: e.target.value })
                 }
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full pl-10 pr-4 py-2.5 nx-input text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
@@ -173,7 +175,7 @@ export default function ProfileView() {
                 onChange={(e) =>
                   setProfileForm({ ...profileForm, email: e.target.value })
                 }
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full pl-10 pr-4 py-2.5 nx-input text-sm"
               />
             </div>
           </div>
@@ -182,7 +184,7 @@ export default function ProfileView() {
             <button
               type="submit"
               disabled={savingProfile}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 transition-colors disabled:opacity-60"
+              className="px-4 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl flex items-center gap-2 transition-colors disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
               {savingProfile ? 'Saving...' : 'Save Changes'}
@@ -191,24 +193,24 @@ export default function ProfileView() {
         </form>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6">
         <div className="mb-4">
-          <h3 className="text-base font-semibold text-slate-900">
+          <h3 className="text-base font-semibold text-[var(--nx-text-primary)]">
             Change Password
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5">
             Email verification is required to update your password. A 6-digit
-            OTP will be sent to <strong>{user?.email}</strong>.
+            OTP will be sent to <strong className="text-[var(--nx-text-primary)]">{user?.email}</strong>.
           </p>
         </div>
 
         <form onSubmit={handlePasswordChange} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
               Current Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
@@ -219,14 +221,14 @@ export default function ProfileView() {
                     current_password: e.target.value,
                   })
                 }
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full pl-10 pr-4 py-2.5 nx-input text-sm"
               />
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
                 New Password
               </label>
               <input
@@ -239,11 +241,11 @@ export default function ProfileView() {
                     new_password: e.target.value,
                   })
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 nx-input text-sm"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
                 Confirm New Password
               </label>
               <input
@@ -256,19 +258,19 @@ export default function ProfileView() {
                     confirm_password: e.target.value,
                   })
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 nx-input text-sm"
               />
             </div>
           </div>
           <PasswordRequirements password={passwordForm.new_password} />
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
               Email Verification Code (OTP)
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="relative flex-1 min-w-0">
+                <KeyRound className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   inputMode="numeric"
@@ -282,14 +284,14 @@ export default function ProfileView() {
                     })
                   }
                   placeholder="Enter 6-digit OTP"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full pl-10 pr-4 py-2.5 nx-input text-sm tracking-widest font-semibold"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSendPasswordOtp}
                 disabled={sendingOtp || cooldown > 0}
-                className="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors"
+                className="px-4 min-h-11 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors shrink-0"
               >
                 {sendingOtp
                   ? 'Sending OTP...'
@@ -306,7 +308,7 @@ export default function ProfileView() {
             <button
               type="submit"
               disabled={savingPassword}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+              className="px-4 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
             >
               {savingPassword ? 'Updating...' : 'Verify & Update Password'}
             </button>

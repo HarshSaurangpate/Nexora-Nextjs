@@ -43,7 +43,7 @@ interface MessageComposerProps {
   ) => Promise<boolean>;
 }
 
-const getDraftKey = (courseId: number) => `edusphere_chat_draft_${courseId}`;
+const getDraftKey = (courseId: number) => `nexora_chat_draft_${courseId}`;
 
 export default function MessageComposer({
   courseId,

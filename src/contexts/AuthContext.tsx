@@ -29,12 +29,17 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const getCourseStorageKey = (userId?: number) =>
+  userId ? `nexora_selected_course_${userId}` : 'nexora_selected_course';
+
+const getLegacyCourseStorageKey = (userId?: number) =>
   userId ? `edusphere_selected_course_${userId}` : 'edusphere_selected_course';
 
 const readSavedCourse = (userId?: number): Course | null => {
   if (!userId || typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(getCourseStorageKey(userId));
+    const raw =
+      window.localStorage.getItem(getCourseStorageKey(userId)) ||
+      window.localStorage.getItem(getLegacyCourseStorageKey(userId));
     return raw ? (JSON.parse(raw) as Course) : null;
   } catch {
     return null;

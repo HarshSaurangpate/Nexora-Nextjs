@@ -12,19 +12,19 @@ export function AssignmentStatusBadge({
   const styles: Record<string, { label: string; cls: string }> = {
     published: {
       label: 'Published',
-      cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      cls: 'bg-emerald-500/15 text-[#10B981] border-emerald-500/30',
     },
     draft: {
       label: 'Draft',
-      cls: 'bg-amber-50 text-amber-700 border-amber-200',
+      cls: 'bg-amber-500/15 text-[#F59E0B] border-amber-500/30',
     },
     closed: {
       label: 'Closed',
-      cls: 'bg-slate-100 text-slate-700 border-slate-300',
+      cls: 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border-[var(--nx-border)]',
     },
     archived: {
       label: 'Archived',
-      cls: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+      cls: 'bg-[var(--nx-bg-secondary)] text-[var(--nx-text-secondary)]/70 border-[var(--nx-border)]',
     },
   };
   const cfg = styles[normalized] ?? styles.published;
@@ -47,27 +47,27 @@ export function SubmissionStatusBadge({
   const styles: Record<string, { label: string; cls: string }> = {
     not_submitted: {
       label: 'Not Submitted',
-      cls: 'bg-slate-100 text-slate-600 border-slate-200',
+      cls: 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border-[var(--nx-border)]',
     },
     submitted: {
       label: 'Submitted',
-      cls: 'bg-blue-50 text-blue-700 border-blue-200',
+      cls: 'bg-cyan-500/15 text-[#22D3EE] border-cyan-500/30',
     },
     under_evaluation: {
       label: 'Under Evaluation',
-      cls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      cls: 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30',
     },
     evaluated: {
       label: 'Evaluated',
-      cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      cls: 'bg-emerald-500/15 text-[#10B981] border-emerald-500/30',
     },
     incomplete: {
       label: 'Incomplete',
-      cls: 'bg-rose-50 text-rose-700 border-rose-200',
+      cls: 'bg-rose-500/15 text-[#F43F5E] border-rose-500/30',
     },
     needs_resubmission: {
       label: 'Needs Resubmission',
-      cls: 'bg-amber-50 text-amber-800 border-amber-300',
+      cls: 'bg-amber-500/15 text-[#F59E0B] border-amber-500/30',
     },
   };
 
@@ -80,7 +80,7 @@ export function SubmissionStatusBadge({
         {cfg.label}
       </span>
       {Boolean(isLate) && (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-[#F59E0B] border border-amber-500/30">
           Late
         </span>
       )}

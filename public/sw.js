@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edusphere-static-v3';
+const CACHE_NAME = 'nexora-static-v1';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
