@@ -55,21 +55,21 @@ export default function ReportMessageDialog({
     >
       {message && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-            <p className="font-semibold text-slate-800 mb-1">
+          <div className="p-3 rounded-xl bg-[var(--nx-bg-secondary)] border border-[var(--nx-border)] text-xs text-[var(--nx-text-secondary)]">
+            <p className="font-semibold text-[var(--nx-text-primary)] mb-1">
               Message by {message.sender_name}:
             </p>
             <p className="line-clamp-3 break-words">{message.content}</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Reason *
             </label>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value as ChatReportReason)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+              className="w-full px-3.5 py-2.5 nx-input text-sm"
             >
               {REASONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -80,7 +80,7 @@ export default function ReportMessageDialog({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Additional Details (optional)
             </label>
             <textarea
@@ -89,7 +89,7 @@ export default function ReportMessageDialog({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Explain why this message violates course guidelines..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3.5 py-2.5 nx-input text-sm"
             />
           </div>
 
@@ -97,14 +97,14 @@ export default function ReportMessageDialog({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
+              className="px-4 min-h-10 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="px-4 min-h-10 text-sm font-semibold text-white bg-[#F43F5E] hover:bg-rose-600 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-60"
             >
               <Flag className="w-4 h-4" />
               {submitting ? 'Submitting...' : 'Submit Report'}

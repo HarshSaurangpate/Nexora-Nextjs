@@ -2,7 +2,7 @@ import { AppError } from '@/lib/api/error-handler';
 import { AIMessage } from '@/types';
 import { aiRepository } from './ai.repository';
 
-const SYSTEM_INSTRUCTION = `You are EduSphere AI Assistant, an intelligent educational tutor built into the EduSphere Learning Management System.
+const SYSTEM_INSTRUCTION = `You are NEXORA AI Assistant, an intelligent educational tutor built into NEXORA ("Learn Beyond Boundaries.").
 You help students with:
 - Explaining academic and programming concepts clearly with step-by-step reasoning and code blocks
 - Breaking down difficult topics into simple, approachable language
@@ -395,7 +395,7 @@ export const aiService = {
       lower.includes('hi') ||
       lower.includes('hey')
     ) {
-      return `Hello! 👋 I'm **EduSphere AI Assistant**.
+      return `Hello! 👋 I'm **NEXORA AI Assistant**.
 
 I can help you with:
 - 📚 **Concept Explanations** — Ask about algorithms, databases, web dev, or any subject
@@ -432,7 +432,7 @@ console.log(stack.pop()); // 20 (Last-In, First-Out)
 > **Note:** Configure \`GEMINI_API_KEY\` in \`.env\` for dynamic topic-specific MCQ generation.`;
     }
 
-    return `### EduSphere AI Study Assistant
+    return `### NEXORA AI Study Assistant
 
 You asked about: **"${message.substring(0, 120)}"**
 

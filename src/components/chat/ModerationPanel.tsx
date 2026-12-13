@@ -165,14 +165,14 @@ export default function ModerationPanel({
       maxWidth="max-w-3xl"
     >
       <div className="space-y-4">
-        <div className="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl">
+        <div className="inline-flex flex-wrap bg-[var(--nx-bg-secondary)] border border-[var(--nx-border)] p-1 rounded-xl">
           <button
             type="button"
             onClick={() => setTab('reports')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'reports'
-                ? 'bg-white text-indigo-700 shadow-2xs'
-                : 'text-slate-600'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5" />
@@ -183,8 +183,8 @@ export default function ModerationPanel({
             onClick={() => setTab('blocked')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'blocked'
-                ? 'bg-white text-indigo-700 shadow-2xs'
-                : 'text-slate-600'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             <Ban className="w-3.5 h-3.5" />
@@ -195,8 +195,8 @@ export default function ModerationPanel({
             onClick={() => setTab('logs')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'logs'
-                ? 'bg-white text-indigo-700 shadow-2xs'
-                : 'text-slate-600'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -207,8 +207,8 @@ export default function ModerationPanel({
             onClick={() => setTab('guidelines')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'guidelines'
-                ? 'bg-white text-indigo-700 shadow-2xs'
-                : 'text-slate-600'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ export default function ModerationPanel({
           <Loader text="Loading moderation panel..." />
         ) : tab === 'reports' ? (
           reports.length === 0 ? (
-            <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
+            <p className="text-sm text-[var(--nx-text-secondary)] text-center py-8 border border-dashed border-[var(--nx-border)] rounded-xl">
               No reported messages in this course.
             </p>
           ) : (
@@ -228,40 +228,40 @@ export default function ModerationPanel({
               {reports.map((rep) => (
                 <div
                   key={rep.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5"
+                  className="p-4 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold capitalize">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-[#F59E0B] border border-amber-500/30 font-semibold capitalize">
                         {rep.reason.replace('_', ' ')}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold capitalize">
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] font-semibold capitalize">
                         {rep.status.replace('_', ' ')}
                       </span>
                       {rep.course_code && (
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 font-semibold">
                           {rep.course_code}
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[var(--nx-text-secondary)]">
                       {new Date(rep.created_at).toLocaleString()}
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-600">
-                    Reported by <strong>{rep.reporter_name}</strong> against{' '}
-                    <strong>{rep.sender_name}</strong>
+                  <p className="text-xs text-[var(--nx-text-secondary)]">
+                    Reported by <strong className="text-[var(--nx-text-primary)]">{rep.reporter_name}</strong> against{' '}
+                    <strong className="text-[var(--nx-text-primary)]">{rep.sender_name}</strong>
                   </p>
 
-                  <div className="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-800">
+                  <div className="p-3 rounded-lg bg-[var(--nx-card)] border border-[var(--nx-border)] text-xs text-[var(--nx-text-primary)]">
                     {rep.message_is_deleted
                       ? '[Message already deleted]'
                       : rep.message_content}
                   </div>
 
                   {rep.description && (
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-[var(--nx-text-secondary)]">
                       Note: {rep.description}
                     </p>
                   )}
@@ -283,7 +283,7 @@ export default function ModerationPanel({
                               }),
                           })
                         }
-                        className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+                        className="px-3 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-rose-600 text-white text-xs font-semibold"
                       >
                         Delete &amp; Resolve
                       </button>
@@ -303,7 +303,7 @@ export default function ModerationPanel({
                               }),
                           })
                         }
-                        className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+                        className="px-3 py-1.5 rounded-lg bg-[var(--nx-elevated)] hover:border-[#F43F5E]/50 border border-[var(--nx-border)] text-[var(--nx-text-primary)] text-xs font-semibold"
                       >
                         Delete + Block Student
                       </button>
@@ -313,7 +313,7 @@ export default function ModerationPanel({
                         onClick={() =>
                           handleReviewReport(rep, { status: 'resolved' })
                         }
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Resolve
                       </button>
@@ -323,7 +323,7 @@ export default function ModerationPanel({
                         onClick={() =>
                           handleReviewReport(rep, { status: 'rejected' })
                         }
-                        className="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)] text-xs font-semibold inline-flex items-center gap-1"
                       >
                         <XCircle className="w-3.5 h-3.5" /> Dismiss
                       </button>
@@ -335,7 +335,7 @@ export default function ModerationPanel({
           )
         ) : tab === 'blocked' ? (
           blockedUsers.length === 0 ? (
-            <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
+            <p className="text-sm text-[var(--nx-text-secondary)] text-center py-8 border border-dashed border-[var(--nx-border)] rounded-xl">
               No blocked students in this course.
             </p>
           ) : (
@@ -345,28 +345,28 @@ export default function ModerationPanel({
                 return (
                   <div
                     key={blk.id}
-                    className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">
+                        <span className="text-sm font-bold text-[var(--nx-text-primary)]">
                           {blk.student_name}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             active
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-rose-500/15 text-[#F43F5E]'
+                              : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
                           }`}
                         >
                           {active ? 'Blocked' : 'Unblocked'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500">{blk.student_email}</p>
-                      <p className="text-xs text-slate-700">
+                      <p className="text-xs text-[var(--nx-text-secondary)]">{blk.student_email}</p>
+                      <p className="text-xs text-[var(--nx-text-primary)]">
                         <strong>Reason:</strong> {blk.reason}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-[var(--nx-text-secondary)]/80">
                         Blocked {new Date(blk.blocked_at).toLocaleString()}
                         {blk.unblocked_at
                           ? ` • Unblocked ${new Date(
@@ -388,7 +388,7 @@ export default function ModerationPanel({
                             onExecute: () => handleUnblock(blk.id),
                           })
                         }
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
+                        className="px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
                       >
                         <Unlock className="w-3.5 h-3.5" />
                         Unblock Student
@@ -400,36 +400,36 @@ export default function ModerationPanel({
             </div>
           )
         ) : tab === 'guidelines' ? (
-          <div className="space-y-3 text-xs sm:text-sm text-slate-700">
-            <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-1.5">
-              <h4 className="font-bold text-indigo-900">
-                EduSphere Course Community Standards
+          <div className="space-y-3 text-xs sm:text-sm text-[var(--nx-text-secondary)]">
+            <div className="p-4 rounded-xl border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 space-y-1.5">
+              <h4 className="font-bold text-[#A78BFA]">
+                NEXORA Course Community Standards
               </h4>
-              <p className="text-slate-600 leading-relaxed">
+              <p className="text-[var(--nx-text-secondary)] leading-relaxed">
                 This community room is shared by enrolled students and assigned
                 instructors for {courseTitle} to collaborate respectfully on
                 course concepts, technical doubts, and peer solutions.
               </p>
             </div>
-            <ul className="space-y-2 p-4 rounded-xl border border-slate-200 bg-white list-disc list-inside text-xs text-slate-600 leading-relaxed">
+            <ul className="space-y-2 p-4 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] list-disc list-inside text-xs text-[var(--nx-text-secondary)] leading-relaxed">
               <li>
-                <strong>Respectful Conduct:</strong> Abusive language,
+                <strong className="text-[var(--nx-text-primary)]">Respectful Conduct:</strong> Abusive language,
                 harassment, hate speech, and personal attacks are strictly
                 prohibited and filtered server-side.
               </li>
               <li>
-                <strong>Academic Integrity &amp; Accuracy:</strong> Share
+                <strong className="text-[var(--nx-text-primary)]">Academic Integrity &amp; Accuracy:</strong> Share
                 verifiable code snippets, clear explanations, and safe HTTPS
                 documentation links; avoid misinformation or spam.
               </li>
               <li>
-                <strong>Doubt Resolution:</strong> Reply directly to doubts.
+                <strong className="text-[var(--nx-text-primary)]">Doubt Resolution:</strong> Reply directly to doubts.
                 Original authors and instructors can mark{' '}
                 <em>Accepted Solutions</em>, and instructors can badge answers
                 as <em>Verified by Teacher</em>.
               </li>
               <li>
-                <strong>Course-Scoped Moderation:</strong> Blocking restricts
+                <strong className="text-[var(--nx-text-primary)]">Course-Scoped Moderation:</strong> Blocking restricts
                 participation only inside this course&apos;s chat room and does
                 not suspend a student&apos;s LMS account or other courses. All
                 moderation actions are logged for accountability.
@@ -437,7 +437,7 @@ export default function ModerationPanel({
             </ul>
           </div>
         ) : logs.length === 0 ? (
-          <p className="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-200 rounded-xl">
+          <p className="text-sm text-[var(--nx-text-secondary)] text-center py-8 border border-dashed border-[var(--nx-border)] rounded-xl">
             No moderation history recorded yet.
           </p>
         ) : (
@@ -445,29 +445,29 @@ export default function ModerationPanel({
             {logs.map((log) => (
               <div
                 key={log.id}
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 text-xs flex flex-wrap items-center justify-between gap-2"
+                className="p-3 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] text-xs flex flex-wrap items-center justify-between gap-2"
               >
                 <div>
-                  <span className="font-bold uppercase tracking-wider text-indigo-700">
+                  <span className="font-bold uppercase tracking-wider text-[#22D3EE]">
                     {log.action.replace('_', ' ')}
                   </span>
                   {log.target_user_name && (
-                    <span className="text-slate-700">
+                    <span className="text-[var(--nx-text-primary)]">
                       {' '}
                       • User: <strong>{log.target_user_name}</strong>
                     </span>
                   )}
                   {log.actor_name && (
-                    <span className="text-slate-500">
+                    <span className="text-[var(--nx-text-secondary)]">
                       {' '}
                       (by {log.actor_name})
                     </span>
                   )}
                   {log.details && (
-                    <p className="text-slate-600 mt-0.5">{log.details}</p>
+                    <p className="text-[var(--nx-text-secondary)] mt-0.5">{log.details}</p>
                   )}
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[var(--nx-text-secondary)]/80">
                   {new Date(log.created_at).toLocaleString()}
                 </span>
               </div>

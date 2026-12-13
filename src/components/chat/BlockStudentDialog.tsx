@@ -61,20 +61,20 @@ export default function BlockStudentDialog({
     >
       {target && (
         <form onSubmit={handleConfirm} className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-1">
-            <p className="font-semibold">
+          <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-[#F8FAFC] space-y-1">
+            <p className="font-semibold text-[#F43F5E]">
               Confirm Block: {target.studentName}
             </p>
-            <p className="text-red-800">
+            <p className="text-[var(--nx-text-secondary)]">
               This will prevent {target.studentName} from sending, editing, or
-              reacting to messages in <strong>{target.courseTitle}</strong>.
+              reacting to messages in <strong className="text-[var(--nx-text-primary)]">{target.courseTitle}</strong>.
               Their access to other courses and LMS features will remain
               unaffected.
             </p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Reason for Blocking *
             </label>
             <textarea
@@ -85,7 +85,7 @@ export default function BlockStudentDialog({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g., Repeated abusive language after warning..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full px-3.5 py-2.5 nx-input text-sm"
             />
           </div>
 
@@ -93,14 +93,14 @@ export default function BlockStudentDialog({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
+              className="px-4 min-h-10 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || reason.trim().length < 3}
-              className="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="px-4 min-h-10 text-sm font-semibold text-white bg-[#F43F5E] hover:bg-rose-600 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-60"
             >
               <Ban className="w-4 h-4" />
               {submitting ? 'Blocking...' : 'Block from Chat'}

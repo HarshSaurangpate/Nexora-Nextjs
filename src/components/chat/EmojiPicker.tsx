@@ -24,7 +24,7 @@ export default function EmojiPicker({
 }) {
   return (
     <div
-      className="grid grid-cols-6 gap-1 p-2 bg-white rounded-xl border border-slate-200 shadow-lg w-52"
+      className="grid grid-cols-6 gap-1 p-2 bg-[var(--nx-elevated)] rounded-xl border border-[var(--nx-border)] shadow-2xl w-52"
       role="menu"
       aria-label="Emoji picker"
     >
@@ -33,7 +33,7 @@ export default function EmojiPicker({
           key={emoji}
           type="button"
           onClick={() => onSelect(emoji)}
-          className="w-7 h-7 rounded-lg hover:bg-indigo-50 flex items-center justify-center text-base transition-colors"
+          className="w-7 h-7 rounded-lg hover:bg-[#8B5CF6]/20 flex items-center justify-center text-base transition-colors"
         >
           {emoji}
         </button>

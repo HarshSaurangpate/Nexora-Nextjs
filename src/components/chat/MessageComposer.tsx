@@ -196,14 +196,14 @@ export default function MessageComposer({
 
   if (isBlocked) {
     return (
-      <div className="bg-red-50 border-t border-red-200 p-4 flex items-start gap-3 shrink-0">
-        <Lock className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-        <div className="text-xs sm:text-sm text-red-900">
-          <p className="font-semibold">
+      <div className="bg-rose-500/15 border-t border-rose-500/30 p-4 flex items-start gap-3 shrink-0">
+        <Lock className="w-5 h-5 text-[#F43F5E] shrink-0 mt-0.5" />
+        <div className="text-xs sm:text-sm text-[var(--nx-text-primary)]">
+          <p className="font-semibold text-[#F43F5E]">
             You have been blocked from posting in this course community chat.
           </p>
           {blockReason && (
-            <p className="text-red-700 mt-0.5">Reason: {blockReason}</p>
+            <p className="text-[var(--nx-text-secondary)] mt-0.5">Reason: {blockReason}</p>
           )}
         </div>
       </div>
@@ -211,11 +211,11 @@ export default function MessageComposer({
   }
 
   return (
-    <div className="bg-white border-t border-slate-200 p-3 sm:p-4 space-y-2.5 shrink-0">
+    <div className="bg-[var(--nx-card)] border-t border-[var(--nx-border)] p-3 sm:p-4 space-y-2.5 shrink-0">
       {replyTo && !editingMessage && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-900">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-xs text-[var(--nx-text-primary)]">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Reply className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <Reply className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
             <span className="truncate">
               Replying to <strong>{replyTo.sender_name}</strong>:{' '}
               {replyTo.content}
@@ -224,7 +224,7 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={onCancelReply}
-            className="p-0.5 rounded hover:bg-indigo-100"
+            className="p-1 rounded hover:bg-[#8B5CF6]/20"
             aria-label="Cancel reply"
           >
             <X className="w-3.5 h-3.5" />
@@ -233,9 +233,9 @@ export default function MessageComposer({
       )}
 
       {editingMessage && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-[#F59E0B]">
           <div className="flex items-center gap-1.5">
-            <Edit2 className="w-3.5 h-3.5 text-amber-600" />
+            <Edit2 className="w-3.5 h-3.5" />
             <span>Editing your message</span>
           </div>
           <button
@@ -252,7 +252,7 @@ export default function MessageComposer({
       )}
 
       {isOffline && (
-        <div className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+        <div className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-[#F59E0B]">
           You are offline. Drafts are saved locally — reconnect to deliver your
           message.
         </div>
@@ -268,7 +268,7 @@ export default function MessageComposer({
                 setMessageType(e.target.value as ChatMessageType)
               }
               aria-label="Message type"
-              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700"
+              className="px-2.5 py-1.5 rounded-lg border border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] text-xs font-medium text-[var(--nx-text-primary)]"
             >
               <option value="text">Discussion</option>
               <option value="question">Technical Doubt</option>
@@ -284,10 +284,10 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={() => setShowCode((s) => !s)}
-            className={`px-2.5 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
               showCode
-                ? 'bg-slate-800 text-white border-slate-800'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-[#22D3EE]/15 text-[#22D3EE] border-[#22D3EE]/40'
+                : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             <Code2 className="w-3.5 h-3.5" />
@@ -297,10 +297,10 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={() => setShowLink((s) => !s)}
-            className={`px-2.5 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
               showLink
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             <LinkIcon className="w-3.5 h-3.5" />
@@ -312,7 +312,7 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={() => setEmojiOpen((o) => !o)}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="p-2 rounded-lg border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[#22D3EE]"
             title="Insert emoji"
             aria-label="Insert emoji"
           >
@@ -332,12 +332,12 @@ export default function MessageComposer({
       </div>
 
       {showCode && (
-        <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <div className="p-2.5 rounded-xl bg-[#090D1A] border border-[var(--nx-border)] space-y-2">
           <div className="flex items-center justify-between gap-2">
             <select
               value={codeLanguage}
               onChange={(e) => setCodeLanguage(e.target.value)}
-              className="px-2 py-1 rounded bg-slate-800 text-slate-200 text-xs font-mono border border-slate-700"
+              className="px-2 py-1 rounded bg-[#151D32] text-[#22D3EE] text-xs font-mono border border-[#26324A]"
             >
               <option value="javascript">JavaScript</option>
               <option value="typescript">TypeScript</option>
@@ -355,7 +355,7 @@ export default function MessageComposer({
                 setShowCode(false);
                 setCodeSnippet('');
               }}
-              className="text-xs text-slate-400 hover:text-white"
+              className="text-xs text-[var(--nx-text-secondary)] hover:text-white"
             >
               Remove
             </button>
@@ -365,7 +365,7 @@ export default function MessageComposer({
             value={codeSnippet}
             onChange={(e) => setCodeSnippet(e.target.value)}
             placeholder="Paste or type your code snippet here (indentation is preserved)..."
-            className="w-full bg-slate-950 text-slate-100 font-mono text-xs p-2.5 rounded-lg border border-slate-800 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-[#0B1020] text-[#F8FAFC] font-mono text-xs p-2.5 rounded-lg border border-[#26324A] focus:outline-none focus:border-[#8B5CF6]"
           />
         </div>
       )}
@@ -377,7 +377,7 @@ export default function MessageComposer({
             value={resourceUrl}
             onChange={(e) => setResourceUrl(e.target.value)}
             placeholder="https://docs.example.com/guide"
-            className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm"
+            className="flex-1 min-w-0 px-3 py-1.5 nx-input text-xs sm:text-sm"
           />
           <button
             type="button"
@@ -385,7 +385,7 @@ export default function MessageComposer({
               setShowLink(false);
               setResourceUrl('');
             }}
-            className="text-xs text-slate-500 hover:text-slate-800"
+            className="text-xs text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]"
           >
             Remove
           </button>
@@ -400,13 +400,13 @@ export default function MessageComposer({
           onChange={(e) => handleContentChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Message your course community... (Enter to send, Shift+Enter for new line)"
-          className="flex-1 min-w-0 px-3 sm:px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          className="flex-1 min-w-0 px-3 sm:px-3.5 py-2.5 nx-input text-sm resize-none"
         />
         <button
           type="button"
           disabled={!canSubmit}
           onClick={submitForm}
-          className="px-3.5 sm:px-4 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 transition-colors"
+          className="px-3.5 sm:px-4 min-h-11 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 transition-colors"
           aria-label={sending ? 'Sending' : editingMessage ? 'Save edit' : 'Send message'}
         >
           <Send className="w-4 h-4" />

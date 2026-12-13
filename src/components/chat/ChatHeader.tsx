@@ -58,22 +58,22 @@ export default function ChatHeader({
   > = {
     live: {
       label: 'Live',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      badgeClass: 'bg-emerald-500/15 text-[#10B981] border-emerald-500/30',
       online: true,
     },
     connecting: {
       label: 'Connecting...',
-      badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+      badgeClass: 'bg-cyan-500/15 text-[#22D3EE] border-cyan-500/30',
       online: true,
     },
     reconnecting: {
       label: 'Reconnecting...',
-      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      badgeClass: 'bg-amber-500/15 text-[#F59E0B] border-amber-500/30',
       online: true,
     },
     offline: {
       label: 'Offline',
-      badgeClass: 'bg-red-50 text-red-700 border-red-200',
+      badgeClass: 'bg-rose-500/15 text-[#F43F5E] border-rose-500/30',
       online: false,
     },
   };
@@ -86,13 +86,13 @@ export default function ChatHeader({
   };
 
   return (
-    <div className="bg-white border-b border-slate-200 px-4 py-3 space-y-2.5 shrink-0">
+    <div className="bg-[var(--nx-card)] border-b border-[var(--nx-border)] px-3 sm:px-4 py-3 space-y-2.5 shrink-0">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBackMobile}
-            className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"
+            className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] shrink-0"
             aria-label="Back to course list"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -100,22 +100,22 @@ export default function ChatHeader({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0">
+              <span className="px-2 py-0.5 rounded-md bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-bold shrink-0">
                 {courseCode}
               </span>
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <h2 className="text-sm sm:text-base font-bold text-[var(--nx-text-primary)] truncate">
                 {courseTitle}
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-0.5">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--nx-text-secondary)] mt-0.5">
               <span className="inline-flex items-center gap-1">
-                <Users className="w-3.5 h-3.5 text-slate-400" />
+                <Users className="w-3.5 h-3.5 text-[#22D3EE]" />
                 {memberCount} member{memberCount === 1 ? '' : 's'}
               </span>
               {onlineCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1 text-[#10B981] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
                   {onlineCount} active
                 </span>
               )}
@@ -138,12 +138,12 @@ export default function ChatHeader({
             <button
               type="button"
               onClick={onOpenModeration}
-              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-3 min-h-10 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[#F59E0B] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Moderation</span>
               {pendingReportsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 rounded-full bg-[#F59E0B] text-[#0B1020] text-[10px] font-bold">
                   {pendingReportsCount}
                 </span>
               )}
@@ -159,10 +159,10 @@ export default function ChatHeader({
               }
               onToggleSearch();
             }}
-            className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border text-slate-600 transition-colors ${
+            className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border transition-colors ${
               searchActive
-                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                : 'border-slate-200 hover:bg-slate-50'
+                ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-[#A78BFA]'
+                : 'border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)]'
             }`}
             title="Search messages"
             aria-label="Search messages"
@@ -177,7 +177,7 @@ export default function ChatHeader({
           <button
             type="button"
             onClick={onToggleInfo}
-            className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+            className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)] transition-colors"
             title="Course chat info"
             aria-label="Course chat info"
           >
@@ -198,11 +198,11 @@ export default function ChatHeader({
               }
             }}
             placeholder="Search messages, code snippets, or sender name..."
-            className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="flex-1 min-w-0 px-3 py-2 nx-input text-xs sm:text-sm"
           />
           <button
             type="submit"
-            className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+            className="px-3.5 min-h-10 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold"
           >
             Search
           </button>
