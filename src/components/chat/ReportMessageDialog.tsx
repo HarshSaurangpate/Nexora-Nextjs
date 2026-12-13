@@ -97,14 +97,14 @@ export default function ReportMessageDialog({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 min-h-10 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
+              className="nx-btn nx-btn-secondary px-4 min-h-10 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 min-h-10 text-sm font-semibold text-white bg-[#F43F5E] hover:bg-rose-600 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="nx-btn nx-btn-danger px-4 min-h-10 text-sm"
             >
               <Flag className="w-4 h-4" />
               {submitting ? 'Submitting...' : 'Submit Report'}

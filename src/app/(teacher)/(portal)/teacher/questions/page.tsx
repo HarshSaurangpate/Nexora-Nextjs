@@ -181,7 +181,7 @@ export default function TeacherQuestionsPage() {
           type="button"
           onClick={openCreate}
           disabled={courses.length === 0}
-          className="px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto transition-colors"
+          className="nx-btn nx-btn-primary px-4 py-2.5 text-sm self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add Question
@@ -244,7 +244,7 @@ export default function TeacherQuestionsPage() {
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                       {q.course_title}
                     </span>
                     <span
@@ -295,7 +295,7 @@ export default function TeacherQuestionsPage() {
                   <button
                     type="button"
                     onClick={() => openEdit(q)}
-                    className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#A78BFA] hover:bg-[#8B5CF6]/15 transition-colors"
+                    className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[#123044] transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
@@ -479,14 +479,14 @@ export default function TeacherQuestionsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {saving
                 ? 'Saving...'

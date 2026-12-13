@@ -33,7 +33,7 @@ export default function EmojiPicker({
           key={emoji}
           type="button"
           onClick={() => onSelect(emoji)}
-          className="w-7 h-7 rounded-lg hover:bg-[#8B5CF6]/20 flex items-center justify-center text-base transition-colors"
+          className="w-7 h-7 rounded-lg hover:bg-[#123044] flex items-center justify-center text-base transition-colors"
         >
           {emoji}
         </button>

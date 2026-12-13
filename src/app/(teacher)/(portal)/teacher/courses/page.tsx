@@ -74,7 +74,7 @@ export default function TeacherCoursesPage() {
         </div>
         <Link
           href="/teacher/select-course"
-          className="px-4 py-2.5 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-sm font-semibold rounded-xl inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="nx-btn nx-btn-secondary px-4 py-2.5 text-sm self-start sm:self-auto"
         >
           <LayoutDashboard className="w-4 h-4" />
           Choose Course View
@@ -111,8 +111,8 @@ export default function TeacherCoursesPage() {
                 key={course.id}
                 className={`bg-[var(--nx-card)] rounded-2xl border overflow-hidden flex flex-col transition-colors ${
                   isActive
-                    ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
-                    : 'border-[var(--nx-border)] hover:border-[#8B5CF6]/40'
+                    ? 'border-[#22D3EE] ring-2 ring-[#22D3EE]/20'
+                    : 'border-[var(--nx-border)] hover:border-[#0E7490]'
                 }`}
               >
                 <div className="h-36 bg-white/95 border-b border-[var(--nx-border)] relative overflow-hidden flex items-center justify-center p-3">
@@ -124,9 +124,9 @@ export default function TeacherCoursesPage() {
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <BookOpen className="w-10 h-10 text-[#8B5CF6]" />
+                    <BookOpen className="w-10 h-10 text-[#22D3EE]" />
                   )}
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/90 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold shadow-2xs">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/90 text-[#67E8F9] border border-[#164E63] text-xs font-semibold shadow-2xs">
                     {course.course_code}
                   </span>
                   {course.category && (
@@ -158,7 +158,7 @@ export default function TeacherCoursesPage() {
                   <div className="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-[var(--nx-border)]">
                     <Link
                       href={`/teacher/courses/${course.id}`}
-                      className="px-3 py-1.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                      className="nx-btn nx-btn-secondary px-3 py-1.5 rounded-lg text-xs"
                     >
                       Details <ArrowUpRight className="w-3.5 h-3.5" />
                     </Link>
@@ -166,7 +166,7 @@ export default function TeacherCoursesPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenDashboard(course)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#8B5CF6] text-white hover:bg-[#7C3AED] text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                      className="nx-btn nx-btn-primary px-3.5 py-1.5 rounded-lg text-xs"
                     >
                       {isActive ? 'Current Dashboard' : 'Open Dashboard'}
                       <ArrowRight className="w-3.5 h-3.5" />

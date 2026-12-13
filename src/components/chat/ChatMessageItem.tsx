@@ -56,7 +56,7 @@ function SafeTextWithLinks({ text }: { text: string }) {
                 href={part}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-indigo-600 underline hover:text-indigo-800 break-all"
+                className="text-[#22D3EE] underline hover:text-[#67E8F9] break-all"
               >
                 {part}
               </a>
@@ -96,7 +96,7 @@ const TYPE_META: Record<
   },
   announcement: {
     label: 'Announcement',
-    className: 'bg-indigo-600 text-white',
+    className: 'bg-[#0891B2] text-white',
     icon: Megaphone,
   },
 };
@@ -164,9 +164,9 @@ export default function ChatMessageItem({
     : message.is_verified_solution
     ? 'bg-[#22D3EE]/10 border-[#22D3EE]/40'
     : message.is_pinned || isAnnouncement
-    ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40'
+    ? 'bg-[#123044]/75 border-[#164E63]'
     : isMine
-    ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30'
+    ? 'bg-[#123044]/50 border-[#164E63]/80'
     : 'bg-[var(--nx-card)] border-[var(--nx-border)]';
 
   return (
@@ -175,7 +175,7 @@ export default function ChatMessageItem({
       className={`group rounded-2xl border p-3.5 sm:p-4 transition-colors ${cardSurface}`}
     >
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#A78BFA] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+        <div className="w-9 h-9 rounded-full bg-[#123044] border border-[#164E63] text-[#67E8F9] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
           {message.sender_avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -201,7 +201,7 @@ export default function ChatMessageItem({
                 </span>
               )}
               {isMine && (
-                <span className="px-1.5 py-0.5 rounded-md bg-[#8B5CF6]/20 text-[#A78BFA] text-[10px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded-md bg-[#123044] text-[#67E8F9] text-[10px] font-semibold">
                   You
                 </span>
               )}
@@ -259,7 +259,7 @@ export default function ChatMessageItem({
 
           {/* Reply Reference */}
           {message.reply_preview && !message.is_deleted && (
-            <div className="px-3 py-1.5 rounded-xl bg-[var(--nx-bg-secondary)] border-l-2 border-[#8B5CF6] text-xs text-[var(--nx-text-secondary)]">
+            <div className="px-3 py-1.5 rounded-xl bg-[var(--nx-bg-secondary)] border-l-2 border-[#22D3EE] text-xs text-[var(--nx-text-secondary)]">
               <span className="font-semibold text-[var(--nx-text-primary)]">
                 Replying to {message.reply_preview.sender_name}:
               </span>{' '}
@@ -317,7 +317,7 @@ export default function ChatMessageItem({
                     }
                     className={`px-2 py-0.5 rounded-full border text-xs inline-flex items-center gap-1 transition-colors ${
                       rx.reacted_by_me
-                        ? 'bg-[#8B5CF6]/20 border-[#8B5CF6]/40 text-[#A78BFA] font-semibold'
+                        ? 'bg-[#123044] border-[#164E63] text-[#67E8F9] font-semibold'
                         : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                     } disabled:opacity-60`}
                   >

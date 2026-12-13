@@ -151,7 +151,7 @@ export default function TeacherStudentManagementPage() {
             <Users className="w-3.5 h-3.5" />
             <span>Student Management</span>
             {activeCourseObj?.course_code && (
-              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+              <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63]">
                 {activeCourseObj.course_code}
               </span>
             )}
@@ -196,7 +196,7 @@ export default function TeacherStudentManagementPage() {
             <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Total Students
             </p>
-            <Users className="w-4 h-4 text-[#A78BFA]" />
+            <Users className="w-4 h-4 text-[#22D3EE]" />
           </div>
           <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
             {stats.total_students}
@@ -243,7 +243,7 @@ export default function TeacherStudentManagementPage() {
             </p>
             <Layers className="w-4 h-4 text-[#F59E0B]" />
           </div>
-          <p className="text-2xl font-bold text-[#A78BFA] mt-1">
+          <p className="text-2xl font-bold text-[#22D3EE] mt-1">
             {stats.total_enrollments}
           </p>
           <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
@@ -338,7 +338,7 @@ export default function TeacherStudentManagementPage() {
                           className="w-10 h-10 rounded-full object-cover border border-[var(--nx-border)] shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/20 text-[#A78BFA] border border-[#8B5CF6]/30 font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-bold text-xs flex items-center justify-center shrink-0">
                           {getInitials(st.full_name)}
                         </div>
                       )}
@@ -366,7 +366,7 @@ export default function TeacherStudentManagementPage() {
                     {st.enrolled_courses.map((c) => (
                       <span
                         key={c.course_id}
-                        className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-[11px] font-semibold"
+                        className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-[11px] font-semibold"
                       >
                         {c.course_code}
                       </span>
@@ -387,13 +387,13 @@ export default function TeacherStudentManagementPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href={`/teacher/students/${st.id}${courseFilter ? `?course_id=${courseFilter}` : ''}`}
-                      className="min-h-10 inline-flex items-center justify-center gap-1.5 px-3 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                      className="nx-btn nx-btn-primary min-h-10 px-3 text-xs"
                     >
                       <Eye className="w-3.5 h-3.5" /> Profile
                     </Link>
                     <Link
                       href={`/teacher/students/${st.id}?tab=assignments${courseFilter ? `&course_id=${courseFilter}` : ''}`}
-                      className="min-h-10 inline-flex items-center justify-center gap-1.5 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
+                      className="nx-btn nx-btn-secondary min-h-10 px-3 text-xs"
                     >
                       <GraduationCap className="w-3.5 h-3.5" /> Records
                     </Link>
@@ -432,7 +432,7 @@ export default function TeacherStudentManagementPage() {
                               className="w-10 h-10 rounded-full object-cover border border-[var(--nx-border)] shrink-0"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/20 text-[#A78BFA] border border-[#8B5CF6]/30 font-bold text-xs flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-bold text-xs flex items-center justify-center shrink-0">
                               {getInitials(st.full_name)}
                             </div>
                           )}
@@ -457,7 +457,7 @@ export default function TeacherStudentManagementPage() {
                             <span
                               key={c.course_id}
                               title={c.title}
-                              className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold"
+                              className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
                             >
                               {c.course_code}
                             </span>
@@ -502,13 +502,13 @@ export default function TeacherStudentManagementPage() {
                         <div className="inline-flex items-center gap-2 justify-end">
                           <Link
                             href={`/teacher/students/${st.id}${courseFilter ? `?course_id=${courseFilter}` : ''}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                            className="nx-btn nx-btn-primary px-3 py-1.5 text-xs"
                           >
                             <Eye className="w-3.5 h-3.5" /> Profile
                           </Link>
                           <Link
                             href={`/teacher/students/${st.id}?tab=assignments${courseFilter ? `&course_id=${courseFilter}` : ''}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
+                            className="nx-btn nx-btn-secondary px-3 py-1.5 text-xs"
                           >
                             <GraduationCap className="w-3.5 h-3.5" /> Records
                           </Link>
@@ -537,7 +537,7 @@ export default function TeacherStudentManagementPage() {
                   setLoading(true);
                   setPage((p) => Math.max(1, p - 1));
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-xl font-semibold text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 disabled:opacity-40"
+                className="nx-btn nx-btn-secondary px-3 py-1.5 text-xs"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Previous
               </button>
@@ -548,7 +548,7 @@ export default function TeacherStudentManagementPage() {
                   setLoading(true);
                   setPage((p) => Math.min(pagination.total_pages, p + 1));
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-xl font-semibold text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 disabled:opacity-40"
+                className="nx-btn nx-btn-secondary px-3 py-1.5 text-xs"
               >
                 Next <ChevronRight className="w-3.5 h-3.5" />
               </button>

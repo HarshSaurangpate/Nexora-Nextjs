@@ -149,7 +149,7 @@ export default function TeacherAttendancePage() {
             onClick={() => setTab('mark')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
               tab === 'mark'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -161,7 +161,7 @@ export default function TeacherAttendancePage() {
             onClick={() => setTab('report')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
               tab === 'report'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -312,7 +312,7 @@ export default function TeacherAttendancePage() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="px-5 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 disabled:opacity-60 transition-colors"
+                className="nx-btn nx-btn-primary px-5 py-2.5 text-sm"
               >
                 <Save className="w-4 h-4" />
                 {saving ? 'Saving...' : 'Save Attendance'}

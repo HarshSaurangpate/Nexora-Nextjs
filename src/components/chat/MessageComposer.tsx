@@ -213,7 +213,7 @@ export default function MessageComposer({
   return (
     <div className="bg-[var(--nx-card)] border-t border-[var(--nx-border)] p-3 sm:p-4 space-y-2.5 shrink-0">
       {replyTo && !editingMessage && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-xs text-[var(--nx-text-primary)]">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#123044]/70 border border-[#164E63] text-xs text-[var(--nx-text-primary)]">
           <div className="flex items-center gap-1.5 min-w-0">
             <Reply className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
             <span className="truncate">
@@ -224,7 +224,7 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={onCancelReply}
-            className="p-1 rounded hover:bg-[#8B5CF6]/20"
+            className="p-1 rounded hover:bg-[#155E75]/50"
             aria-label="Cancel reply"
           >
             <X className="w-3.5 h-3.5" />
@@ -299,7 +299,7 @@ export default function MessageComposer({
             onClick={() => setShowLink((s) => !s)}
             className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
               showLink
-                ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                ? 'bg-[#0891B2] text-white border-[#0891B2]'
                 : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -365,7 +365,7 @@ export default function MessageComposer({
             value={codeSnippet}
             onChange={(e) => setCodeSnippet(e.target.value)}
             placeholder="Paste or type your code snippet here (indentation is preserved)..."
-            className="w-full bg-[#0B1020] text-[#F8FAFC] font-mono text-xs p-2.5 rounded-lg border border-[#26324A] focus:outline-none focus:border-[#8B5CF6]"
+            className="w-full bg-[#0B1020] text-[#F8FAFC] font-mono text-xs p-2.5 rounded-lg border border-[#26324A] focus:outline-none focus:border-[#22D3EE]"
           />
         </div>
       )}
@@ -406,7 +406,7 @@ export default function MessageComposer({
           type="button"
           disabled={!canSubmit}
           onClick={submitForm}
-          className="px-3.5 sm:px-4 min-h-11 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 transition-colors"
+          className="nx-btn nx-btn-primary px-3.5 sm:px-4 min-h-11 text-sm shrink-0"
           aria-label={sending ? 'Sending' : editingMessage ? 'Save edit' : 'Send message'}
         >
           <Send className="w-4 h-4" />

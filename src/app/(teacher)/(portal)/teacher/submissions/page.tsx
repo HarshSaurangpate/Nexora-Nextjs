@@ -553,7 +553,7 @@ function TeacherSubmissionsContent() {
                 onClick={() => setRosterFilter(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   rosterFilter === key
-                    ? 'bg-[#8B5CF6] text-white'
+                    ? 'bg-[#0891B2] text-white'
                     : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
@@ -616,7 +616,7 @@ function TeacherSubmissionsContent() {
                           {sub.file_url && (
                             <a
                               href={`/api/teacher/submissions/${sub.id}/download`}
-                              className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                              className="nx-btn nx-btn-secondary min-h-10 px-3 text-xs"
                             >
                               <Download className="w-3.5 h-3.5" /> File
                             </a>
@@ -624,7 +624,7 @@ function TeacherSubmissionsContent() {
                           <button
                             type="button"
                             onClick={() => openReviewModal(sub.id)}
-                            className="flex-1 min-h-10 px-3.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                            className="flex-1 nx-btn nx-btn-primary min-h-10 px-3.5 text-xs"
                           >
                             Review Submission
                           </button>
@@ -700,7 +700,7 @@ function TeacherSubmissionsContent() {
                                 {sub.file_url && (
                                   <a
                                     href={`/api/teacher/submissions/${sub.id}/download`}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                                    className="nx-btn nx-btn-secondary px-2.5 py-1.5 text-xs"
                                     title="Download student file"
                                   >
                                     <Download className="w-3.5 h-3.5" /> File
@@ -709,7 +709,7 @@ function TeacherSubmissionsContent() {
                                 <button
                                   type="button"
                                   onClick={() => openReviewModal(sub.id)}
-                                  className="px-3.5 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                                  className="nx-btn nx-btn-primary px-3.5 py-1.5 text-xs"
                                 >
                                   Review
                                 </button>
@@ -741,7 +741,7 @@ function TeacherSubmissionsContent() {
             </div>
             <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
               <p className="text-xs text-[var(--nx-text-secondary)]">Students Submitted</p>
-              <p className="text-xl font-bold text-[#A78BFA]">
+              <p className="text-xl font-bold text-[#22D3EE]">
                 {new Set(allSubmissions.map((s) => s.student_id)).size}
               </p>
             </div>
@@ -784,7 +784,7 @@ function TeacherSubmissionsContent() {
                 onClick={() => setRosterFilter(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   rosterFilter === key
-                    ? 'bg-[#8B5CF6] text-white'
+                    ? 'bg-[#0891B2] text-white'
                     : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
@@ -850,7 +850,7 @@ function TeacherSubmissionsContent() {
                       {s.file_url && (
                         <a
                           href={`/api/teacher/submissions/${s.id}/download`}
-                          className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                          className="nx-btn nx-btn-secondary min-h-10 px-3 text-xs"
                         >
                           <Download className="w-3.5 h-3.5" /> File
                         </a>
@@ -858,7 +858,7 @@ function TeacherSubmissionsContent() {
                       <button
                         type="button"
                         onClick={() => openReviewModal(s.id)}
-                        className="flex-1 min-h-10 px-3.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                        className="flex-1 nx-btn nx-btn-primary min-h-10 px-3.5 text-xs"
                       >
                         Review
                       </button>
@@ -935,7 +935,7 @@ function TeacherSubmissionsContent() {
                             {s.file_url && (
                               <a
                                 href={`/api/teacher/submissions/${s.id}/download`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                                className="nx-btn nx-btn-secondary px-2.5 py-1.5 text-xs"
                                 title="Download student file"
                               >
                                 <Download className="w-3.5 h-3.5" /> File
@@ -944,7 +944,7 @@ function TeacherSubmissionsContent() {
                             <button
                               type="button"
                               onClick={() => openReviewModal(s.id)}
-                              className="px-3.5 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                              className="nx-btn nx-btn-primary px-3.5 py-1.5 text-xs"
                             >
                               Review
                             </button>
@@ -1011,15 +1011,15 @@ function TeacherSubmissionsContent() {
 
             {/* Uploaded File Download */}
             {reviewTarget.file_url ? (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 rounded-xl">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#123044]/70 border border-[#164E63] rounded-xl">
                 <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-[#A78BFA] shrink-0" />
+                  <FileText className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[var(--nx-text-primary)] truncate">
                       {reviewTarget.original_filename || 'Submitted File'}
                     </p>
                     {reviewTarget.file_size && (
-                      <p className="text-[11px] text-[#A78BFA]">
+                      <p className="text-[11px] text-[#67E8F9]">
                         {formatFileSize(reviewTarget.file_size)}
                       </p>
                     )}
@@ -1027,7 +1027,7 @@ function TeacherSubmissionsContent() {
                 </div>
                 <a
                   href={`/api/teacher/submissions/${reviewTarget.id}/download`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
+                  className="nx-btn nx-btn-primary px-3.5 py-2 text-xs shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" /> Download Submission
                 </a>
@@ -1200,7 +1200,7 @@ function TeacherSubmissionsContent() {
                       allow_resubmit: e.target.checked,
                     })
                   }
-                  className="checkbox checkbox-primary checkbox-xs"
+                  className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
                 />
                 Allow student to upload a resubmission after this evaluation
               </label>
@@ -1209,14 +1209,14 @@ function TeacherSubmissionsContent() {
                 <button
                   type="button"
                   onClick={() => setReviewTarget(null)}
-                  className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] text-sm font-medium rounded-xl"
+                  className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEval}
-                  className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl disabled:opacity-60 transition-colors"
+                  className="nx-btn nx-btn-primary px-4 py-2 text-sm"
                 >
                   {savingEval ? 'Saving...' : 'Save Evaluation'}
                 </button>

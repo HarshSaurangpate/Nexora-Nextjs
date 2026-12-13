@@ -55,7 +55,7 @@ export function SubmissionStatusBadge({
     },
     under_evaluation: {
       label: 'Under Evaluation',
-      cls: 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30',
+      cls: 'bg-[#123044] text-[#67E8F9] border-[#164E63]',
     },
     evaluated: {
       label: 'Evaluated',

@@ -171,7 +171,7 @@ export default function ModerationPanel({
             onClick={() => setTab('reports')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'reports'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -183,7 +183,7 @@ export default function ModerationPanel({
             onClick={() => setTab('blocked')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'blocked'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -195,7 +195,7 @@ export default function ModerationPanel({
             onClick={() => setTab('logs')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'logs'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -207,7 +207,7 @@ export default function ModerationPanel({
             onClick={() => setTab('guidelines')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'guidelines'
-                ? 'bg-[#8B5CF6] text-white'
+                ? 'bg-[#0891B2] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -239,7 +239,7 @@ export default function ModerationPanel({
                         {rep.status.replace('_', ' ')}
                       </span>
                       {rep.course_code && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-semibold">
                           {rep.course_code}
                         </span>
                       )}
@@ -283,7 +283,7 @@ export default function ModerationPanel({
                               }),
                           })
                         }
-                        className="px-3 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-rose-600 text-white text-xs font-semibold"
+                        className="nx-btn nx-btn-danger px-3 py-1.5 rounded-lg text-xs"
                       >
                         Delete &amp; Resolve
                       </button>
@@ -313,7 +313,7 @@ export default function ModerationPanel({
                         onClick={() =>
                           handleReviewReport(rep, { status: 'resolved' })
                         }
-                        className="px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1"
+                        className="nx-btn nx-btn-success px-3 py-1.5 rounded-lg text-xs"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Resolve
                       </button>
@@ -388,7 +388,7 @@ export default function ModerationPanel({
                             onExecute: () => handleUnblock(blk.id),
                           })
                         }
-                        className="px-3.5 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center shrink-0"
+                        className="nx-btn nx-btn-success px-3.5 py-2 text-xs self-start sm:self-center shrink-0"
                       >
                         <Unlock className="w-3.5 h-3.5" />
                         Unblock Student
@@ -401,8 +401,8 @@ export default function ModerationPanel({
           )
         ) : tab === 'guidelines' ? (
           <div className="space-y-3 text-xs sm:text-sm text-[var(--nx-text-secondary)]">
-            <div className="p-4 rounded-xl border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 space-y-1.5">
-              <h4 className="font-bold text-[#A78BFA]">
+            <div className="p-4 rounded-xl border border-[#164E63] bg-[#123044]/70 space-y-1.5">
+              <h4 className="font-bold text-[#67E8F9]">
                 NEXORA Course Community Standards
               </h4>
               <p className="text-[var(--nx-text-secondary)] leading-relaxed">

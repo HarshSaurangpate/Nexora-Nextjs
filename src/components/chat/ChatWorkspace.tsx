@@ -603,7 +603,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
       >
         {!selectedCourseId || !roomInfo ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-            <MessageCircle className="w-12 h-12 text-[#8B5CF6]/50 mb-3" />
+            <MessageCircle className="w-12 h-12 text-[#22D3EE]/50 mb-3" />
             <h2 className="text-base font-bold text-[var(--nx-text-primary)]">
               No Course Community Selected
             </h2>
@@ -659,7 +659,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
 
             {/* Search Filter Banner */}
             {searchResults !== null && (
-              <div className="bg-[#8B5CF6]/15 border-b border-[#8B5CF6]/25 px-4 py-2 flex items-center justify-between text-xs text-[var(--nx-text-primary)] shrink-0">
+              <div className="bg-[#123044]/70 border-b border-[#164E63] px-4 py-2 flex items-center justify-between text-xs text-[var(--nx-text-primary)] shrink-0">
                 <span>
                   Found <strong>{searchResults.length}</strong> message(s)
                   matching &ldquo;{searchQuery}&rdquo;
@@ -698,7 +698,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
                       type="button"
                       disabled={loadingOlder}
                       onClick={handleLoadOlder}
-                      className="px-3.5 py-1.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-xs font-semibold text-[var(--nx-text-primary)] inline-flex items-center gap-1.5"
+                      className="nx-btn nx-btn-secondary px-3.5 py-1.5 text-xs"
                     >
                       <History className="w-3.5 h-3.5 text-[#22D3EE]" />
                       {loadingOlder ? 'Loading...' : 'Load older messages'}
@@ -785,7 +785,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
 
           <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
             <div className="space-y-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-[#123044] border border-[#164E63] text-[#67E8F9] font-bold">
                 {roomInfo.course_code}
               </span>
               <h4 className="text-sm font-bold text-[var(--nx-text-primary)]">
@@ -798,7 +798,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
 
             <div className="p-3 rounded-xl bg-[var(--nx-card)] border border-[var(--nx-border)] space-y-2">
               <p className="flex items-center gap-2 text-[var(--nx-text-secondary)]">
-                <UserIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <UserIcon className="w-3.5 h-3.5 text-[#22D3EE]" />
                 Instructor: <strong className="text-[var(--nx-text-primary)]">{roomInfo.teacher_name}</strong>
               </p>
               <p className="flex items-center gap-2 text-[var(--nx-text-secondary)]">
@@ -835,7 +835,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
               )}
             </div>
 
-            <div className="p-3 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/25 space-y-1.5 text-[var(--nx-text-secondary)]">
+            <div className="p-3 rounded-xl bg-[#123044]/70 border border-[#164E63] space-y-1.5 text-[var(--nx-text-secondary)]">
               <p className="font-bold text-[var(--nx-text-primary)] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#22D3EE]" />
                 Community Guidelines

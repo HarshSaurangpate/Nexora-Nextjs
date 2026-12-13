@@ -317,7 +317,7 @@ function AdminTeachersContent() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl shrink-0 transition-colors"
+          className="nx-btn nx-btn-primary px-4 py-2.5 text-sm shrink-0"
         >
           <UserPlus className="w-4 h-4" /> Create / Invite Teacher
         </button>
@@ -362,7 +362,7 @@ function AdminTeachersContent() {
         <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex justify-between items-center">
             <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">Total Teachers</p>
-            <Users className="w-4 h-4 text-[#A78BFA]" />
+            <Users className="w-4 h-4 text-[#22D3EE]" />
           </div>
           <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">{counts.ALL}</p>
         </div>
@@ -402,7 +402,7 @@ function AdminTeachersContent() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   statusFilter === st
-                    ? 'bg-[#8B5CF6] text-white'
+                    ? 'bg-[#0891B2] text-white'
                     : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
@@ -464,7 +464,7 @@ function AdminTeachersContent() {
                     t.assigned_courses.map((c) => (
                       <span
                         key={c.course_id}
-                        className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold"
+                        className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
                       >
                         {c.course_code}
                       </span>
@@ -485,7 +485,7 @@ function AdminTeachersContent() {
                         type="button"
                         disabled={actingId === t.id}
                         onClick={() => handleDirectAction(t, 'approve')}
-                        className="min-h-10 inline-flex items-center gap-1 px-3 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl"
+                        className="nx-btn nx-btn-success min-h-10 px-3 text-xs"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                       </button>
@@ -534,14 +534,14 @@ function AdminTeachersContent() {
                         t.assigned_courses.map((c) => c.course_id)
                       );
                     }}
-                    className="min-h-10 inline-flex items-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                    className="nx-btn nx-btn-secondary min-h-10 px-3 text-xs"
                   >
                     <BookOpen className="w-3.5 h-3.5" /> Courses
                   </button>
                   <button
                     type="button"
                     onClick={() => openLogs(t)}
-                    className="min-h-10 inline-flex items-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                    className="nx-btn nx-btn-secondary min-h-10 px-3 text-xs"
                   >
                     <History className="w-3.5 h-3.5" /> Logs
                   </button>
@@ -591,7 +591,7 @@ function AdminTeachersContent() {
                           t.assigned_courses.map((c) => (
                             <span
                               key={c.course_id}
-                              className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold"
+                              className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
                             >
                               {c.course_code}
                             </span>
@@ -618,7 +618,7 @@ function AdminTeachersContent() {
                               type="button"
                               disabled={actingId === t.id}
                               onClick={() => handleDirectAction(t, 'approve')}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl"
+                              className="nx-btn nx-btn-success px-2.5 py-1.5 text-xs"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                             </button>
@@ -670,7 +670,7 @@ function AdminTeachersContent() {
                               t.assigned_courses.map((c) => c.course_id)
                             );
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                          className="nx-btn nx-btn-secondary px-2.5 py-1.5 text-xs"
                         >
                           <BookOpen className="w-3.5 h-3.5" /> Courses
                         </button>
@@ -678,7 +678,7 @@ function AdminTeachersContent() {
                         <button
                           type="button"
                           onClick={() => openLogs(t)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                          className="nx-btn nx-btn-secondary px-2.5 py-1.5 text-xs"
                         >
                           <History className="w-3.5 h-3.5" /> Logs
                         </button>
@@ -718,7 +718,7 @@ function AdminTeachersContent() {
                 }
                 className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors ${
                   createForm.mode === m
-                    ? 'bg-[#8B5CF6]/15 border-[#8B5CF6] text-[#A78BFA]'
+                    ? 'bg-[#123044] border-[#164E63] text-[#67E8F9]'
                     : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
                 }`}
               >
@@ -814,9 +814,9 @@ function AdminTeachersContent() {
                             : [...prev.course_ids, c.id],
                         }))
                       }
-                      className="checkbox checkbox-xs checkbox-primary"
+                      className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
                     />
-                    <span className="font-semibold text-[#A78BFA]">{c.course_code}</span> —{' '}
+                    <span className="font-semibold text-[#67E8F9]">{c.course_code}</span> —{' '}
                     <span className="truncate">{c.title}</span>
                   </label>
                 );
@@ -828,14 +828,14 @@ function AdminTeachersContent() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm font-medium text-[var(--nx-text-primary)]"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating}
-              className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-xl text-sm font-semibold disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {creating ? 'Provisioning...' : 'Create Teacher'}
             </button>
@@ -870,14 +870,14 @@ function AdminTeachersContent() {
             <button
               type="button"
               onClick={() => setReasonTarget(null)}
-              className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm font-medium text-[var(--nx-text-primary)]"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={actingId !== null}
-              className="px-4 py-2 bg-[#F43F5E] hover:bg-rose-600 text-white rounded-xl text-sm font-semibold"
+              className="nx-btn nx-btn-danger px-4 py-2 text-sm"
             >
               Confirm {reasonTarget?.action === 'suspend' ? 'Suspend' : 'Reject'}
             </button>
@@ -910,9 +910,9 @@ function AdminTeachersContent() {
                           : [...prev, c.id]
                       )
                     }
-                    className="checkbox checkbox-xs checkbox-primary"
+                    className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
                   />
-                  <strong className="text-[#A78BFA]">{c.course_code}</strong> — {c.title}
+                  <strong className="text-[#67E8F9]">{c.course_code}</strong> — {c.title}
                 </label>
               );
             })}
@@ -921,14 +921,14 @@ function AdminTeachersContent() {
             <button
               type="button"
               onClick={() => setCoursesTarget(null)}
-              className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm font-medium text-[var(--nx-text-primary)]"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingCourses}
-              className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-xl text-sm font-semibold transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {savingCourses ? 'Saving...' : 'Save Courses'}
             </button>

@@ -100,7 +100,7 @@ export default function ChatHeader({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-bold shrink-0">
+              <span className="px-2 py-0.5 rounded-md bg-[#123044] border border-[#164E63] text-[#67E8F9] text-xs font-bold shrink-0">
                 {courseCode}
               </span>
               <h2 className="text-sm sm:text-base font-bold text-[var(--nx-text-primary)] truncate">
@@ -161,7 +161,7 @@ export default function ChatHeader({
             }}
             className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border transition-colors ${
               searchActive
-                ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-[#A78BFA]'
+                ? 'bg-[#123044] border-[#164E63] text-[#67E8F9]'
                 : 'border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)]'
             }`}
             title="Search messages"
@@ -202,7 +202,7 @@ export default function ChatHeader({
           />
           <button
             type="submit"
-            className="px-3.5 min-h-10 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold"
+            className="nx-btn nx-btn-primary px-3.5 min-h-10 text-xs"
           >
             Search
           </button>

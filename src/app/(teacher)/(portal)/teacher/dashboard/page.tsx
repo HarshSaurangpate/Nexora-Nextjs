@@ -202,7 +202,7 @@ export default function TeacherDashboardPage() {
       value: stats?.upcoming_quizzes ?? 0,
       sub: `${stats?.total_quizzes ?? 0} total quizzes`,
       icon: ClipboardList,
-      color: 'bg-[#8B5CF6]/15 text-[#A78BFA]',
+      color: 'bg-[#123044] text-[#67E8F9]',
       to: '/teacher/quizzes',
     },
     {
@@ -210,7 +210,7 @@ export default function TeacherDashboardPage() {
       value: `${stats?.attendance_rate ?? 0}%`,
       sub: `${stats?.attendance_records ?? 0} marked records`,
       icon: CalendarCheck,
-      color: 'bg-[#8B5CF6]/15 text-[#C4B5FD]',
+      color: 'bg-[#164E63]/60 text-[#22D3EE]',
       to: '/teacher/attendance',
     },
     {
@@ -233,7 +233,7 @@ export default function TeacherDashboardPage() {
           </h1>
           <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Real-time analytics and management for{' '}
-            <span className="font-semibold text-[#A78BFA]">
+            <span className="font-semibold text-[#67E8F9]">
               {course.course_code}
             </span>{' '}
             — {course.title}
@@ -242,7 +242,7 @@ export default function TeacherDashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/teacher/select-course"
-            className="px-3.5 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-secondary px-3.5 py-2 text-xs"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
             Switch Course
@@ -256,7 +256,7 @@ export default function TeacherDashboardPage() {
           </Link>
           <Link
             href={`/teacher/courses/${course.id}`}
-            className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-primary px-4 py-2 text-xs"
           >
             <Layers className="w-3.5 h-3.5" />
             Modules & Roster
@@ -265,7 +265,7 @@ export default function TeacherDashboardPage() {
       </div>
 
       {/* Selected Course Context Banner */}
-      <div className="bg-[var(--nx-card)] rounded-2xl border border-[#8B5CF6]/30 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[#164E63] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-xl bg-white/95 border border-[var(--nx-border)] overflow-hidden flex items-center justify-center shrink-0 p-1.5">
             {course.thumbnail_url ? (
@@ -276,12 +276,12 @@ export default function TeacherDashboardPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-7 h-7 text-[#8B5CF6]" />
+              <BookOpen className="w-7 h-7 text-[#22D3EE]" />
             )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-bold">
                 {course.course_code}
               </span>
               {course.category && (
@@ -321,7 +321,7 @@ export default function TeacherDashboardPage() {
             <Link
               key={card.label}
               href={card.to}
-              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 p-4 transition-colors"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-4 transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--nx-text-secondary)]">
@@ -491,7 +491,7 @@ export default function TeacherDashboardPage() {
                   <Bar
                     dataKey="avg_quiz_score"
                     name="Avg Quiz %"
-                    fill="#8B5CF6"
+                    fill="#0891B2"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>
@@ -503,7 +503,7 @@ export default function TeacherDashboardPage() {
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#A78BFA]" />
+              <Users className="w-4 h-4 text-[#22D3EE]" />
               Student Enrollment ({stats?.total_students ?? 0})
             </h2>
             <Link
@@ -578,7 +578,7 @@ export default function TeacherDashboardPage() {
                         ? 'bg-[#F59E0B]'
                         : act.type === 'quiz'
                           ? 'bg-[#22D3EE]'
-                          : 'bg-[#8B5CF6]'
+                          : 'bg-[#0891B2]'
                     }`}
                   />
                   <div className="min-w-0">
@@ -598,7 +598,7 @@ export default function TeacherDashboardPage() {
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#A78BFA]" />
+              <Calendar className="w-4 h-4 text-[#22D3EE]" />
               Upcoming Academic Events
             </h2>
             <Link
@@ -625,7 +625,7 @@ export default function TeacherDashboardPage() {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                           evt.kind === 'quiz'
-                            ? 'bg-[#8B5CF6]/15 text-[#A78BFA]'
+                            ? 'bg-[#123044] text-[#67E8F9]'
                             : 'bg-emerald-500/15 text-[#10B981]'
                         }`}
                       >

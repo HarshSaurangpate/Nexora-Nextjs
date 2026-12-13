@@ -26,7 +26,7 @@ export default function CodeBlock({
     <div className="rounded-xl overflow-hidden border border-[#26324A] bg-[#090D1A] text-[#F8FAFC] text-xs my-1.5 not-prose">
       <div className="flex items-center justify-between px-3 py-1.5 bg-[#111827] border-b border-[#26324A]">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#22D3EE] uppercase">
-          <Code2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+          <Code2 className="w-3.5 h-3.5 text-[#22D3EE]" />
           {language?.trim() || 'code'}
         </span>
         <button

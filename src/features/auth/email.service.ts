@@ -86,7 +86,7 @@ export const emailService = {
           </div>
           <p style="margin: 0 0 12px; color: #F8FAFC; font-size: 15px; font-weight: 600;">${meta.heading}</p>
           <p style="margin: 0 0 20px; color: #94A3B8; font-size: 14px; line-height: 1.6;">${meta.description}</p>
-          <div style="background: #1B2740; border: 1px dashed #8B5CF6; border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 20px;">
+          <div style="background: #1B2740; border: 1px dashed #22D3EE; border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 20px;">
             <span style="font-size: 30px; font-weight: 700; letter-spacing: 8px; color: #F8FAFC;">${otp}</span>
           </div>
           <p style="margin: 0 0 14px; color: #94A3B8; font-size: 12px; line-height: 1.5;">

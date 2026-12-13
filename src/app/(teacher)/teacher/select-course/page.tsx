@@ -93,7 +93,7 @@ function TeacherSelectCourseContent() {
               <button
                 type="button"
                 onClick={() => router.push('/teacher/dashboard')}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 min-h-10 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-semibold transition-colors"
+                className="nx-btn nx-btn-secondary px-2.5 sm:px-3.5 min-h-10 text-xs"
               >
                 <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">
@@ -144,7 +144,7 @@ function TeacherSelectCourseContent() {
           <Loader text="Loading your assigned courses..." />
         ) : courses.length === 0 ? (
           <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] py-16 px-6 text-center max-w-lg mx-auto">
-            <div className="w-12 h-12 rounded-2xl bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#123044] text-[#22D3EE] border border-[#164E63] flex items-center justify-center mx-auto mb-3">
               <BookOpen className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-semibold text-[var(--nx-text-primary)]">
@@ -193,8 +193,8 @@ function TeacherSelectCourseContent() {
                           onClick={() => handleOpenDashboard(course)}
                           className={`group text-left bg-[var(--nx-card)] rounded-2xl border p-6 flex flex-col justify-between transition-all hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-70 ${
                             isCurrent
-                              ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/25'
-                              : 'border-[var(--nx-border)] hover:border-[#8B5CF6]/60'
+                              ? 'border-[#22D3EE] ring-2 ring-[#22D3EE]/25'
+                              : 'border-[var(--nx-border)] hover:border-[#0E7490]'
                           }`}
                         >
                           <div>
@@ -207,14 +207,14 @@ function TeacherSelectCourseContent() {
                                   className="max-h-full max-w-full object-contain"
                                 />
                               ) : (
-                                <div className="w-24 h-24 rounded-2xl bg-[#8B5CF6]/15 text-[#8B5CF6] flex items-center justify-center">
+                                <div className="w-24 h-24 rounded-2xl bg-[#123044] text-[#22D3EE] flex items-center justify-center">
                                   <BookOpen className="w-10 h-10" />
                                 </div>
                               )}
                             </div>
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-lg font-bold text-[#A78BFA] group-hover:text-[#22D3EE] transition-colors">
+                              <span className="text-lg font-bold text-[#67E8F9] group-hover:text-[#22D3EE] transition-colors">
                                 {course.course_code}
                               </span>
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#10B981] text-[11px] font-semibold">
@@ -239,7 +239,7 @@ function TeacherSelectCourseContent() {
                                 {course.student_count ?? 0} students
                               </span>
                               <span className="inline-flex items-center gap-1">
-                                <Layers className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                                <Layers className="w-3.5 h-3.5 text-[#22D3EE]" />
                                 {course.module_count ?? 0} modules
                               </span>
                             </div>

@@ -458,7 +458,7 @@ export default function TeacherAssignmentsPage() {
             <BookOpen className="w-3.5 h-3.5" />
             <span>Subject-wise Assignment Management</span>
             {activeCourse?.course_code && (
-              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+              <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63]">
                 {activeCourse.course_code}
               </span>
             )}
@@ -497,14 +497,14 @@ export default function TeacherAssignmentsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedSubject(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-xl transition-colors"
+                className="nx-btn nx-btn-secondary px-3.5 py-2.5 text-sm font-medium"
               >
                 <ArrowLeft className="w-4 h-4" /> All Subjects
               </button>
               <button
                 type="button"
                 onClick={openCreate}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors"
+                className="nx-btn nx-btn-primary px-4 py-2.5 text-sm"
               >
                 <Plus className="w-4 h-4" /> Add Assignment
               </button>
@@ -530,7 +530,7 @@ export default function TeacherAssignmentsPage() {
               <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase tracking-wide">
                 Active Assignments
               </p>
-              <p className="text-2xl font-bold text-[#A78BFA] mt-1">
+              <p className="text-2xl font-bold text-[#22D3EE] mt-1">
                 {totalSubjectAssignments}
               </p>
             </div>
@@ -571,11 +571,11 @@ export default function TeacherAssignmentsPage() {
                   key={sub.id}
                   type="button"
                   onClick={() => openSubject(sub)}
-                  className="text-left group bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/50 rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
+                  className="text-left group bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                         Subject {sub.module_number}
                       </span>
                       {sub.duration_hours && (
@@ -584,7 +584,7 @@ export default function TeacherAssignmentsPage() {
                         </span>
                       )}
                     </div>
-                    <h2 className="text-lg font-bold text-[var(--nx-text-primary)] group-hover:text-[#A78BFA] transition-colors">
+                    <h2 className="text-lg font-bold text-[var(--nx-text-primary)] group-hover:text-[#67E8F9] transition-colors">
                       {sub.title}
                     </h2>
                     <p className="text-xs text-[var(--nx-text-secondary)] mt-1.5 line-clamp-2">
@@ -608,7 +608,7 @@ export default function TeacherAssignmentsPage() {
                       </div>
                       <div className="bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl py-2 px-1">
                         <p className="text-xs text-[var(--nx-text-secondary)]">Pending</p>
-                        <p className="text-sm font-bold text-[#A78BFA]">
+                        <p className="text-sm font-bold text-[#22D3EE]">
                           {sub.pending_evaluations}
                         </p>
                       </div>
@@ -659,7 +659,7 @@ export default function TeacherAssignmentsPage() {
             </div>
             <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
               <p className="text-xs text-[var(--nx-text-secondary)]">Pending Evaluations</p>
-              <p className="text-xl font-bold text-[#A78BFA] mt-0.5">
+              <p className="text-xl font-bold text-[#22D3EE] mt-0.5">
                 {assignments.reduce((s, a) => s + (a.pending_count || 0), 0)}
               </p>
             </div>
@@ -678,7 +678,7 @@ export default function TeacherAssignmentsPage() {
                       onClick={() => setStatusFilter(st)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-colors ${
                         statusFilter === st
-                          ? 'bg-[#8B5CF6] text-white'
+                          ? 'bg-[#0891B2] text-white'
                           : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                       }`}
                     >
@@ -698,7 +698,7 @@ export default function TeacherAssignmentsPage() {
                       loadSubjectAssignments(selectedSubject.id, checked);
                     }
                   }}
-                  className="checkbox checkbox-xs checkbox-primary"
+                  className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
                 />
                 Show archived
               </label>
@@ -728,7 +728,7 @@ export default function TeacherAssignmentsPage() {
                 <button
                   type="button"
                   onClick={openCreate}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors"
+                  className="nx-btn nx-btn-primary px-4 py-2.5 text-sm"
                 >
                   <Plus className="w-4 h-4" /> Add Assignment
                 </button>
@@ -749,12 +749,12 @@ export default function TeacherAssignmentsPage() {
                 return (
                   <div
                     key={a.id}
-                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
+                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <AssignmentStatusBadge status={a.status} />
-                        <span className="text-xs font-medium text-[#A78BFA] bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full">
+                        <span className="text-xs font-medium text-[#67E8F9] bg-[#123044] border border-[#164E63] px-2.5 py-0.5 rounded-full">
                           {selectedSubject.title}
                         </span>
                         <span className="text-xs font-semibold text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] px-2.5 py-0.5 rounded-full">
@@ -809,7 +809,7 @@ export default function TeacherAssignmentsPage() {
                       <button
                         type="button"
                         onClick={() => setViewTarget(a)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                        className="nx-btn nx-btn-secondary px-3 py-2 text-xs"
                       >
                         <Eye className="w-3.5 h-3.5" /> View
                       </button>
@@ -818,7 +818,7 @@ export default function TeacherAssignmentsPage() {
                         <button
                           type="button"
                           onClick={() => openEdit(a)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
+                          className="nx-btn nx-btn-secondary px-3 py-2 text-xs"
                         >
                           <Edit2 className="w-3.5 h-3.5" /> Edit
                         </button>
@@ -847,7 +847,7 @@ export default function TeacherAssignmentsPage() {
 
                       <Link
                         href={`/teacher/submissions?assignment_id=${a.id}&course_id=${a.course_id}&module_id=${a.module_id || selectedSubject.id}`}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
+                        className="nx-btn nx-btn-primary px-3.5 py-2 text-xs"
                       >
                         <Users className="w-3.5 h-3.5" /> Submissions ({subCount})
                       </Link>
@@ -896,8 +896,8 @@ export default function TeacherAssignmentsPage() {
       >
         <form onSubmit={handleSave} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           {selectedSubject && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#A78BFA]">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#123044] border border-[#164E63] flex items-center justify-between text-xs">
+              <span className="font-semibold text-[#67E8F9]">
                 Subject: Module {selectedSubject.module_number} — {selectedSubject.title}
               </span>
               <span className="text-[#22D3EE]">
@@ -1009,7 +1009,7 @@ export default function TeacherAssignmentsPage() {
                     onClick={() => toggleAllowedType(ext)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold uppercase border transition-colors ${
                       selected
-                        ? 'bg-[#8B5CF6] text-white border-[#8B5CF6]'
+                        ? 'bg-[#0891B2] text-white border-[#0891B2]'
                         : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border-[var(--nx-border)] hover:text-[var(--nx-text-primary)]'
                     }`}
                   >
@@ -1094,8 +1094,8 @@ export default function TeacherAssignmentsPage() {
             <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Upload Assignment Files (PDF, DOCX, ZIP, Java, Python, C/C++, SQL...)
             </label>
-            <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-[var(--nx-border)] hover:border-[#8B5CF6]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] transition-colors">
-              <Upload className="w-4 h-4 text-[#A78BFA]" />
+            <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-[var(--nx-border)] hover:border-[#22D3EE]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] transition-colors">
+              <Upload className="w-4 h-4 text-[#22D3EE]" />
               <span>Choose one or multiple files</span>
               <input
                 type="file"
@@ -1117,7 +1117,7 @@ export default function TeacherAssignmentsPage() {
                 {form.files.map((f, idx) => (
                   <div
                     key={`${f.name}-${idx}`}
-                    className="flex items-center justify-between px-3 py-1.5 bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-lg text-xs"
+                    className="flex items-center justify-between px-3 py-1.5 bg-[#123044] border border-[#164E63] text-[#67E8F9] rounded-lg text-xs"
                   >
                     <span className="truncate">
                       {f.name} ({formatFileSize(f.size)})
@@ -1130,7 +1130,7 @@ export default function TeacherAssignmentsPage() {
                           files: prev.files.filter((_, i) => i !== idx),
                         }))
                       }
-                      className="text-[#A78BFA] hover:text-[#F43F5E]"
+                      className="text-[#67E8F9] hover:text-[#F43F5E]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1148,7 +1148,7 @@ export default function TeacherAssignmentsPage() {
                 onChange={(e) =>
                   setForm({ ...form, allow_late_submission: e.target.checked })
                 }
-                className="checkbox checkbox-primary checkbox-sm"
+                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#0891B2]"
               />
               Allow late submissions after deadline
             </label>
@@ -1160,7 +1160,7 @@ export default function TeacherAssignmentsPage() {
                 onChange={(e) =>
                   setForm({ ...form, allow_resubmission: e.target.checked })
                 }
-                className="checkbox checkbox-primary checkbox-sm"
+                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#0891B2]"
               />
               Allow students to submit updated versions before evaluation
             </label>
@@ -1170,14 +1170,14 @@ export default function TeacherAssignmentsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {saving
                 ? 'Saving...'
@@ -1262,7 +1262,7 @@ export default function TeacherAssignmentsPage() {
                     <a
                       key={att.id}
                       href={toProtectedDownloadUrl(att.file_url, true) || '#'}
-                      className="flex items-center justify-between px-3.5 py-2.5 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-xl text-xs font-semibold transition-colors"
+                      className="flex items-center justify-between px-3.5 py-2.5 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 truncate">
                         <Paperclip className="w-3.5 h-3.5 shrink-0" />
@@ -1277,7 +1277,7 @@ export default function TeacherAssignmentsPage() {
                       toProtectedDownloadUrl(viewTarget.attachment_url, true) ||
                       '#'
                     }
-                    className="flex items-center justify-between px-3.5 py-2.5 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-xl text-xs font-semibold transition-colors"
+                    className="flex items-center justify-between px-3.5 py-2.5 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
                   >
                     <span>Download Attachment</span>
                     <Download className="w-4 h-4" />
