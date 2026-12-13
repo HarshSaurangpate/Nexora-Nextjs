@@ -17,12 +17,14 @@ import {
   ArrowLeftRight,
   Layers,
   MessageCircle,
+  Users,
 } from 'lucide-react';
 import { UserRole } from '@/types';
 
 const TEACHER_LINKS = [
   { to: '/teacher/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/teacher/courses', label: 'Courses', icon: BookOpen },
+  { to: '/teacher/students', label: 'Student Management', icon: Users },
   { to: '/teacher/select-course', label: 'Switch Course', icon: ArrowLeftRight },
   { to: '/teacher/chat', label: 'Chat', icon: MessageCircle },
   { to: '/teacher/assignments', label: 'Assignments', icon: FileText },
