@@ -13,7 +13,6 @@ import {
   FolderOpen,
   CheckSquare,
   Bot,
-  GraduationCap,
   X,
   ArrowLeftRight,
   Layers,
@@ -22,6 +21,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { UserRole } from '@/types';
+import NexoraLogo from './NexoraLogo';
 
 const TEACHER_LINKS = [
   { to: '/teacher/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -48,7 +48,7 @@ const STUDENT_LINKS = [
   { to: '/student/submissions', label: 'Submissions', icon: CheckSquare },
   { to: '/student/quizzes', label: 'Quizzes', icon: ClipboardList },
   { to: '/student/attendance', label: 'Attendance', icon: CalendarCheck },
-  { to: '/student/ai-chat', label: 'EduSphere AI', icon: Bot },
+  { to: '/student/ai-chat', label: 'NEXORA AI', icon: Bot },
 ];
 
 const ADMIN_LINKS = [
@@ -110,32 +110,25 @@ export default function Sidebar({
 
       <aside
         aria-label="Portal navigation"
-        className={`fixed top-0 left-0 z-40 h-dvh w-64 max-w-[82vw] pt-safe pb-safe bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-40 h-dvh w-64 max-w-[82vw] pt-safe pb-safe bg-[var(--nx-bg-secondary)] border-r border-[var(--nx-border)] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-4 sm:px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-slate-900 text-base tracking-tight block leading-none truncate">
-                EduSphere <span className="text-indigo-600">AI</span>
-              </span>
-              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider truncate block">
-                {role === 'admin'
-                  ? 'Admin Portal'
-                  : role === 'teacher'
-                    ? 'Instructor Portal'
-                    : 'Student Portal'}
-              </span>
-            </div>
-          </div>
+        <div className="h-16 px-4 sm:px-5 flex items-center justify-between border-b border-[var(--nx-border)] shrink-0">
+          <NexoraLogo
+            size="sm"
+            subtitle={
+              role === 'admin'
+                ? 'Admin Portal'
+                : role === 'teacher'
+                  ? 'Instructor Portal'
+                  : 'Student Portal'
+            }
+          />
           <button
             type="button"
             onClick={onClose}
-            className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 shrink-0"
+            className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] shrink-0"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
@@ -154,6 +147,7 @@ export default function Sidebar({
                   ? !hasPendingFilter
                   : true
                 : pathname.startsWith(`${itemPath}/`);
+            const isAiLink = item.to === '/student/ai-chat';
 
             return (
               <Link
@@ -163,26 +157,37 @@ export default function Sidebar({
                   setSearchQuery(itemQuery ? `?${itemQuery}` : '');
                   onClose();
                 }}
-                className={`flex items-center gap-3 px-3.5 min-h-11 rounded-xl text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between gap-3 px-3.5 min-h-11 rounded-xl text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30'
+                    : 'text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)] border border-transparent'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isAiLink ? 'text-[#22D3EE]' : ''
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {isAiLink && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#22D3EE]/15 text-[#22D3EE] text-[10px] font-bold uppercase tracking-wider shrink-0">
+                    AI
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-100">
-          <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
-            <p className="text-xs font-semibold text-slate-700">
-              EduSphere LMS v2.0
+        <div className="p-4 border-t border-[var(--nx-border)]">
+          <div className="rounded-xl bg-[var(--nx-card)] border border-[var(--nx-border)] p-3">
+            <p className="text-xs font-bold tracking-wide text-[var(--nx-text-primary)]">
+              NEXORA
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              AI-Powered Learning Platform
+            <p className="text-[11px] text-[#22D3EE] mt-0.5 font-medium">
+              Learn Beyond Boundaries.
             </p>
           </div>
         </div>

@@ -18,7 +18,7 @@ export default function PortalShell({
 
   return (
     <ProtectedClientGuard allowedRoles={[role]}>
-      <div className="min-h-dvh bg-slate-50 flex overflow-x-clip">
+      <div className="min-h-dvh bg-[var(--nx-bg-primary)] text-[var(--nx-text-primary)] flex overflow-x-clip">
         <Sidebar
           role={role}
           isOpen={sidebarOpen}

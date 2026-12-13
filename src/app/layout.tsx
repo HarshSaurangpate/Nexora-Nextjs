@@ -11,9 +11,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'EduSphere AI — Learning Management System',
-  description:
-    'A modern educational platform for students and teachers to manage courses, learning materials, assignments, attendance and assessments.',
+  title: 'NEXORA — Learn Beyond Boundaries.',
+  description: 'An intelligent learning ecosystem powered by AI.',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -31,17 +30,19 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
-    title: 'EduSphere',
+    statusBarStyle: 'black-translucent',
+    title: 'NEXORA',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: '#0B1020',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('nexora_theme');if(t==='nexora-light'){document.documentElement.setAttribute('data-theme','nexora-light');document.documentElement.classList.remove('dark');}else{document.documentElement.setAttribute('data-theme','nexora-dark');document.documentElement.classList.add('dark');}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -49,8 +50,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="light" className={inter.variable}>
-      <body className="bg-slate-50 text-slate-800 antialiased min-h-screen">
+    <html
+      lang="en"
+      data-theme="nexora-dark"
+      className={`${inter.variable} dark`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="bg-[var(--nx-bg-primary)] text-[var(--nx-text-primary)] antialiased min-h-dvh">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

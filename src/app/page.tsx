@@ -30,5 +30,5 @@ export default function HomePage() {
     );
   }, [loading, isAuthenticated, user, selectedCourse, router]);
 
-  return <Loader fullScreen text="Loading EduSphere..." />;
+  return <Loader fullScreen text="Loading NEXORA..." />;
 }

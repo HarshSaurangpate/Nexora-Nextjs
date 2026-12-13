@@ -1,6 +1,43 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: light --default;
+  themes: dark --default, light;
+}
+
+:root,
+html[data-theme="nexora-dark"] {
+  color-scheme: dark;
+  --nx-bg-primary: #0B1020;
+  --nx-bg-secondary: #111827;
+  --nx-card: #151D32;
+  --nx-elevated: #1B2740;
+  --nx-muted-surface: #0F172A;
+  --nx-border: #26324A;
+  --nx-violet: #8B5CF6;
+  --nx-violet-hover: #7C3AED;
+  --nx-cyan: #22D3EE;
+  --nx-text-primary: #F8FAFC;
+  --nx-text-secondary: #94A3B8;
+  --nx-success: #10B981;
+  --nx-warning: #F59E0B;
+  --nx-error: #F43F5E;
+}
+
+html[data-theme="nexora-light"] {
+  color-scheme: light;
+  --nx-bg-primary: #F8FAFC;
+  --nx-bg-secondary: #FFFFFF;
+  --nx-card: #FFFFFF;
+  --nx-elevated: #F1F5F9;
+  --nx-muted-surface: #F1F5F9;
+  --nx-border: #E2E8F0;
+  --nx-violet: #7C3AED;
+  --nx-violet-hover: #6D28D9;
+  --nx-cyan: #0891B2;
+  --nx-text-primary: #0F172A;
+  --nx-text-secondary: #475569;
+  --nx-success: #10B981;
+  --nx-warning: #F59E0B;
+  --nx-error: #F43F5E;
 }
 
 @layer base {
@@ -13,9 +50,47 @@
 
   body {
     font-family: var(--font-inter), 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f8fafc;
-    color: #1e293b;
+    background-color: var(--nx-bg-primary);
+    color: var(--nx-text-primary);
   }
+}
+
+/* NEXORA Reusable Surface & Interactive Primitives */
+.nx-card {
+  background-color: var(--nx-card);
+  border: 1px solid var(--nx-border);
+  border-radius: 1rem;
+  color: var(--nx-text-primary);
+}
+
+.nx-surface {
+  background-color: var(--nx-bg-secondary);
+  border-color: var(--nx-border);
+  color: var(--nx-text-primary);
+}
+
+.nx-elevated {
+  background-color: var(--nx-elevated);
+  border: 1px solid var(--nx-border);
+  color: var(--nx-text-primary);
+}
+
+.nx-input {
+  background-color: var(--nx-bg-secondary);
+  border: 1px solid var(--nx-border);
+  color: var(--nx-text-primary);
+  border-radius: 0.75rem;
+}
+
+.nx-input::placeholder {
+  color: var(--nx-text-secondary);
+  opacity: 0.75;
+}
+
+.nx-input:focus {
+  outline: none;
+  border-color: var(--nx-violet);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
 }
 
 /* Safe-area inset utilities for standalone PWA mode */
@@ -57,19 +132,20 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--nx-border);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--nx-text-secondary);
 }
 
 .markdown-body pre {
-  background-color: #0f172a;
-  color: #f8fafc;
+  background-color: #090D1A;
+  color: #F8FAFC;
+  border: 1px solid #26324A;
   padding: 0.875rem 1rem;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   overflow-x: auto;
   margin: 0.75rem 0;
   font-size: 0.85rem;
@@ -81,10 +157,10 @@
 }
 
 .markdown-body :not(pre) > code {
-  background-color: #e2e8f0;
-  color: #312e81;
+  background-color: rgba(139, 92, 246, 0.16);
+  color: #22D3EE;
   padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
+  border-radius: 0.375rem;
   font-size: 0.85em;
 }
 
@@ -92,6 +168,7 @@
 .markdown-body h2,
 .markdown-body h3 {
   font-weight: 600;
+  color: inherit;
   margin-top: 0.875rem;
   margin-bottom: 0.375rem;
 }
@@ -115,8 +192,8 @@
 }
 
 .markdown-body blockquote {
-  border-left: 3px solid #6366f1;
+  border-left: 3px solid #22D3EE;
   padding-left: 0.75rem;
-  color: #475569;
+  color: var(--nx-text-secondary);
   margin: 0.5rem 0;
 }

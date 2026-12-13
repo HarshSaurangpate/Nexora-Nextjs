@@ -4,17 +4,15 @@ import React, { useEffect, useState } from 'react';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { ThemeProvider, useNexoraTheme } from '@/contexts/ThemeContext';
 import { PwaProvider } from '@/components/pwa/PwaContext';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 import InstallInstructions from '@/components/pwa/InstallInstructions';
 import UpdateAvailable from '@/components/pwa/UpdateAvailable';
 
-export default function AppProviders({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function ProvidersInner({ children }: { children: React.ReactNode }) {
+  const { isDark } = useNexoraTheme();
   const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   useEffect(() => {
@@ -40,10 +38,22 @@ export default function AppProviders({
           newestOnTop
           closeOnClick
           pauseOnHover
-          theme="light"
-          toastClassName="!rounded-xl !text-sm !mx-3 sm:!mx-0"
+          theme={isDark ? 'dark' : 'light'}
+          toastClassName="!rounded-xl !text-sm !mx-3 sm:!mx-0 !border !border-[var(--nx-border)]"
         />
       </AuthProvider>
     </PwaProvider>
+  );
+}
+
+export default function AppProviders({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <ThemeProvider>
+      <ProvidersInner>{children}</ProvidersInner>
+    </ThemeProvider>
   );
 }
