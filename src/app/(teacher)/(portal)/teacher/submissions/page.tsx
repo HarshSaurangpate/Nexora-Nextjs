@@ -572,7 +572,70 @@ function TeacherSubmissionsContent() {
             />
           ) : (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+              <div className="md:hidden divide-y divide-slate-100">
+                {filteredRoster.map((entry) => {
+                  const sub = entry.submission;
+                  return (
+                    <div key={entry.student_id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-slate-900 truncate">
+                            {entry.student_name}
+                          </p>
+                          <p className="text-xs text-slate-500 truncate">
+                            ID #{entry.student_id} • {entry.student_email}
+                          </p>
+                        </div>
+                        <SubmissionStatusBadge
+                          status={sub ? sub.status : 'not_submitted'}
+                          isLate={sub?.is_late}
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                        {sub ? (
+                          <span>
+                            v{sub.current_version ?? 1} •{' '}
+                            {sub.original_filename || 'Text Notes'}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">Not Submitted</span>
+                        )}
+                        {sub &&
+                          sub.marks !== null &&
+                          sub.marks !== undefined && (
+                            <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                              <Award className="w-3.5 h-3.5" />
+                              {sub.marks}/{rosterData.assignment.max_marks}
+                            </span>
+                          )}
+                      </div>
+
+                      {sub && (
+                        <div className="flex items-center gap-2 pt-1">
+                          {sub.file_url && (
+                            <a
+                              href={`/api/teacher/submissions/${sub.id}/download`}
+                              className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                            >
+                              <Download className="w-3.5 h-3.5" /> File
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(sub.id)}
+                            className="flex-1 min-h-10 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                          >
+                            Review Submission
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -740,7 +803,71 @@ function TeacherSubmissionsContent() {
             />
           ) : (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+              <div className="md:hidden divide-y divide-slate-100">
+                {filteredAllSubmissions.map((s) => (
+                  <div key={s.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-slate-900 truncate">
+                          {s.student_name}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">
+                          ID #{s.student_id} • {s.student_email}
+                        </p>
+                      </div>
+                      <SubmissionStatusBadge
+                        status={s.status}
+                        isLate={s.is_late}
+                      />
+                    </div>
+
+                    <div className="text-xs">
+                      <p className="font-semibold text-slate-800">
+                        {s.assignment_title}
+                      </p>
+                      <p className="text-slate-500">
+                        {s.subject_name ? `${s.subject_name} • ` : ''}
+                        {s.course_code ? `${s.course_code} — ` : ''}
+                        {s.course_title}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <span>
+                        v{s.current_version ?? 1} •{' '}
+                        {s.original_filename || 'Text Notes'}
+                        {s.file_size ? ` (${formatFileSize(s.file_size)})` : ''}
+                      </span>
+                      {s.marks !== null && s.marks !== undefined && (
+                        <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                          <Award className="w-3.5 h-3.5" />
+                          {s.marks}/{s.max_marks ?? 100}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      {s.file_url && (
+                        <a
+                          href={`/api/teacher/submissions/${s.id}/download`}
+                          className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                        >
+                          <Download className="w-3.5 h-3.5" /> File
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openReviewModal(s.id)}
+                        className="flex-1 min-h-10 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                      >
+                        Review
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">

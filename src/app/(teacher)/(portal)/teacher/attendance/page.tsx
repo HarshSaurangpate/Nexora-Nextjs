@@ -215,7 +215,47 @@ export default function TeacherAttendancePage() {
           />
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100">
+              {students.map((st) => {
+                const current = statusMap[st.id] || 'present';
+                return (
+                  <div key={st.id} className="p-4 space-y-2.5">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-slate-900 truncate">
+                        {st.full_name}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {st.email}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['present', 'absent', 'late'] as const).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() =>
+                            setStatusMap({ ...statusMap, [st.id]: s })
+                          }
+                          className={`min-h-10 px-2 rounded-xl text-xs font-semibold capitalize border transition-colors ${
+                            current === s
+                              ? s === 'present'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : s === 'absent'
+                                  ? 'bg-red-600 text-white border-red-600'
+                                  : 'bg-amber-500 text-white border-amber-500'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
@@ -288,7 +328,47 @@ export default function TeacherAttendancePage() {
         />
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-slate-100">
+            {report.map((r) => (
+              <div key={r.student_id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-slate-900 truncate">
+                      {r.full_name}
+                    </p>
+                    <p className="text-xs text-slate-400 truncate">{r.email}</p>
+                  </div>
+                  <span className="text-xs font-bold text-slate-800 shrink-0">
+                    {r.percentage}%
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      r.percentage >= 75 ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                    style={{ width: `${r.percentage}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 text-center text-xs">
+                  <div className="bg-emerald-50 rounded-lg py-1.5 text-emerald-700 font-semibold">
+                    P: {r.present}
+                  </div>
+                  <div className="bg-amber-50 rounded-lg py-1.5 text-amber-700 font-semibold">
+                    L: {r.late}
+                  </div>
+                  <div className="bg-red-50 rounded-lg py-1.5 text-red-700 font-semibold">
+                    A: {r.absent}
+                  </div>
+                  <div className="bg-slate-50 rounded-lg py-1.5 text-slate-700 font-semibold">
+                    All: {r.total}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">

@@ -671,7 +671,48 @@ function StudentProfileContent() {
           />
         ) : (
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100">
+              {assignments.map((a) => (
+                <div key={a.assignment_id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-slate-900">
+                        {a.title}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        <span className="font-semibold text-indigo-600">
+                          {a.course_code}
+                        </span>
+                        {a.subject_name ? ` • ${a.subject_name}` : ''}
+                      </p>
+                    </div>
+                    <SubmissionStatusBadge
+                      status={a.submission_status}
+                      isLate={a.is_late}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span>
+                      {a.submitted_at
+                        ? `Submitted ${new Date(a.submitted_at).toLocaleDateString()}`
+                        : 'Not submitted'}
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      {a.marks !== null
+                        ? `${a.marks}/${a.max_marks}`
+                        : `— / ${a.max_marks}`}
+                    </span>
+                  </div>
+                  {(a.incomplete_reason || a.feedback) && (
+                    <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2">
+                      {a.incomplete_reason || a.feedback}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
@@ -766,7 +807,43 @@ function StudentProfileContent() {
             )}
 
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+              <div className="md:hidden divide-y divide-slate-100">
+                {quizzes.map((q) => (
+                  <div key={`${q.source}-${q.attempt_id}`} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-slate-900">
+                          {q.title}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          <span className="font-semibold">{q.course_code}</span>
+                          {q.subject_name ? ` • ${q.subject_name}` : ''}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-xs shrink-0">
+                        {q.percentage}%
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <span className="font-bold text-slate-900">
+                        Score: {q.obtained_score} / {q.max_score}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          q.is_completed ? 'text-emerald-600' : 'text-amber-600'
+                        }`}
+                      >
+                        {q.is_completed ? 'Completed' : 'In Progress'}
+                      </span>
+                      <span className="text-slate-400">
+                        {new Date(q.attempted_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
@@ -882,7 +959,41 @@ function StudentProfileContent() {
             />
           ) : (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+              <div className="md:hidden divide-y divide-slate-100">
+                {attendanceRecords.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className="p-4 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-slate-900">
+                        {new Date(rec.date).toLocaleDateString()}
+                      </p>
+                      <p className="text-xs text-slate-600 truncate">
+                        <strong>{rec.course_code}</strong> — {rec.course_title}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        By {rec.marked_by_name || 'Instructor'}
+                      </p>
+                    </div>
+                    {rec.status === 'present' ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Present
+                      </span>
+                    ) : rec.status === 'late' ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold shrink-0">
+                        <Clock className="w-3.5 h-3.5" /> Late
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold shrink-0">
+                        <XCircle className="w-3.5 h-3.5" /> Absent
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">

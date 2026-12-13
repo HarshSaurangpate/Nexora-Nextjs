@@ -370,9 +370,9 @@ export default function TeacherCourseDetailsPage() {
 
           <form
             onSubmit={handleAddStudent}
-            className="flex gap-2 w-full md:w-auto"
+            className="flex flex-col sm:flex-row gap-2 w-full md:w-auto"
           >
-            <div className="relative flex-1 md:w-64">
+            <div className="relative flex-1 min-w-0 md:w-64">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
@@ -380,13 +380,13 @@ export default function TeacherCourseDetailsPage() {
                 value={studentEmail}
                 onChange={(e) => setStudentEmail(e.target.value)}
                 placeholder="student@edusphere.com"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
             <button
               type="submit"
               disabled={adding}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+              className="px-4 min-h-11 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
             >
               <UserPlus className="w-4 h-4" />
               {adding ? 'Adding...' : 'Add Student'}
@@ -399,8 +399,37 @@ export default function TeacherCourseDetailsPage() {
             No students enrolled in this course yet.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            <div className="md:hidden divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+              {students.map((st) => (
+                <div
+                  key={st.id}
+                  className="p-3.5 flex items-center justify-between gap-3 bg-white"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-slate-900 truncate">
+                      {st.full_name}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate">{st.email}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Enrolled {new Date(st.enrolled_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRemoveTarget(st)}
+                    className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
+                    title="Remove student"
+                    aria-label={`Remove ${st.full_name}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                   <th className="py-3 px-4">Student</th>
@@ -433,7 +462,8 @@ export default function TeacherCourseDetailsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

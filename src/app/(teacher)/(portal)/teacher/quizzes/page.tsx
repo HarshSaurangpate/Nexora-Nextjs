@@ -676,8 +676,53 @@ export default function TeacherQuizzesPage() {
             No students have completed this quiz yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+          <>
+            <div className="md:hidden space-y-2.5">
+              {resultsList.map((r) => {
+                const passed =
+                  r.total_marks >= (resultsQuiz?.passing_marks || 0);
+                return (
+                  <div
+                    key={r.id}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-slate-900 truncate">
+                          {r.student_name}
+                        </p>
+                        <p className="text-xs text-slate-400 truncate">
+                          {r.student_email}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${
+                          passed
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-red-50 text-red-700'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3 h-3" />
+                        {passed ? 'Passed' : 'Failed'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                      <span className="font-semibold">
+                        Score: {r.total_marks} / {resultsQuiz?.max_marks}
+                      </span>
+                      <span className="text-slate-400">
+                        {r.completed_at
+                          ? new Date(r.completed_at).toLocaleDateString()
+                          : '—'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                   <th className="py-2.5 px-3">Student</th>
@@ -725,7 +770,8 @@ export default function TeacherQuizzesPage() {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </Modal>
 
