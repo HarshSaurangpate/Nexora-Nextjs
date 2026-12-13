@@ -356,23 +356,24 @@ export default function TeacherDashboardPage() {
               No assignments created for {course.course_code} yet
             </div>
           ) : (
-            <div className="h-64">
+            <div className="h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={submissionStats}
-                  margin={{ top: 5, right: 10, left: -15, bottom: 5 }}
+                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="title"
                     tick={{ fontSize: 11, fill: '#64748b' }}
                     tickFormatter={(v: string) =>
-                      v.length > 14 ? `${v.slice(0, 14)}…` : v
+                      v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    width={32}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <Tooltip />
                   <Legend />
@@ -412,7 +413,7 @@ export default function TeacherDashboardPage() {
               No attendance records recorded for {course.course_code} yet
             </div>
           ) : (
-            <div className="h-64">
+            <div className="h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -420,9 +421,10 @@ export default function TeacherDashboardPage() {
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    label
+                    cy="45%"
+                    innerRadius={42}
+                    outerRadius={70}
+                    paddingAngle={3}
                   >
                     {attendanceChart.map((_, index) => (
                       <Cell
@@ -432,7 +434,7 @@ export default function TeacherDashboardPage() {
                     ))}
                   </Pie>
                   <Tooltip />
-                  <Legend />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -452,26 +454,27 @@ export default function TeacherDashboardPage() {
               yet
             </div>
           ) : (
-            <div className="h-64">
+            <div className="h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={coursePerformance}
-                  margin={{ top: 5, right: 10, left: -15, bottom: 5 }}
+                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="title"
                     tick={{ fontSize: 11, fill: '#64748b' }}
                     tickFormatter={(v: string) =>
-                      v.length > 14 ? `${v.slice(0, 14)}…` : v
+                      v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    width={36}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <Tooltip />
-                  <Legend />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
                   <Bar
                     dataKey="avg_assignment_score"
                     name="Avg Assignment %"

@@ -120,14 +120,14 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-4 py-8 pb-safe">
       <div className="w-full max-w-md">
         <div className="text-center mb-7">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600 text-white shadow-sm mb-3">
             <GraduationCap className="w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900">Reset Password</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1 break-words">
             {step === 1 &&
               'Enter your registered email to receive a verification code'}
             {step === 2 && `Enter the 6-digit OTP sent to ${email.trim()}`}
@@ -135,8 +135,8 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-          <div className="flex items-center justify-between mb-6 text-xs font-semibold">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-6 text-xs font-semibold">
             {[
               { n: 1, label: 'Email' },
               { n: 2, label: 'Verify OTP' },
@@ -222,21 +222,21 @@ export default function ForgotPasswordPage() {
                   />
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col-reverse min-[380px]:flex-row gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setStep(1);
                     setOtp('');
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="px-4 min-h-11 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50"
                 >
                   Change Email
                 </button>
                 <button
                   type="submit"
                   disabled={loading || otp.length !== 6}
-                  className="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                  className="flex-1 min-h-11 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
                 >
                   {loading ? 'Verifying...' : 'Verify Code'}
                 </button>

@@ -355,23 +355,24 @@ export default function StudentDashboardPage() {
               Enroll in courses to track progress
             </div>
           ) : (
-            <div className="h-60">
+            <div className="h-60 sm:h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={courseProgress}
-                  margin={{ top: 5, right: 10, left: -15, bottom: 5 }}
+                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="title"
                     tick={{ fontSize: 11, fill: '#64748b' }}
                     tickFormatter={(v: string) =>
-                      v.length > 14 ? `${v.slice(0, 14)}…` : v
+                      v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    width={36}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <Tooltip />
                   <Bar
@@ -395,23 +396,24 @@ export default function StudentDashboardPage() {
               Complete a quiz to see your scores
             </div>
           ) : (
-            <div className="h-60">
+            <div className="h-60 sm:h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={quizPerformance}
-                  margin={{ top: 5, right: 10, left: -15, bottom: 5 }}
+                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="title"
                     tick={{ fontSize: 11, fill: '#64748b' }}
                     tickFormatter={(v: string) =>
-                      v.length > 14 ? `${v.slice(0, 14)}…` : v
+                      v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    width={36}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <Tooltip />
                   <Bar
@@ -438,7 +440,7 @@ export default function StudentDashboardPage() {
               No assignment data yet
             </div>
           ) : (
-            <div className="h-52">
+            <div className="h-60 sm:h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -446,16 +448,16 @@ export default function StudentDashboardPage() {
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={75}
+                    cy="45%"
+                    innerRadius={42}
+                    outerRadius={68}
                     paddingAngle={4}
                   >
                     <Cell fill="#10b981" />
                     <Cell fill="#f59e0b" />
                   </Pie>
                   <Tooltip />
-                  <Legend />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -467,11 +469,11 @@ export default function StudentDashboardPage() {
             Attendance Statistics
           </h2>
           {attendanceBreakdown.length === 0 ? (
-            <div className="h-52 flex items-center justify-center text-sm text-slate-400">
+            <div className="h-60 sm:h-64 flex items-center justify-center text-sm text-slate-400">
               No attendance records yet
             </div>
           ) : (
-            <div className="h-52">
+            <div className="h-60 sm:h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -479,9 +481,9 @@ export default function StudentDashboardPage() {
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={75}
+                    cy="45%"
+                    innerRadius={42}
+                    outerRadius={68}
                     paddingAngle={4}
                   >
                     {attendanceBreakdown.map((_, idx) => (
@@ -492,7 +494,7 @@ export default function StudentDashboardPage() {
                     ))}
                   </Pie>
                   <Tooltip />
-                  <Legend />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>

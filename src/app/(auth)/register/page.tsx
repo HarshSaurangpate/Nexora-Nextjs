@@ -161,7 +161,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-10">
+    <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-4 py-8 pb-safe">
       <div className="w-full max-w-md">
         <div className="text-center mb-7">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600 text-white shadow-sm mb-3">
@@ -175,7 +175,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
           <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center gap-2.5 text-xs text-indigo-800">
             <BookOpen className="w-4 h-4 shrink-0 text-indigo-600" />
             <span>
@@ -217,8 +217,8 @@ export default function RegisterPage() {
                   </span>
                 )}
               </div>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
+              <div className="flex flex-col min-[420px]:flex-row gap-2">
+                <div className="relative flex-1 min-w-0">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
@@ -234,7 +234,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={handleSendOtp}
                     disabled={sendingOtp || cooldown > 0 || !form.email.trim()}
-                    className="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors"
+                    className="px-3.5 min-h-11 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors shrink-0"
                   >
                     {sendingOtp
                       ? 'Sending...'
@@ -250,12 +250,12 @@ export default function RegisterPage() {
 
             {otpSent && !isEmailVerified && (
               <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 break-words">
                   Enter the 6-digit verification code sent to{' '}
                   <strong>{form.email.trim()}</strong>
                 </p>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
+                <div className="flex flex-col min-[380px]:flex-row gap-2">
+                  <div className="relative flex-1 min-w-0">
                     <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
@@ -264,14 +264,14 @@ export default function RegisterPage() {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="6-digit OTP"
-                      className="w-full pl-9 pr-3 py-2 bg-white rounded-xl border border-slate-300 text-sm tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border border-slate-300 text-sm tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleVerifyOtp}
                     disabled={verifyingOtp || otp.length !== 6}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                    className="px-4 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50 transition-colors shrink-0"
                   >
                     {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
                   </button>
