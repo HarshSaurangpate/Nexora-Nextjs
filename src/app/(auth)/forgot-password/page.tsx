@@ -151,15 +151,15 @@ export default function ForgotPasswordPage() {
               <div
                 key={item.n}
                 className={`flex items-center gap-1.5 ${
-                  step >= item.n ? 'text-[#A78BFA]' : 'text-[var(--nx-text-secondary)]'
+                  step >= item.n ? 'text-[#67E8F9]' : 'text-[var(--nx-text-secondary)]'
                 }`}
               >
                 <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] ${
                     step > item.n
-                      ? 'bg-[#10B981] text-white'
+                      ? 'bg-[#059669] text-white'
                       : step === item.n
-                        ? 'bg-[#8B5CF6] text-white'
+                        ? 'bg-[#0891B2] text-white'
                         : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)]'
                   }`}
                 >
@@ -191,7 +191,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                className="w-full nx-btn nx-btn-primary min-h-11 px-4 text-sm"
               >
                 {loading ? 'Sending Code...' : 'Send Verification Code'}
               </button>
@@ -235,14 +235,14 @@ export default function ForgotPasswordPage() {
                     setStep(1);
                     setOtp('');
                   }}
-                  className="px-4 min-h-11 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-sm font-medium text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/50"
+                  className="nx-btn nx-btn-secondary px-4 min-h-11 text-sm font-medium"
                 >
                   Change Email
                 </button>
                 <button
                   type="submit"
                   disabled={loading || otp.length !== 6}
-                  className="flex-1 min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                  className="flex-1 nx-btn nx-btn-primary min-h-11 px-4 text-sm"
                 >
                   {loading ? 'Verifying...' : 'Verify Code'}
                 </button>
@@ -316,7 +316,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                className="w-full nx-btn nx-btn-primary min-h-11 px-4 text-sm"
               >
                 {loading ? 'Resetting Password...' : 'Reset Password'}
               </button>
@@ -326,7 +326,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-6 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#A78BFA]"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Sign In

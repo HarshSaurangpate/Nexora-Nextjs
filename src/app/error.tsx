@@ -31,14 +31,14 @@ export default function GlobalError({
           <button
             type="button"
             onClick={reset}
-            className="flex-1 min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
+            className="flex-1 nx-btn nx-btn-primary min-h-11 px-4 text-sm"
           >
             <RefreshCw className="w-4 h-4" />
             Try Again
           </button>
           <Link
             href="/"
-            className="flex-1 min-h-11 px-4 border border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/50 text-[var(--nx-text-primary)] text-sm font-semibold rounded-xl inline-flex items-center justify-center transition-colors"
+            className="flex-1 nx-btn nx-btn-secondary min-h-11 px-4 text-sm"
           >
             Home
           </Link>

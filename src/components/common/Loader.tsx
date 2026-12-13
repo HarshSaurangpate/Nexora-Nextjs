@@ -8,7 +8,7 @@ export default function Loader({
   if (fullScreen) {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center bg-[var(--nx-bg-primary)] gap-3">
-        <span className="loading loading-spinner loading-lg text-[#8B5CF6]" />
+        <span className="loading loading-spinner loading-lg text-[#22D3EE]" />
         <p className="text-sm font-medium text-[var(--nx-text-secondary)]">{text}</p>
       </div>
     );
@@ -16,7 +16,7 @@ export default function Loader({
 
   return (
     <div className="flex flex-col items-center justify-center py-14 gap-3">
-      <span className="loading loading-spinner loading-md text-[#8B5CF6]" />
+      <span className="loading loading-spinner loading-md text-[#22D3EE]" />
       {text && <p className="text-sm text-[var(--nx-text-secondary)]">{text}</p>}
     </div>
   );

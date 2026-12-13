@@ -180,7 +180,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-[var(--nx-card)] rounded-2xl shadow-2xl border border-[var(--nx-border)] p-5 sm:p-8">
-          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/25 flex items-center gap-2.5 text-xs text-[var(--nx-text-secondary)]">
+          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#123044]/70 border border-[#164E63] flex items-center gap-2.5 text-xs text-[var(--nx-text-secondary)]">
             <BookOpen className="w-4 h-4 shrink-0 text-[#22D3EE]" />
             <span>
               Public sign-up creates <strong className="text-[var(--nx-text-primary)]">Student</strong> accounts only.
@@ -238,7 +238,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={handleSendOtp}
                     disabled={sendingOtp || cooldown > 0 || !form.email.trim()}
-                    className="px-3.5 min-h-11 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors shrink-0"
+                    className="nx-btn nx-btn-secondary px-3.5 min-h-11 text-xs whitespace-nowrap shrink-0"
                   >
                     {sendingOtp
                       ? 'Sending...'
@@ -275,7 +275,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={handleVerifyOtp}
                     disabled={verifyingOtp || otp.length !== 6}
-                    className="px-4 min-h-11 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold disabled:opacity-50 transition-colors shrink-0"
+                    className="nx-btn nx-btn-primary px-4 min-h-11 text-xs shrink-0"
                   >
                     {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
                   </button>
@@ -336,7 +336,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={submitting || !isEmailVerified}
-              className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 mt-2"
+              className="w-full nx-btn nx-btn-primary min-h-11 px-4 text-sm mt-2"
             >
               {submitting
                 ? 'Creating Account...'
@@ -350,7 +350,7 @@ export default function RegisterPage() {
             Already have an account?{' '}
             <Link
               href="/login"
-              className="font-semibold text-[#A78BFA] hover:underline"
+              className="font-semibold text-[#22D3EE] hover:underline"
             >
               Sign in
             </Link>

@@ -122,7 +122,7 @@ export default function ProfileView() {
       </div>
 
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-[#8B5CF6] text-white text-xl font-bold flex items-center justify-center shrink-0">
+        <div className="w-14 h-14 rounded-2xl bg-[#0891B2] text-white text-xl font-bold flex items-center justify-center shrink-0">
           {(user?.full_name || 'U').charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0">
@@ -132,7 +132,7 @@ export default function ProfileView() {
           <p className="text-sm text-[var(--nx-text-secondary)] truncate">
             {user?.email}
           </p>
-          <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 capitalize">
+          <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#123044] text-[#67E8F9] border border-[#164E63] capitalize">
             <Shield className="w-3 h-3" />
             {user?.role}
           </span>
@@ -184,7 +184,7 @@ export default function ProfileView() {
             <button
               type="submit"
               disabled={savingProfile}
-              className="px-4 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl flex items-center gap-2 transition-colors disabled:opacity-60"
+              className="nx-btn nx-btn-primary px-4 min-h-11 text-sm"
             >
               <Save className="w-4 h-4" />
               {savingProfile ? 'Saving...' : 'Save Changes'}
@@ -291,7 +291,7 @@ export default function ProfileView() {
                 type="button"
                 onClick={handleSendPasswordOtp}
                 disabled={sendingOtp || cooldown > 0}
-                className="px-4 min-h-11 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors shrink-0"
+                className="nx-btn nx-btn-secondary px-4 min-h-11 text-xs whitespace-nowrap shrink-0"
               >
                 {sendingOtp
                   ? 'Sending OTP...'
@@ -308,7 +308,7 @@ export default function ProfileView() {
             <button
               type="submit"
               disabled={savingPassword}
-              className="px-4 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+              className="nx-btn nx-btn-primary px-4 min-h-11 text-sm"
             >
               {savingPassword ? 'Updating...' : 'Verify & Update Password'}
             </button>

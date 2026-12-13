@@ -132,7 +132,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full nx-btn nx-btn-primary min-h-11 px-4 text-sm"
             >
               {submitting ? 'Signing in...' : 'Sign In'}
               {!submitting && <ArrowRight className="w-4 h-4" />}
@@ -143,7 +143,7 @@ export default function LoginPage() {
             Don&apos;t have an account?{' '}
             <Link
               href="/register"
-              className="font-semibold text-[#A78BFA] hover:underline"
+              className="font-semibold text-[#22D3EE] hover:underline"
             >
               Create account
             </Link>

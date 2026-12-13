@@ -14,7 +14,7 @@ export default function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-12 px-4 bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)]">
-      <div className="w-12 h-12 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/25 text-[#A78BFA] flex items-center justify-center mb-3">
+      <div className="w-12 h-12 rounded-xl bg-[#123044] border border-[#164E63] text-[#22D3EE] flex items-center justify-center mb-3">
         <Icon className="w-6 h-6" />
       </div>
       <h3 className="text-base font-semibold text-[var(--nx-text-primary)]">

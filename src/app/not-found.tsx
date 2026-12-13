@@ -18,7 +18,7 @@ export default function NotFound() {
         </div>
         <Link
           href="/"
-          className="inline-flex items-center justify-center px-5 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors"
+          className="nx-btn nx-btn-primary px-5 min-h-11 text-sm"
         >
           Back to NEXORA
         </Link>

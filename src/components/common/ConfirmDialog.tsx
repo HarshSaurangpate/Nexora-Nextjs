@@ -23,9 +23,7 @@ export default function ConfirmDialog({
   loading?: boolean;
 }) {
   const btnClass =
-    confirmVariant === 'danger'
-      ? 'bg-[#F43F5E] hover:bg-rose-600 text-white'
-      : 'bg-[#8B5CF6] hover:bg-[#7C3AED] text-white';
+    confirmVariant === 'danger' ? 'nx-btn-danger' : 'nx-btn-primary';
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md">
@@ -42,7 +40,7 @@ export default function ConfirmDialog({
           type="button"
           onClick={onClose}
           disabled={loading}
-          className="px-4 min-h-10 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/50 border border-[var(--nx-border)] rounded-xl transition-colors"
+          className="nx-btn nx-btn-secondary px-4 min-h-10 text-sm font-medium"
         >
           Cancel
         </button>
@@ -50,7 +48,7 @@ export default function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={loading}
-          className={`px-4 min-h-10 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 ${btnClass}`}
+          className={`nx-btn px-4 min-h-10 text-sm ${btnClass}`}
         >
           {loading ? 'Processing...' : confirmText}
         </button>
