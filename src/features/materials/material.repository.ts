@@ -1,45 +1,41 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { execute, queryOne, queryRows } from '@/lib/db/pool';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { MaterialType, StudyMaterial } from '@/types';
 
 export const materialRepository = {
   async findByCourse(courseId: number): Promise<StudyMaterial[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT m.*, c.title as course_title, u.full_name as uploaded_by_name
-      FROM study_materials m
-      JOIN courses c ON m.course_id = c.id
-      JOIN users u ON m.uploaded_by = u.id
-      WHERE m.course_id = ?
-      ORDER BY m.created_at DESC`,
+    return queryRows<StudyMaterial>(
+      `SELECT m.*, c.title AS course_title, u.full_name AS uploaded_by_name
+       FROM study_materials m
+       JOIN courses c ON m.course_id = c.id
+       JOIN users u ON m.uploaded_by = u.id
+       WHERE m.course_id = $1
+       ORDER BY m.created_at DESC`,
       [courseId]
     );
-    return rows as StudyMaterial[];
   },
 
   async findByTeacher(teacherId: number): Promise<StudyMaterial[]> {
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT m.*, c.title as course_title, u.full_name as uploaded_by_name
-      FROM study_materials m
-      JOIN courses c ON m.course_id = c.id
-      JOIN users u ON m.uploaded_by = u.id
-      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
-      ORDER BY m.created_at DESC`,
-      [teacherId, teacherId]
+    return queryRows<StudyMaterial>(
+      `SELECT m.*, c.title AS course_title, u.full_name AS uploaded_by_name
+       FROM study_materials m
+       JOIN courses c ON m.course_id = c.id
+       JOIN users u ON m.uploaded_by = u.id
+       WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))
+       ORDER BY m.created_at DESC`,
+      [teacherId]
     );
-    return rows as StudyMaterial[];
   },
 
   async findById(id: number): Promise<StudyMaterial | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT m.*, c.title as course_title, c.teacher_id
-      FROM study_materials m
-      JOIN courses c ON m.course_id = c.id
-      WHERE m.id = ?`,
+    return queryOne<StudyMaterial>(
+      `SELECT m.*, c.title AS course_title, c.teacher_id
+       FROM study_materials m
+       JOIN courses c ON m.course_id = c.id
+       WHERE m.id = $1`,
       [id]
     );
-    return (rows[0] as StudyMaterial | undefined) ?? null;
   },
 
   async create(data: {
@@ -52,9 +48,10 @@ export const materialRepository = {
     topic?: string | null;
     uploaded_by: number;
   }): Promise<StudyMaterial> {
-    const [result] = await pool.query<ResultSetHeader>(
+    const inserted = await queryOne<{ id: number }>(
       `INSERT INTO study_materials (course_id, title, description, file_url, external_link, material_type, topic, uploaded_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id`,
       [
         data.course_id,
         data.title,
@@ -66,7 +63,7 @@ export const materialRepository = {
         data.uploaded_by,
       ]
     );
-    return (await this.findById(result.insertId))!;
+    return (await this.findById(Number(inserted!.id)))!;
   },
 
   async update(
@@ -95,40 +92,38 @@ export const materialRepository = {
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
-        fields.push(`${field} = ?`);
         values.push(data[field] === '' ? null : data[field]);
+        fields.push(`${field} = $${values.length}`);
       }
     }
     if (fields.length === 0) return this.findById(id);
 
     fields.push('updated_at = NOW()');
     values.push(id);
-    await pool.query(
-      `UPDATE study_materials SET ${fields.join(', ')} WHERE id = ?`,
+    await execute(
+      `UPDATE study_materials SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
     return this.findById(id);
   },
 
   async delete(id: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM study_materials WHERE id = ?',
-      [id]
-    );
-    return result.affectedRows > 0;
+    const result = await execute('DELETE FROM study_materials WHERE id = $1', [
+      id,
+    ]);
+    return result.rowCount > 0;
   },
 
   async findByStudentCourses(studentId: number): Promise<StudyMaterial[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT m.*, c.title as course_title, u.full_name as uploaded_by_name
-      FROM study_materials m
-      JOIN courses c ON m.course_id = c.id
-      JOIN users u ON m.uploaded_by = u.id
-      JOIN course_enrollments ce ON ce.course_id = c.id
-      WHERE ce.student_id = ?
-      ORDER BY m.created_at DESC`,
+    return queryRows<StudyMaterial>(
+      `SELECT m.*, c.title AS course_title, u.full_name AS uploaded_by_name
+       FROM study_materials m
+       JOIN courses c ON m.course_id = c.id
+       JOIN users u ON m.uploaded_by = u.id
+       JOIN course_enrollments ce ON ce.course_id = c.id
+       WHERE ce.student_id = $1
+       ORDER BY m.created_at DESC`,
       [studentId]
     );
-    return rows as StudyMaterial[];
   },
 };

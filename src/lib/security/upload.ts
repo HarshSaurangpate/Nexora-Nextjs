@@ -2,6 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { AppError } from '@/lib/api/error-handler';
+import {
+  getSupabaseAdminClient,
+  getUploadBucketName,
+  isSupabaseStorageConfigured,
+} from '@/lib/db/supabase';
 
 export type UploadFolder = 'assignments' | 'materials' | 'thumbnails' | 'avatars';
 
@@ -16,6 +21,10 @@ export interface SavedUploadResult {
   originalFilename: string;
   mimetype: string;
   size: number;
+}
+
+declare global {
+  var __edusphereStorageBucketReady: Promise<void> | undefined;
 }
 
 const ALLOWED_DOCUMENT_MIMES = new Set([
@@ -122,14 +131,14 @@ const EXTENSION_MIME_ALLOWLIST: Record<string, Set<string>> = {
 const TEXT_CODE_EXTENSIONS = new Set(['txt', 'java', 'py', 'c', 'cpp', 'sql']);
 
 const DEFAULT_MAX_FILE_SIZE =
-  Number(process.env.MAX_FILE_SIZE) || 10 * 1024 * 1024; // 10MB
-const THUMBNAIL_MAX_SIZE = 5 * 1024 * 1024; // 5MB
+  Number(process.env.MAX_FILE_SIZE) || 10 * 1024 * 1024;
+const THUMBNAIL_MAX_SIZE = 5 * 1024 * 1024;
 
 export function getUploadRootDir(): string {
   const configured = process.env.UPLOAD_DIR || 'uploads';
   return path.isAbsolute(configured)
     ? configured
-    : path.join(process.cwd(), configured);
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), configured);
 }
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -197,10 +206,7 @@ function validateMagicBytes(ext: string, buffer: Buffer): void {
       buffer[0] !== 0x50 ||
       buffer[1] !== 0x4b
     ) {
-      throw new AppError(
-        `Invalid .${ext} archive structure.`,
-        400
-      );
+      throw new AppError(`Invalid .${ext} archive structure.`, 400);
     }
   } else if (ext === 'png') {
     if (
@@ -222,7 +228,6 @@ function validateMagicBytes(ext: string, buffer: Buffer): void {
       throw new AppError('Invalid JPEG image content.', 400);
     }
   } else if (TEXT_CODE_EXTENSIONS.has(ext)) {
-    // Source code / text files must not contain NUL bytes (binary executable masquerading)
     if (buffer.includes(0x00)) {
       throw new AppError(
         `Invalid .${ext} text/source file: binary content is not permitted.`,
@@ -230,6 +235,36 @@ function validateMagicBytes(ext: string, buffer: Buffer): void {
       );
     }
   }
+}
+
+export async function ensureSupabaseUploadBucket(): Promise<void> {
+  if (!isSupabaseStorageConfigured()) return;
+  if (!globalThis.__edusphereStorageBucketReady) {
+    globalThis.__edusphereStorageBucketReady = (async () => {
+      const supabase = getSupabaseAdminClient();
+      const bucket = getUploadBucketName();
+      const { data: existing, error: getErr } =
+        await supabase.storage.getBucket(bucket);
+      if (!existing && getErr) {
+        const { error: createErr } = await supabase.storage.createBucket(
+          bucket,
+          {
+            public: false,
+            fileSizeLimit: DEFAULT_MAX_FILE_SIZE,
+          }
+        );
+        if (createErr && !createErr.message.toLowerCase().includes('already')) {
+          throw new Error(
+            `Failed to initialize Supabase Storage bucket "${bucket}": ${createErr.message}`
+          );
+        }
+      }
+    })().catch((err) => {
+      globalThis.__edusphereStorageBucketReady = undefined;
+      throw err;
+    });
+  }
+  return globalThis.__edusphereStorageBucketReady;
 }
 
 export async function saveUploadedFile(
@@ -294,7 +329,8 @@ export async function saveUploadedFile(
     }
   }
 
-  const safeExt = ext && /^[a-z0-9]{1,8}$/.test(ext) ? `.${ext}` : MIME_TO_EXT[file.type] || '';
+  const safeExt =
+    ext && /^[a-z0-9]{1,8}$/.test(ext) ? `.${ext}` : MIME_TO_EXT[file.type] || '';
   const uniqueName = `${Date.now()}-${crypto.randomInt(100000000, 999999999)}${safeExt}`;
   const originalFilename = sanitizeOriginalFilename(file.name, uniqueName);
   const resolvedMime =
@@ -307,9 +343,28 @@ export async function saveUploadedFile(
     validateMagicBytes(ext, buffer);
   }
 
-  const targetDir = path.join(getUploadRootDir(), folder);
-  await fs.mkdir(targetDir, { recursive: true });
-  await fs.writeFile(path.join(targetDir, uniqueName), buffer);
+  if (isSupabaseStorageConfigured()) {
+    await ensureSupabaseUploadBucket();
+    const supabase = getSupabaseAdminClient();
+    const bucket = getUploadBucketName();
+    const storageKey = `${folder}/${uniqueName}`;
+    const { error } = await supabase.storage
+      .from(bucket)
+      .upload(storageKey, buffer, {
+        contentType: resolvedMime,
+        upsert: false,
+      });
+    if (error) {
+      throw new AppError(`Failed to store uploaded file: ${error.message}`, 500);
+    }
+  } else {
+    const targetDir = path.join(/*turbopackIgnore: true*/ getUploadRootDir(), folder);
+    await fs.mkdir(targetDir, { recursive: true });
+    await fs.writeFile(
+      path.join(/*turbopackIgnore: true*/ targetDir, uniqueName),
+      buffer
+    );
+  }
 
   return {
     url: `/uploads/${folder}/${uniqueName}`,
@@ -340,9 +395,33 @@ export async function readStoredUploadFile(fileUrl: string): Promise<{
   }
 
   const [folder, ...rest] = segments;
+  const storageKey = `${folder}/${rest.join('/')}`;
+  const ext = path.extname(storageKey).toLowerCase();
+  const contentType = UPLOAD_CONTENT_TYPES[ext] || 'application/octet-stream';
+
+  if (isSupabaseStorageConfigured()) {
+    const supabase = getSupabaseAdminClient();
+    const bucket = getUploadBucketName();
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .download(storageKey);
+    if (data && !error) {
+      const arrayBuf = await data.arrayBuffer();
+      return {
+        buffer: Buffer.from(arrayBuf),
+        resolvedFile: storageKey,
+        ext,
+        contentType,
+      };
+    }
+    if (process.env.VERCEL) {
+      throw new AppError('File not found', 404);
+    }
+  }
+
   const uploadRoot = path.resolve(getUploadRootDir());
-  const folderRoot = path.resolve(uploadRoot, folder);
-  const resolvedFile = path.resolve(folderRoot, ...rest);
+  const folderRoot = path.resolve(/*turbopackIgnore: true*/ uploadRoot, folder);
+  const resolvedFile = path.resolve(/*turbopackIgnore: true*/ folderRoot, ...rest);
 
   if (!resolvedFile.startsWith(folderRoot + path.sep)) {
     throw new AppError('Invalid file path', 403);
@@ -354,9 +433,6 @@ export async function readStoredUploadFile(fileUrl: string): Promise<{
   } catch {
     throw new AppError('File not found', 404);
   }
-
-  const ext = path.extname(resolvedFile).toLowerCase();
-  const contentType = UPLOAD_CONTENT_TYPES[ext] || 'application/octet-stream';
 
   return { buffer, resolvedFile, ext, contentType };
 }

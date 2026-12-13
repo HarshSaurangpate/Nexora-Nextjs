@@ -13,6 +13,65 @@ You help students with:
 
 Always format your responses cleanly using GitHub-flavored Markdown (headings, bullet lists, bold key terms, and fenced code blocks with language tags for code).`;
 
+interface GeminiPart {
+  text?: string;
+  thought?: boolean;
+}
+
+interface GeminiCandidate {
+  content?: { parts?: GeminiPart[] };
+}
+
+function extractGeminiText(candidate?: GeminiCandidate): string {
+  const parts = candidate?.content?.parts;
+  if (!parts?.length) return '';
+  const visible = parts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text as string)
+    .join('');
+  if (visible) return visible;
+  return parts
+    .map((p) => (typeof p.text === 'string' ? p.text : ''))
+    .join('');
+}
+
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+async function fetchGeminiWithModelFallback(
+  action: 'generateContent' | 'streamGenerateContent?alt=sse',
+  apiKey: string,
+  payload: Record<string, unknown>
+): Promise<{ response: Response; model: string }> {
+  const configuredModel =
+    (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() ||
+    DEFAULT_GEMINI_MODEL;
+
+  const callModel = (model: string) => {
+    const separator = action.includes('?') ? '&' : '?';
+    return fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:${action}${separator}key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+  };
+
+  let response = await callModel(configuredModel);
+  if (response.status === 404 && configuredModel !== DEFAULT_GEMINI_MODEL) {
+    console.warn(
+      `Gemini model "${configuredModel}" returned 404; retrying with fallback model "${DEFAULT_GEMINI_MODEL}".`
+    );
+    response = await callModel(DEFAULT_GEMINI_MODEL);
+    return { response, model: DEFAULT_GEMINI_MODEL };
+  }
+
+  return { response, model: configuredModel };
+}
+
 export const aiService = {
   getProvider(): string {
     return (process.env.AI_PROVIDER || 'gemini').toLowerCase();
@@ -129,33 +188,29 @@ export const aiService = {
   },
 
   async callGemini(history: AIMessage[]): Promise<string> {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey || apiKey === 'your_gemini_api_key_here') {
       return this.fallbackResponse(history[history.length - 1]?.content || '');
     }
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
     try {
       const contents = history.map((msg) => ({
         role: msg.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: msg.content }],
       }));
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      const { response } = await fetchGeminiWithModelFallback(
+        'generateContent',
+        apiKey,
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents,
-            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-            generationConfig: {
-              temperature: 0.7,
-              topP: 0.9,
-              topK: 40,
-              maxOutputTokens: 2048,
-            },
-          }),
+          contents,
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          generationConfig: {
+            temperature: 0.7,
+            topP: 0.9,
+            topK: 40,
+            maxOutputTokens: 2048,
+          },
         }
       );
 
@@ -164,17 +219,15 @@ export const aiService = {
         console.error('Gemini API error:', response.status, errBody);
         return this.fallbackResponse(
           history[history.length - 1]?.content || '',
-          'The AI provider returned an error.'
+          `The AI provider returned HTTP ${response.status}.`
         );
       }
 
       const data = (await response.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
+        candidates?: GeminiCandidate[];
       };
       return (
-        data.candidates?.[0]?.content?.parts?.[0]?.text ||
+        extractGeminiText(data.candidates?.[0]) ||
         'I apologize, I could not generate a response. Please try again.'
       );
     } catch (error) {
@@ -193,8 +246,14 @@ export const aiService = {
     history: AIMessage[],
     onChunk: (chunk: string) => void
   ): Promise<string> {
-    const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+      const fallback = this.fallbackResponse(
+        history[history.length - 1]?.content || ''
+      );
+      onChunk(fallback);
+      return fallback;
+    }
 
     try {
       const contents = history.map((msg) => ({
@@ -202,27 +261,27 @@ export const aiService = {
         parts: [{ text: msg.content }],
       }));
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`,
+      const { response } = await fetchGeminiWithModelFallback(
+        'streamGenerateContent?alt=sse',
+        apiKey,
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents,
-            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-            generationConfig: {
-              temperature: 0.7,
-              topP: 0.9,
-              topK: 40,
-              maxOutputTokens: 2048,
-            },
-          }),
+          contents,
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          generationConfig: {
+            temperature: 0.7,
+            topP: 0.9,
+            topK: 40,
+            maxOutputTokens: 2048,
+          },
         }
       );
 
       if (!response.ok || !response.body) {
+        const errBody = await response.text().catch(() => '');
+        console.error('Gemini stream API error:', response.status, errBody);
         const fallback = this.fallbackResponse(
-          history[history.length - 1]?.content || ''
+          history[history.length - 1]?.content || '',
+          `The AI provider returned HTTP ${response.status}.`
         );
         onChunk(fallback);
         return fallback;
@@ -247,11 +306,9 @@ export const aiService = {
           if (!jsonStr || jsonStr === '[DONE]') continue;
           try {
             const parsed = JSON.parse(jsonStr) as {
-              candidates?: Array<{
-                content?: { parts?: Array<{ text?: string }> };
-              }>;
+              candidates?: GeminiCandidate[];
             };
-            const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+            const text = extractGeminiText(parsed.candidates?.[0]);
             if (text) {
               fullText += text;
               onChunk(text);

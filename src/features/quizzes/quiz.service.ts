@@ -302,7 +302,7 @@ export const quizService = {
       ])
     );
 
-    const totalMarks = await withTransaction(async (connection) => {
+    const totalMarks = await withTransaction(async (client) => {
       let score = 0;
 
       for (const question of questions) {
@@ -313,23 +313,17 @@ export const quizService = {
           score += question.marks || 1;
         }
 
-        await connection.query(
+        await client.query(
           `INSERT INTO quiz_answers (attempt_id, question_id, selected_answer, is_correct)
-          VALUES (?, ?, ?, ?)
-          ON DUPLICATE KEY UPDATE selected_answer = ?, is_correct = ?`,
-          [
-            attempt.id,
-            question.id,
-            selectedAnswer,
-            isCorrect ? 1 : 0,
-            selectedAnswer,
-            isCorrect ? 1 : 0,
-          ]
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (attempt_id, question_id)
+           DO UPDATE SET selected_answer = EXCLUDED.selected_answer, is_correct = EXCLUDED.is_correct`,
+          [attempt.id, question.id, selectedAnswer, isCorrect]
         );
       }
 
-      await connection.query(
-        'UPDATE quiz_attempts SET is_completed = 1, completed_at = NOW(), total_marks = ? WHERE id = ?',
+      await client.query(
+        'UPDATE quiz_attempts SET is_completed = TRUE, completed_at = NOW(), total_marks = $1 WHERE id = $2',
         [score, attempt.id]
       );
 

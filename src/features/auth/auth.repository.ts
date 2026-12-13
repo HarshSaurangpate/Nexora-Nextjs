@@ -1,28 +1,25 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { execute, queryOne } from '@/lib/db/pool';
 import { AccountStatus, User, UserRole, UserWithPassword } from '@/types';
 import { ensureAuthRbacSchema } from './rbac.schema';
 
 export const authRepository = {
   async findByEmail(email: string): Promise<UserWithPassword | null> {
     await ensureAuthRbacSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM users WHERE email = ?',
+    return queryOne<UserWithPassword>(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1',
       [email]
     );
-    return (rows[0] as UserWithPassword | undefined) ?? null;
   },
 
   async findById(id: number): Promise<User | null> {
     await ensureAuthRbacSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryOne<User>(
       `SELECT id, full_name, email, role, avatar_url, is_email_verified,
         account_status, token_version, created_by, approved_by, approved_at, status_reason,
         created_at, updated_at
-       FROM users WHERE id = ?`,
+       FROM users WHERE id = $1`,
       [id]
     );
-    return (rows[0] as User | undefined) ?? null;
   },
 
   async create(userData: {
@@ -49,17 +46,18 @@ export const authRepository = {
       approved_at = null,
     } = userData;
 
-    const [result] = await pool.query<ResultSetHeader>(
+    const inserted = await queryOne<{ id: number }>(
       `INSERT INTO users (
         full_name, email, password, role, is_email_verified,
         account_status, token_version, created_by, approved_by, approved_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+      ) VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9)
+      RETURNING id`,
       [
         full_name,
         email,
         password,
         role,
-        is_email_verified ? 1 : 0,
+        Boolean(is_email_verified),
         account_status,
         created_by,
         approved_by,
@@ -68,7 +66,7 @@ export const authRepository = {
     );
 
     return {
-      id: result.insertId,
+      id: Number(inserted!.id),
       full_name,
       email,
       role,
@@ -90,16 +88,16 @@ export const authRepository = {
     const values: unknown[] = [];
 
     if (data.full_name) {
-      fields.push('full_name = ?');
       values.push(data.full_name);
+      fields.push(`full_name = $${values.length}`);
     }
     if (data.email) {
-      fields.push('email = ?');
       values.push(data.email);
+      fields.push(`email = $${values.length}`);
     }
     if (data.avatar_url) {
-      fields.push('avatar_url = ?');
       values.push(data.avatar_url);
+      fields.push(`avatar_url = $${values.length}`);
     }
 
     if (fields.length === 0) return null;
@@ -107,8 +105,8 @@ export const authRepository = {
     fields.push('updated_at = NOW()');
     values.push(id);
 
-    await pool.query(
-      `UPDATE users SET ${fields.join(', ')} WHERE id = ?`,
+    await execute(
+      `UPDATE users SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
 
@@ -117,8 +115,8 @@ export const authRepository = {
 
   async updatePassword(id: number, hashedPassword: string): Promise<void> {
     await ensureAuthRbacSchema();
-    await pool.query(
-      'UPDATE users SET password = ?, token_version = token_version + 1, updated_at = NOW() WHERE id = ?',
+    await execute(
+      'UPDATE users SET password = $1, token_version = token_version + 1, updated_at = NOW() WHERE id = $2',
       [hashedPassword, id]
     );
   },

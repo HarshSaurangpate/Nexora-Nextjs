@@ -1,5 +1,5 @@
-import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { DbExecutor, execute, pool, queryOne, queryRows } from '@/lib/db/pool';
+import { withTransaction } from '@/lib/db/transaction';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { ensureAssignmentSchema } from './assignment.schema';
 import {
@@ -37,13 +37,13 @@ function parseAllowedFileTypes(raw: unknown): string[] | null {
 }
 
 function mapAssignmentRow(
-  row: RowDataPacket,
+  row: Record<string, unknown>,
   attachmentsMap?: Map<number, AssignmentAttachment[]>
 ): Assignment {
   const id = Number(row.id);
   const attachments = attachmentsMap?.get(id) ?? [];
   return {
-    ...(row as Assignment),
+    ...(row as unknown as Assignment),
     id,
     course_id: Number(row.course_id),
     module_id: row.module_id != null ? Number(row.module_id) : null,
@@ -87,17 +87,18 @@ function mapAssignmentRow(
 }
 
 async function fetchAttachmentsByAssignmentIds(
-  assignmentIds: number[]
+  assignmentIds: number[],
+  executor: DbExecutor = pool
 ): Promise<Map<number, AssignmentAttachment[]>> {
   const map = new Map<number, AssignmentAttachment[]>();
   if (assignmentIds.length === 0) return map;
 
-  const placeholders = assignmentIds.map(() => '?').join(',');
-  const [rows] = await pool.query<RowDataPacket[]>(
+  const rows = await queryRows<Record<string, unknown>>(
     `SELECT * FROM assignment_attachments
-     WHERE assignment_id IN (${placeholders})
+     WHERE assignment_id = ANY($1::int[])
      ORDER BY id ASC`,
-    assignmentIds
+    [assignmentIds],
+    executor
   );
 
   for (const row of rows) {
@@ -126,28 +127,28 @@ export const assignmentRepository = {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
 
-    const [enrolledRows] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) AS cnt FROM course_enrollments WHERE course_id = ?',
+    const enrolledRow = await queryOne<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM course_enrollments WHERE course_id = $1',
       [courseId]
     );
-    const totalStudents = Number(enrolledRows[0]?.cnt ?? 0);
+    const totalStudents = Number(enrolledRow?.cnt ?? 0);
 
     if (user.role === 'teacher') {
-      const [rows] = await pool.query<RowDataPacket[]>(
+      const rows = await queryRows<Record<string, unknown>>(
         `SELECT cm.id, cm.course_id, c.title AS course_title, c.course_code,
           cm.module_number, cm.title, cm.duration_hours, cm.syllabus_content,
-          COUNT(DISTINCT CASE WHEN a.status <> 'archived' THEN a.id END) AS total_assignments,
-          COUNT(DISTINCT CASE WHEN a.status = 'published' THEN a.id END) AS published_assignments,
-          COUNT(DISTINCT CASE WHEN a.status = 'closed' THEN a.id END) AS closed_assignments,
-          COUNT(DISTINCT CASE WHEN a.status = 'draft' THEN a.id END) AS draft_assignments,
-          COUNT(DISTINCT CASE WHEN a.status <> 'archived' THEN s.id END) AS total_submissions,
-          COUNT(DISTINCT CASE WHEN a.status <> 'archived' AND s.status IN ('submitted', 'under_evaluation') THEN s.id END) AS pending_evaluations,
-          COUNT(DISTINCT CASE WHEN a.status <> 'archived' AND s.status = 'evaluated' THEN s.id END) AS evaluated_count
+          COUNT(DISTINCT CASE WHEN a.status <> 'archived' THEN a.id END)::int AS total_assignments,
+          COUNT(DISTINCT CASE WHEN a.status = 'published' THEN a.id END)::int AS published_assignments,
+          COUNT(DISTINCT CASE WHEN a.status = 'closed' THEN a.id END)::int AS closed_assignments,
+          COUNT(DISTINCT CASE WHEN a.status = 'draft' THEN a.id END)::int AS draft_assignments,
+          COUNT(DISTINCT CASE WHEN a.status <> 'archived' THEN s.id END)::int AS total_submissions,
+          COUNT(DISTINCT CASE WHEN a.status <> 'archived' AND s.status IN ('submitted', 'under_evaluation') THEN s.id END)::int AS pending_evaluations,
+          COUNT(DISTINCT CASE WHEN a.status <> 'archived' AND s.status = 'evaluated' THEN s.id END)::int AS evaluated_count
          FROM course_modules cm
          JOIN courses c ON cm.course_id = c.id
          LEFT JOIN assignments a ON a.module_id = cm.id AND a.course_id = cm.course_id
          LEFT JOIN assignment_submissions s ON s.assignment_id = a.id
-         WHERE cm.course_id = ?
+         WHERE cm.course_id = $1
          GROUP BY cm.id, cm.course_id, c.title, c.course_code, cm.module_number, cm.title, cm.duration_hours, cm.syllabus_content
          ORDER BY cm.module_number ASC, cm.id ASC`,
         [courseId]
@@ -172,21 +173,21 @@ export const assignmentRepository = {
       }));
     }
 
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT cm.id, cm.course_id, c.title AS course_title, c.course_code,
         cm.module_number, cm.title, cm.duration_hours, cm.syllabus_content,
-        COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') THEN a.id END) AS total_assignments,
-        COUNT(DISTINCT CASE WHEN a.status = 'published' THEN a.id END) AS published_assignments,
-        COUNT(DISTINCT CASE WHEN a.status = 'closed' THEN a.id END) AS closed_assignments,
-        0 AS draft_assignments,
-        COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.id IS NOT NULL THEN a.id END) AS total_submissions,
-        COUNT(DISTINCT CASE WHEN a.status = 'published' AND (s.id IS NULL OR s.status IN ('incomplete', 'needs_resubmission')) THEN a.id END) AS pending_evaluations,
-        COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.status = 'evaluated' THEN a.id END) AS evaluated_count
+        COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') THEN a.id END)::int AS total_assignments,
+        COUNT(DISTINCT CASE WHEN a.status = 'published' THEN a.id END)::int AS published_assignments,
+        COUNT(DISTINCT CASE WHEN a.status = 'closed' THEN a.id END)::int AS closed_assignments,
+        0::int AS draft_assignments,
+        COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.id IS NOT NULL THEN a.id END)::int AS total_submissions,
+        COUNT(DISTINCT CASE WHEN a.status = 'published' AND (s.id IS NULL OR s.status IN ('incomplete', 'needs_resubmission')) THEN a.id END)::int AS pending_evaluations,
+        COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.status = 'evaluated' THEN a.id END)::int AS evaluated_count
        FROM course_modules cm
        JOIN courses c ON cm.course_id = c.id
        LEFT JOIN assignments a ON a.module_id = cm.id AND a.course_id = cm.course_id
-       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ?
-       WHERE cm.course_id = ?
+       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = $1
+       WHERE cm.course_id = $2
        GROUP BY cm.id, cm.course_id, c.title, c.course_code, cm.module_number, cm.title, cm.duration_hours, cm.syllabus_content
        ORDER BY cm.module_number ASC, cm.id ASC`,
       [user.id, courseId]
@@ -222,16 +223,15 @@ export const assignmentRepository = {
     course_code: string | null;
     teacher_id: number | null;
   } | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const r = await queryOne<Record<string, unknown>>(
       `SELECT cm.id, cm.course_id, cm.module_number, cm.title, cm.duration_hours,
         c.title AS course_title, c.course_code, c.teacher_id
        FROM course_modules cm
        JOIN courses c ON cm.course_id = c.id
-       WHERE cm.id = ?`,
+       WHERE cm.id = $1`,
       [subjectId]
     );
-    if (!rows[0]) return null;
-    const r = rows[0];
+    if (!r) return null;
     return {
       id: Number(r.id),
       course_id: Number(r.course_id),
@@ -246,11 +246,11 @@ export const assignmentRepository = {
 
   async getCourseTeacherIds(courseId: number): Promise<number[]> {
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT teacher_id FROM courses WHERE id = ? AND teacher_id IS NOT NULL
+    const rows = await queryRows<{ teacher_id: number }>(
+      `SELECT teacher_id FROM courses WHERE id = $1 AND teacher_id IS NOT NULL
        UNION
-       SELECT teacher_id FROM course_teachers WHERE course_id = ?`,
-      [courseId, courseId]
+       SELECT teacher_id FROM course_teachers WHERE course_id = $1`,
+      [courseId]
     );
     return Array.from(
       new Set(rows.map((r) => Number(r.teacher_id)).filter((id) => id > 0))
@@ -259,15 +259,15 @@ export const assignmentRepository = {
 
   async findByCourse(courseId: number): Promise<Assignment[]> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT a.*, c.title AS course_title, c.course_code,
         cm.module_number, cm.title AS module_title, cm.title AS subject_name,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count
-      FROM assignments a
-      JOIN courses c ON a.course_id = c.id
-      LEFT JOIN course_modules cm ON a.module_id = cm.id
-      WHERE a.course_id = ? AND a.status <> 'archived'
-      ORDER BY a.created_at DESC`,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count
+       FROM assignments a
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       WHERE a.course_id = $1 AND a.status <> 'archived'
+       ORDER BY a.created_at DESC`,
       [courseId]
     );
     const attachmentsMap = await fetchAttachmentsByAssignmentIds(
@@ -284,21 +284,27 @@ export const assignmentRepository = {
     await ensureAssignmentSchema();
 
     const statusFilter = includeArchived ? '' : "AND a.status <> 'archived'";
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT a.*, c.title AS course_title, c.course_code, c.teacher_id,
         cm.module_number, cm.title AS module_title, cm.title AS subject_name,
         u.full_name AS teacher_name,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('incomplete', 'needs_resubmission')) AS incomplete_count
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('incomplete', 'needs_resubmission')) AS incomplete_count
        FROM assignments a
        JOIN courses c ON a.course_id = c.id
        LEFT JOIN course_modules cm ON a.module_id = cm.id
        LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
-       WHERE a.module_id = ? ${statusFilter}
-       ORDER BY FIELD(a.status, 'published', 'draft', 'closed', 'archived'), a.created_at DESC`,
+       WHERE a.module_id = $1 ${statusFilter}
+       ORDER BY CASE a.status
+         WHEN 'published' THEN 1
+         WHEN 'draft' THEN 2
+         WHEN 'closed' THEN 3
+         WHEN 'archived' THEN 4
+         ELSE 5
+       END, a.created_at DESC`,
       [subjectId]
     );
     const attachmentsMap = await fetchAttachmentsByAssignmentIds(
@@ -312,7 +318,7 @@ export const assignmentRepository = {
     studentId: number
   ): Promise<Assignment[]> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT a.*, c.title AS course_title, c.course_code, c.teacher_id,
         cm.module_number, cm.title AS module_title, cm.title AS subject_name,
         u.full_name AS teacher_name,
@@ -322,8 +328,8 @@ export const assignmentRepository = {
        JOIN courses c ON a.course_id = c.id
        LEFT JOIN course_modules cm ON a.module_id = cm.id
        LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
-       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ?
-       WHERE a.module_id = ? AND a.status IN ('published', 'closed')
+       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = $1
+       WHERE a.module_id = $2 AND a.status IN ('published', 'closed')
        ORDER BY COALESCE(a.due_date, a.created_at) ASC`,
       [studentId, subjectId]
     );
@@ -336,21 +342,21 @@ export const assignmentRepository = {
   async findByTeacher(teacherId: number): Promise<Assignment[]> {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT a.*, c.title AS course_title, c.course_code,
         cm.module_number, cm.title AS module_title, cm.title AS subject_name,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('incomplete', 'needs_resubmission')) AS incomplete_count
-      FROM assignments a
-      JOIN courses c ON a.course_id = c.id
-      LEFT JOIN course_modules cm ON a.module_id = cm.id
-      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
-        AND a.status <> 'archived'
-      ORDER BY a.created_at DESC`,
-      [teacherId, teacherId]
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('incomplete', 'needs_resubmission')) AS incomplete_count
+       FROM assignments a
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))
+         AND a.status <> 'archived'
+       ORDER BY a.created_at DESC`,
+      [teacherId]
     );
     const attachmentsMap = await fetchAttachmentsByAssignmentIds(
       rows.map((r) => Number(r.id))
@@ -360,21 +366,21 @@ export const assignmentRepository = {
 
   async findByStudent(studentId: number): Promise<Assignment[]> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT a.*, c.title AS course_title, c.course_code,
         cm.module_number, cm.title AS module_title, cm.title AS subject_name,
         u.full_name AS teacher_name,
         s.id AS submission_id, s.status AS submission_status, s.marks, s.feedback,
         s.incomplete_reason, s.is_late, s.allow_resubmit, s.current_version, s.submitted_at
-      FROM assignments a
-      JOIN courses c ON a.course_id = c.id
-      LEFT JOIN course_modules cm ON a.module_id = cm.id
-      LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
-      JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = ?
-      LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ?
-      WHERE a.status IN ('published', 'closed')
-      ORDER BY COALESCE(a.due_date, a.created_at) ASC`,
-      [studentId, studentId]
+       FROM assignments a
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
+       JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $1
+       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = $1
+       WHERE a.status IN ('published', 'closed')
+       ORDER BY COALESCE(a.due_date, a.created_at) ASC`,
+      [studentId]
     );
     const attachmentsMap = await fetchAttachmentsByAssignmentIds(
       rows.map((r) => Number(r.id))
@@ -382,34 +388,38 @@ export const assignmentRepository = {
     return rows.map((r) => mapAssignmentRow(r, attachmentsMap));
   },
 
-  async findById(id: number): Promise<Assignment | null> {
+  async findById(
+    id: number,
+    executor: DbExecutor = pool
+  ): Promise<Assignment | null> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const row = await queryOne<Record<string, unknown>>(
       `SELECT a.*, c.title AS course_title, c.course_code, c.teacher_id,
         cm.module_number, cm.title AS module_title, cm.title AS subject_name,
         u.full_name AS teacher_name,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
-        (SELECT COUNT(*) FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count
-      FROM assignments a
-      JOIN courses c ON a.course_id = c.id
-      LEFT JOIN course_modules cm ON a.module_id = cm.id
-      LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
-      WHERE a.id = ?`,
-      [id]
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = a.course_id) AS total_students,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id) AS submission_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status IN ('submitted', 'under_evaluation')) AS pending_count,
+        (SELECT COUNT(*)::int FROM assignment_submissions WHERE assignment_id = a.id AND status = 'evaluated') AS evaluated_count
+       FROM assignments a
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       LEFT JOIN users u ON COALESCE(a.created_by, c.teacher_id) = u.id
+       WHERE a.id = $1`,
+      [id],
+      executor
     );
-    if (!rows[0]) return null;
-    const attachmentsMap = await fetchAttachmentsByAssignmentIds([id]);
-    return mapAssignmentRow(rows[0], attachmentsMap);
+    if (!row) return null;
+    const attachmentsMap = await fetchAttachmentsByAssignmentIds([id], executor);
+    return mapAssignmentRow(row, attachmentsMap);
   },
 
   async hasSubmissions(assignmentId: number): Promise<boolean> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) AS cnt FROM assignment_submissions WHERE assignment_id = ?',
+    const row = await queryOne<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM assignment_submissions WHERE assignment_id = $1',
       [assignmentId]
     );
-    return Number(rows[0]?.cnt ?? 0) > 0;
+    return Number(row?.cnt ?? 0) > 0;
   },
 
   async create(data: {
@@ -442,16 +452,14 @@ export const assignmentRepository = {
     const firstAttachmentUrl =
       data.attachment_url || data.attachments?.[0]?.file_url || null;
 
-    const conn: PoolConnection = await pool.getConnection();
-    let newId = 0;
-    try {
-      await conn.beginTransaction();
-      const [result] = await conn.query<ResultSetHeader>(
+    return withTransaction(async (client) => {
+      const res = await client.query<{ id: number }>(
         `INSERT INTO assignments (
           course_id, module_id, title, description, instructions, attachment_url,
           created_by, due_date, max_marks, allowed_file_types, max_file_size_mb,
           allow_late_submission, allow_resubmission, status, published_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15)
+        RETURNING id`,
         [
           data.course_id,
           data.module_id ?? null,
@@ -466,24 +474,22 @@ export const assignmentRepository = {
             ? JSON.stringify(data.allowed_file_types)
             : null,
           data.max_file_size_mb ?? 10,
-          data.allow_late_submission ? 1 : 0,
+          Boolean(data.allow_late_submission),
           data.allow_resubmission !== undefined
-            ? data.allow_resubmission
-              ? 1
-              : 0
-            : 1,
+            ? Boolean(data.allow_resubmission)
+            : true,
           status,
           publishedAt,
         ]
       );
-      newId = result.insertId;
+      const newId = Number(res.rows[0].id);
 
       if (data.attachments && data.attachments.length > 0) {
         for (const att of data.attachments) {
-          await conn.query(
+          await client.query(
             `INSERT INTO assignment_attachments
              (assignment_id, file_url, original_filename, mime_type, file_size, uploaded_by)
-             VALUES (?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6)`,
             [
               newId,
               att.file_url,
@@ -496,15 +502,8 @@ export const assignmentRepository = {
         }
       }
 
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-
-    return (await this.findById(newId))!;
+      return (await this.findById(newId, client))!;
+    });
   },
 
   async update(
@@ -554,51 +553,48 @@ export const assignmentRepository = {
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
-        fields.push(`${field} = ?`);
         if (
           field === 'allow_late_submission' ||
           field === 'allow_resubmission'
         ) {
-          values.push(data[field] ? 1 : 0);
+          values.push(Boolean(data[field]));
+          fields.push(`${field} = $${values.length}`);
         } else if (field === 'due_date') {
           values.push(data[field] ? new Date(data[field] as string) : null);
+          fields.push(`${field} = $${values.length}`);
         } else if (field === 'allowed_file_types') {
-          values.push(
-            data[field] ? JSON.stringify(data[field]) : null
-          );
+          values.push(data[field] ? JSON.stringify(data[field]) : null);
+          fields.push(`${field} = $${values.length}::jsonb`);
         } else {
           values.push(data[field] === '' ? null : data[field]);
+          fields.push(`${field} = $${values.length}`);
         }
       }
     }
 
-    const conn: PoolConnection = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-
+    return withTransaction(async (client) => {
       if (fields.length > 0) {
         fields.push('updated_at = NOW()');
         values.push(id);
-        await conn.query(
-          `UPDATE assignments SET ${fields.join(', ')} WHERE id = ?`,
+        await client.query(
+          `UPDATE assignments SET ${fields.join(', ')} WHERE id = $${values.length}`,
           values
         );
       }
 
       if (removeAttachmentIds && removeAttachmentIds.length > 0) {
-        const ph = removeAttachmentIds.map(() => '?').join(',');
-        await conn.query(
-          `DELETE FROM assignment_attachments WHERE assignment_id = ? AND id IN (${ph})`,
-          [id, ...removeAttachmentIds]
+        await client.query(
+          'DELETE FROM assignment_attachments WHERE assignment_id = $1 AND id = ANY($2::int[])',
+          [id, removeAttachmentIds]
         );
       }
 
       if (extraAttachments && extraAttachments.length > 0) {
         for (const att of extraAttachments) {
-          await conn.query(
+          await client.query(
             `INSERT INTO assignment_attachments
              (assignment_id, file_url, original_filename, mime_type, file_size, uploaded_by)
-             VALUES (?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6)`,
             [
               id,
               att.file_url,
@@ -611,37 +607,30 @@ export const assignmentRepository = {
         }
       }
 
-      // Keep legacy attachment_url synchronized with first attachment if attachments were modified
       if (
         (extraAttachments && extraAttachments.length > 0) ||
         (removeAttachmentIds && removeAttachmentIds.length > 0)
       ) {
-        const [firstAttRows] = await conn.query<RowDataPacket[]>(
-          'SELECT file_url FROM assignment_attachments WHERE assignment_id = ? ORDER BY id ASC LIMIT 1',
-          [id]
+        const firstAtt = await queryOne<{ file_url: string }>(
+          'SELECT file_url FROM assignment_attachments WHERE assignment_id = $1 ORDER BY id ASC LIMIT 1',
+          [id],
+          client
         );
-        if (firstAttRows[0]) {
-          await conn.query(
-            'UPDATE assignments SET attachment_url = ? WHERE id = ?',
-            [String(firstAttRows[0].file_url), id]
+        if (firstAtt) {
+          await client.query(
+            'UPDATE assignments SET attachment_url = $1 WHERE id = $2',
+            [String(firstAtt.file_url), id]
           );
         } else if (removeAttachmentIds && removeAttachmentIds.length > 0) {
-          await conn.query(
-            'UPDATE assignments SET attachment_url = NULL WHERE id = ?',
+          await client.query(
+            'UPDATE assignments SET attachment_url = NULL WHERE id = $1',
             [id]
           );
         }
       }
 
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-
-    return this.findById(id);
+      return this.findById(id, client);
+    });
   },
 
   async setStatus(
@@ -650,17 +639,17 @@ export const assignmentRepository = {
   ): Promise<Assignment | null> {
     await ensureAssignmentSchema();
     if (status === 'published') {
-      await pool.query(
+      await execute(
         `UPDATE assignments
          SET status = 'published',
              published_at = COALESCE(published_at, NOW()),
              updated_at = NOW()
-         WHERE id = ?`,
+         WHERE id = $1`,
         [id]
       );
     } else {
-      await pool.query(
-        'UPDATE assignments SET status = ?, updated_at = NOW() WHERE id = ?',
+      await execute(
+        'UPDATE assignments SET status = $1, updated_at = NOW() WHERE id = $2',
         [status, id]
       );
     }
@@ -668,32 +657,24 @@ export const assignmentRepository = {
   },
 
   async delete(id: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM assignments WHERE id = ?',
-      [id]
-    );
-    return result.affectedRows > 0;
+    const result = await execute('DELETE FROM assignments WHERE id = $1', [id]);
+    return result.rowCount > 0;
   },
 
   async getSubmissions(assignmentId: number): Promise<AssignmentSubmission[]> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<AssignmentSubmission>(
       `SELECT s.*, u.full_name AS student_name, u.email AS student_email,
         ev.full_name AS evaluator_name
-      FROM assignment_submissions s
-      JOIN users u ON s.student_id = u.id
-      LEFT JOIN users ev ON s.evaluated_by = ev.id
-      WHERE s.assignment_id = ?
-      ORDER BY s.submitted_at DESC`,
+       FROM assignment_submissions s
+       JOIN users u ON s.student_id = u.id
+       LEFT JOIN users ev ON s.evaluated_by = ev.id
+       WHERE s.assignment_id = $1
+       ORDER BY s.submitted_at DESC`,
       [assignmentId]
     );
-    return rows as AssignmentSubmission[];
   },
 
-  /**
-   * Returns ALL enrolled students for the assignment's course alongside any submission record,
-   * so teachers see both Submitted AND Not Submitted students in one roster.
-   */
   async getAssignmentRosterWithSubmissions(
     assignmentId: number,
     courseId: number
@@ -707,7 +688,7 @@ export const assignmentRepository = {
     }>
   > {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT u.id AS student_id, u.full_name AS student_name, u.email AS student_email,
         ce.enrolled_at,
         s.id AS submission_id, s.assignment_id, s.file_url, s.original_filename, s.mime_type, s.file_size,
@@ -718,12 +699,12 @@ export const assignmentRepository = {
         c.title AS course_title, c.course_code, cm.title AS subject_name
        FROM course_enrollments ce
        JOIN users u ON ce.student_id = u.id
-       JOIN assignments a ON a.id = ?
+       JOIN assignments a ON a.id = $1
        JOIN courses c ON a.course_id = c.id
        LEFT JOIN course_modules cm ON a.module_id = cm.id
        LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = u.id
        LEFT JOIN users ev ON s.evaluated_by = ev.id
-       WHERE ce.course_id = ? AND u.role = 'student'
+       WHERE ce.course_id = $2 AND u.role = 'student'
        ORDER BY u.full_name ASC`,
       [assignmentId, courseId]
     );
@@ -777,29 +758,30 @@ export const assignmentRepository = {
   },
 
   async getSubmissionById(
-    submissionId: number
+    submissionId: number,
+    executor: DbExecutor = pool
   ): Promise<AssignmentSubmission | null> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const sub = await queryOne<AssignmentSubmission>(
       `SELECT s.*, u.full_name AS student_name, u.email AS student_email,
         ev.full_name AS evaluator_name,
         a.title AS assignment_title, a.max_marks, a.due_date, a.course_id, a.module_id,
         c.title AS course_title, c.course_code, c.teacher_id,
         cm.title AS subject_name
-      FROM assignment_submissions s
-      JOIN users u ON s.student_id = u.id
-      JOIN assignments a ON s.assignment_id = a.id
-      JOIN courses c ON a.course_id = c.id
-      LEFT JOIN course_modules cm ON a.module_id = cm.id
-      LEFT JOIN users ev ON s.evaluated_by = ev.id
-      WHERE s.id = ?`,
-      [submissionId]
+       FROM assignment_submissions s
+       JOIN users u ON s.student_id = u.id
+       JOIN assignments a ON s.assignment_id = a.id
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       LEFT JOIN users ev ON s.evaluated_by = ev.id
+       WHERE s.id = $1`,
+      [submissionId],
+      executor
     );
-    if (!rows[0]) return null;
-    const sub = rows[0] as AssignmentSubmission;
+    if (!sub) return null;
     const [versions, evalHistory] = await Promise.all([
-      this.getSubmissionVersions(submissionId),
-      this.getEvaluationHistory(submissionId),
+      this.getSubmissionVersions(submissionId, executor),
+      this.getEvaluationHistory(submissionId, executor),
     ]);
     sub.versions = versions;
     sub.evaluation_history = evalHistory;
@@ -807,31 +789,33 @@ export const assignmentRepository = {
   },
 
   async getSubmissionVersions(
-    submissionId: number
+    submissionId: number,
+    executor: DbExecutor = pool
   ): Promise<SubmissionVersion[]> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<SubmissionVersion>(
       `SELECT * FROM assignment_submission_versions
-       WHERE submission_id = ?
+       WHERE submission_id = $1
        ORDER BY version_number DESC`,
-      [submissionId]
+      [submissionId],
+      executor
     );
-    return rows as SubmissionVersion[];
   },
 
   async getEvaluationHistory(
-    submissionId: number
+    submissionId: number,
+    executor: DbExecutor = pool
   ): Promise<SubmissionEvaluationRecord[]> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<SubmissionEvaluationRecord>(
       `SELECT eh.*, u.full_name AS evaluator_name
        FROM assignment_evaluation_history eh
        LEFT JOIN users u ON eh.evaluator_id = u.id
-       WHERE eh.submission_id = ?
+       WHERE eh.submission_id = $1
        ORDER BY eh.evaluated_at DESC, eh.id DESC`,
-      [submissionId]
+      [submissionId],
+      executor
     );
-    return rows as SubmissionEvaluationRecord[];
   },
 
   async getStudentSubmission(
@@ -839,15 +823,14 @@ export const assignmentRepository = {
     studentId: number
   ): Promise<AssignmentSubmission | null> {
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const sub = await queryOne<AssignmentSubmission>(
       `SELECT s.*, ev.full_name AS evaluator_name
        FROM assignment_submissions s
        LEFT JOIN users ev ON s.evaluated_by = ev.id
-       WHERE s.assignment_id = ? AND s.student_id = ?`,
+       WHERE s.assignment_id = $1 AND s.student_id = $2`,
       [assignmentId, studentId]
     );
-    if (!rows[0]) return null;
-    const sub = rows[0] as AssignmentSubmission;
+    if (!sub) return null;
     const [versions, evalHistory] = await Promise.all([
       this.getSubmissionVersions(sub.id),
       this.getEvaluationHistory(sub.id),
@@ -868,15 +851,13 @@ export const assignmentRepository = {
     is_late?: boolean;
   }): Promise<AssignmentSubmission> {
     await ensureAssignmentSchema();
-    const conn = await pool.getConnection();
-    let subId = 0;
-    try {
-      await conn.beginTransaction();
-      const [result] = await conn.query<ResultSetHeader>(
+    return withTransaction(async (client) => {
+      const res = await client.query<{ id: number }>(
         `INSERT INTO assignment_submissions (
           assignment_id, student_id, file_url, original_filename, mime_type, file_size,
           submission_text, status, current_version, is_late, allow_resubmit
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'submitted', 1, ?, FALSE)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'submitted', 1, $8, FALSE)
+        RETURNING id`,
         [
           data.assignment_id,
           data.student_id,
@@ -885,16 +866,16 @@ export const assignmentRepository = {
           data.mime_type || null,
           data.file_size ?? null,
           data.submission_text || null,
-          data.is_late ? 1 : 0,
+          Boolean(data.is_late),
         ]
       );
-      subId = result.insertId;
+      const subId = Number(res.rows[0].id);
 
-      await conn.query(
+      await client.query(
         `INSERT INTO assignment_submission_versions (
           submission_id, version_number, file_url, original_filename, mime_type, file_size,
           submission_text, is_late
-        ) VALUES (?, 1, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES ($1, 1, $2, $3, $4, $5, $6, $7)`,
         [
           subId,
           data.file_url || null,
@@ -902,19 +883,12 @@ export const assignmentRepository = {
           data.mime_type || null,
           data.file_size ?? null,
           data.submission_text || null,
-          data.is_late ? 1 : 0,
+          Boolean(data.is_late),
         ]
       );
 
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-
-    return (await this.getSubmissionById(subId))!;
+      return (await this.getSubmissionById(subId, client))!;
+    });
   },
 
   async resubmitSubmission(
@@ -929,36 +903,34 @@ export const assignmentRepository = {
     }
   ): Promise<AssignmentSubmission> {
     await ensureAssignmentSchema();
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-
-      // Ensure v1 exists in version history if record predates migration
-      const [verRows] = await conn.query<RowDataPacket[]>(
-        'SELECT COALESCE(MAX(version_number), 0) AS max_ver FROM assignment_submission_versions WHERE submission_id = ?',
-        [submissionId]
+    return withTransaction(async (client) => {
+      const verRow = await queryOne<{ max_ver: number }>(
+        'SELECT COALESCE(MAX(version_number), 0)::int AS max_ver FROM assignment_submission_versions WHERE submission_id = $1',
+        [submissionId],
+        client
       );
-      const maxVer = Number(verRows[0]?.max_ver ?? 0);
+      const maxVer = Number(verRow?.max_ver ?? 0);
       if (maxVer === 0) {
-        const [curRows] = await conn.query<RowDataPacket[]>(
-          'SELECT file_url, original_filename, mime_type, file_size, submission_text, is_late, submitted_at FROM assignment_submissions WHERE id = ?',
-          [submissionId]
+        const cur = await queryOne<Record<string, unknown>>(
+          'SELECT file_url, original_filename, mime_type, file_size, submission_text, is_late, submitted_at FROM assignment_submissions WHERE id = $1',
+          [submissionId],
+          client
         );
-        if (curRows[0]) {
-          await conn.query(
+        if (cur) {
+          await client.query(
             `INSERT INTO assignment_submission_versions (
               submission_id, version_number, file_url, original_filename, mime_type, file_size,
               submission_text, is_late, submitted_at
-            ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8)`,
             [
               submissionId,
-              curRows[0].file_url ?? null,
-              curRows[0].original_filename ?? null,
-              curRows[0].mime_type ?? null,
-              curRows[0].file_size ?? null,
-              curRows[0].submission_text ?? null,
-              curRows[0].is_late ? 1 : 0,
-              curRows[0].submitted_at,
+              cur.file_url ?? null,
+              cur.original_filename ?? null,
+              cur.mime_type ?? null,
+              cur.file_size ?? null,
+              cur.submission_text ?? null,
+              Boolean(cur.is_late),
+              cur.submitted_at,
             ]
           );
         }
@@ -966,11 +938,11 @@ export const assignmentRepository = {
 
       const nextVersion = Math.max(1, maxVer) + 1;
 
-      await conn.query(
+      await client.query(
         `INSERT INTO assignment_submission_versions (
           submission_id, version_number, file_url, original_filename, mime_type, file_size,
           submission_text, is_late
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
           submissionId,
           nextVersion,
@@ -979,16 +951,16 @@ export const assignmentRepository = {
           data.mime_type || null,
           data.file_size ?? null,
           data.submission_text || null,
-          data.is_late ? 1 : 0,
+          Boolean(data.is_late),
         ]
       );
 
-      await conn.query(
+      await client.query(
         `UPDATE assignment_submissions
-         SET file_url = ?, original_filename = ?, mime_type = ?, file_size = ?,
-             submission_text = ?, submitted_at = NOW(), status = 'submitted',
-             current_version = ?, is_late = ?, allow_resubmit = FALSE
-         WHERE id = ?`,
+         SET file_url = $1, original_filename = $2, mime_type = $3, file_size = $4,
+             submission_text = $5, submitted_at = NOW(), status = 'submitted',
+             current_version = $6, is_late = $7, allow_resubmit = FALSE
+         WHERE id = $8`,
         [
           data.file_url || null,
           data.original_filename || null,
@@ -996,20 +968,13 @@ export const assignmentRepository = {
           data.file_size ?? null,
           data.submission_text || null,
           nextVersion,
-          data.is_late ? 1 : 0,
+          Boolean(data.is_late),
           submissionId,
         ]
       );
 
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-
-    return (await this.getSubmissionById(submissionId))!;
+      return (await this.getSubmissionById(submissionId, client))!;
+    });
   },
 
   async evaluateSubmission(
@@ -1033,30 +998,28 @@ export const assignmentRepository = {
         ? options.allow_resubmit
         : evalStatus === 'incomplete' || evalStatus === 'needs_resubmission';
 
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-      await conn.query(
+    return withTransaction(async (client) => {
+      await client.query(
         `UPDATE assignment_submissions
-         SET marks = ?, feedback = ?, incomplete_reason = ?, status = ?,
-             evaluated_at = NOW(), evaluated_by = ?, allow_resubmit = ?
-         WHERE id = ?`,
+         SET marks = $1, feedback = $2, incomplete_reason = $3, status = $4,
+             evaluated_at = NOW(), evaluated_by = $5, allow_resubmit = $6
+         WHERE id = $7`,
         [
           evalStatus === 'evaluated' ? (marks ?? 0) : (marks ?? null),
           feedback || null,
           options?.incomplete_reason || null,
           evalStatus,
           options?.evaluator_id ?? null,
-          allowResubmit ? 1 : 0,
+          Boolean(allowResubmit),
           submissionId,
         ]
       );
 
-      await conn.query(
+      await client.query(
         `INSERT INTO assignment_evaluation_history (
           submission_id, version_number, evaluator_id, marks, max_marks,
           status, feedback, incomplete_reason
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
           submissionId,
           options?.current_version ?? 1,
@@ -1069,15 +1032,8 @@ export const assignmentRepository = {
         ]
       );
 
-      await conn.commit();
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
-    }
-
-    return this.getSubmissionById(submissionId);
+      return this.getSubmissionById(submissionId, client);
+    });
   },
 
   async reopenSubmissionForResubmit(
@@ -1113,26 +1069,25 @@ export const assignmentRepository = {
       JOIN courses c ON a.course_id = c.id
       LEFT JOIN course_modules cm ON a.module_id = cm.id
       LEFT JOIN users ev ON s.evaluated_by = ev.id
-      WHERE s.student_id = ?
+      WHERE s.student_id = $1
     `;
     const params: unknown[] = [studentId];
 
     if (filters?.course_id) {
-      query += ' AND a.course_id = ?';
       params.push(parseInt(filters.course_id, 10));
+      query += ` AND a.course_id = $${params.length}`;
     }
     if (filters?.module_id) {
-      query += ' AND a.module_id = ?';
       params.push(parseInt(filters.module_id, 10));
+      query += ` AND a.module_id = $${params.length}`;
     }
     if (filters?.status) {
-      query += ' AND s.status = ?';
       params.push(filters.status);
+      query += ` AND s.status = $${params.length}`;
     }
 
     query += ' ORDER BY s.submitted_at DESC';
-    const [rows] = await pool.query<RowDataPacket[]>(query, params);
-    return rows as AssignmentSubmission[];
+    return queryRows<AssignmentSubmission>(query, params);
   },
 
   async getTeacherPendingSubmissions(
@@ -1140,22 +1095,21 @@ export const assignmentRepository = {
   ): Promise<AssignmentSubmission[]> {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<AssignmentSubmission>(
       `SELECT s.*, u.full_name AS student_name, u.email AS student_email,
         a.title AS assignment_title, a.course_id, a.module_id,
         c.title AS course_title, c.course_code, a.max_marks,
         cm.title AS subject_name
-      FROM assignment_submissions s
-      JOIN users u ON s.student_id = u.id
-      JOIN assignments a ON s.assignment_id = a.id
-      JOIN courses c ON a.course_id = c.id
-      LEFT JOIN course_modules cm ON a.module_id = cm.id
-      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
-        AND s.status IN ('submitted', 'under_evaluation')
-      ORDER BY s.submitted_at ASC`,
-      [teacherId, teacherId]
+       FROM assignment_submissions s
+       JOIN users u ON s.student_id = u.id
+       JOIN assignments a ON s.assignment_id = a.id
+       JOIN courses c ON a.course_id = c.id
+       LEFT JOIN course_modules cm ON a.module_id = cm.id
+       WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))
+         AND s.status IN ('submitted', 'under_evaluation')
+       ORDER BY s.submitted_at ASC`,
+      [teacherId]
     );
-    return rows as AssignmentSubmission[];
   },
 
   async getAllTeacherSubmissions(
@@ -1180,21 +1134,21 @@ export const assignmentRepository = {
       JOIN courses c ON a.course_id = c.id
       LEFT JOIN course_modules cm ON a.module_id = cm.id
       LEFT JOIN users ev ON s.evaluated_by = ev.id
-      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
+      WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))
     `;
-    const params: unknown[] = [teacherId, teacherId];
+    const params: unknown[] = [teacherId];
 
     if (filters.course_id) {
-      query += ' AND a.course_id = ?';
       params.push(parseInt(filters.course_id, 10));
+      query += ` AND a.course_id = $${params.length}`;
     }
     if (filters.module_id) {
-      query += ' AND a.module_id = ?';
       params.push(parseInt(filters.module_id, 10));
+      query += ` AND a.module_id = $${params.length}`;
     }
     if (filters.assignment_id) {
-      query += ' AND s.assignment_id = ?';
       params.push(parseInt(filters.assignment_id, 10));
+      query += ` AND s.assignment_id = $${params.length}`;
     }
     if (
       filters.status &&
@@ -1206,12 +1160,11 @@ export const assignmentRepository = {
         'needs_resubmission',
       ].includes(filters.status)
     ) {
-      query += ' AND s.status = ?';
       params.push(filters.status);
+      query += ` AND s.status = $${params.length}`;
     }
 
     query += ' ORDER BY s.submitted_at DESC';
-    const [rows] = await pool.query<RowDataPacket[]>(query, params);
-    return rows as AssignmentSubmission[];
+    return queryRows<AssignmentSubmission>(query, params);
   },
 };

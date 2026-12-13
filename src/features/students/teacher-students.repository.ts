@@ -1,5 +1,4 @@
-import { RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { queryOne, queryRows } from '@/lib/db/pool';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { ensureAssignmentSchema } from '@/features/assignments/assignment.schema';
 import { OFFICIAL_COURSE_CODES } from '@/lib/courses/official-courses';
@@ -19,9 +18,7 @@ import {
 import { ensureStudentManagementSchema } from './student-management.schema';
 import { TeacherStudentsQuery } from '@/lib/validations/student';
 
-const OFFICIAL_CODES_PH = OFFICIAL_COURSE_CODES.map(() => '?').join(', ');
-const TEACHER_COURSE_PREDICATE =
-  '(c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+const OFFICIAL_CODES = [...OFFICIAL_COURSE_CODES];
 
 export interface SafeStudentUserRecord {
   id: number;
@@ -36,12 +33,12 @@ export interface SafeStudentUserRecord {
 export const teacherStudentsRepository = {
   async findAuthorizedCourseIdsForTeacher(teacherId: number): Promise<number[]> {
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<{ id: number }>(
       `SELECT c.id
        FROM courses c
-       WHERE c.course_code IN (${OFFICIAL_CODES_PH})
-         AND ${TEACHER_COURSE_PREDICATE}`,
-      [...OFFICIAL_COURSE_CODES, teacherId, teacherId]
+       WHERE c.course_code = ANY($1::text[])
+         AND (c.teacher_id = $2 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $2))`,
+      [OFFICIAL_CODES, teacherId]
     );
     return rows.map((r) => Number(r.id));
   },
@@ -49,15 +46,14 @@ export const teacherStudentsRepository = {
   async findSafeStudentById(
     studentId: number
   ): Promise<SafeStudentUserRecord | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const r = await queryOne<Record<string, unknown>>(
       `SELECT id, full_name, email, avatar_url, is_email_verified, created_at, updated_at
        FROM users
-       WHERE id = ? AND role = 'student'
+       WHERE id = $1 AND role = 'student'
        LIMIT 1`,
       [studentId]
     );
-    if (!rows[0]) return null;
-    const r = rows[0];
+    if (!r) return null;
     return {
       id: Number(r.id),
       full_name: String(r.full_name),
@@ -79,25 +75,20 @@ export const teacherStudentsRepository = {
       SELECT 1
       FROM course_enrollments ce
       JOIN courses c ON ce.course_id = c.id
-      WHERE ce.student_id = ?
-        AND c.course_code IN (${OFFICIAL_CODES_PH})
-        AND ${TEACHER_COURSE_PREDICATE}
+      WHERE ce.student_id = $1
+        AND c.course_code = ANY($2::text[])
+        AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
     `;
-    const params: unknown[] = [
-      studentId,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-    ];
+    const params: unknown[] = [studentId, OFFICIAL_CODES, teacherId];
 
     if (courseId) {
-      sql += ' AND c.id = ?';
       params.push(courseId);
+      sql += ` AND c.id = $${params.length}`;
     }
 
     sql += ' LIMIT 1';
-    const [rows] = await pool.query<RowDataPacket[]>(sql, params);
-    return rows.length > 0;
+    const row = await queryOne(sql, params);
+    return row !== null;
   },
 
   async getDirectory(
@@ -117,37 +108,41 @@ export const teacherStudentsRepository = {
     await ensureAssignmentSchema();
     await ensureStudentManagementSchema();
 
+    const baseScopeParams: unknown[] = [OFFICIAL_CODES, teacherId];
+    let courseFilterSql = '';
+    if (query.course_id) {
+      baseScopeParams.push(query.course_id);
+      courseFilterSql = `AND c.id = $${baseScopeParams.length}`;
+    }
+
     const baseScopeSql = `
       FROM course_enrollments ce
       JOIN users u ON ce.student_id = u.id AND u.role = 'student'
       JOIN courses c ON ce.course_id = c.id
-      WHERE c.course_code IN (${OFFICIAL_CODES_PH})
-        AND ${TEACHER_COURSE_PREDICATE}
-        ${query.course_id ? 'AND c.id = ?' : ''}
+      WHERE c.course_code = ANY($1::text[])
+        AND (c.teacher_id = $2 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $2))
+        ${courseFilterSql}
     `;
-    const baseScopeParams: unknown[] = [
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-      ...(query.course_id ? [query.course_id] : []),
-    ];
 
-    // 1. Dashboard summary stats scoped strictly to teacher's authorized courses (or selected course)
-    const [[aggStats]] = await pool.query<RowDataPacket[]>(
+    const aggStats = await queryOne<{
+      total_students: number;
+      active_students: number;
+      total_enrollments: number;
+    }>(
       `SELECT
-        COUNT(DISTINCT u.id) AS total_students,
-        COUNT(DISTINCT CASE WHEN u.is_email_verified = 1 THEN u.id END) AS active_students,
-        COUNT(DISTINCT ce.id) AS total_enrollments
+        COUNT(DISTINCT u.id)::int AS total_students,
+        COUNT(DISTINCT CASE WHEN u.is_email_verified = TRUE THEN u.id END)::int AS active_students,
+        COUNT(DISTINCT ce.id)::int AS total_enrollments
        ${baseScopeSql}`,
       baseScopeParams
     );
 
-    const [[assignedCourseRow]] = await pool.query<RowDataPacket[]>(
-      `SELECT COUNT(*) AS cnt
+    const assignedCourseRow = await queryOne<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt
        FROM courses c
-       WHERE c.course_code IN (${OFFICIAL_CODES_PH})
-         AND ${TEACHER_COURSE_PREDICATE}`,
-      [...OFFICIAL_COURSE_CODES, teacherId, teacherId]
+       WHERE c.course_code = ANY($1::text[])
+         AND (c.teacher_id = $2 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $2))`,
+      [OFFICIAL_CODES, teacherId]
     );
 
     const stats: TeacherStudentDashboardStats = {
@@ -157,36 +152,37 @@ export const teacherStudentsRepository = {
       total_enrollments: Number(aggStats?.total_enrollments ?? 0),
     };
 
-    // 2. Filtered count + paginated deduplicated student directory
     const filterClauses: string[] = [];
-    const filterParams: unknown[] = [];
+    const fullParams: unknown[] = [...baseScopeParams];
 
     if (query.search) {
-      const likeTerm = `%${query.search}%`;
+      fullParams.push(`%${query.search}%`);
+      const likeParam = `$${fullParams.length}`;
       const numericId = Number(query.search);
       if (Number.isInteger(numericId) && numericId > 0) {
+        fullParams.push(numericId);
+        const idParam = `$${fullParams.length}`;
         filterClauses.push(
-          '(u.full_name LIKE ? OR u.email LIKE ? OR u.id = ?)'
+          `(u.full_name ILIKE ${likeParam} OR u.email ILIKE ${likeParam} OR u.id = ${idParam})`
         );
-        filterParams.push(likeTerm, likeTerm, numericId);
       } else {
-        filterClauses.push('(u.full_name LIKE ? OR u.email LIKE ?)');
-        filterParams.push(likeTerm, likeTerm);
+        filterClauses.push(
+          `(u.full_name ILIKE ${likeParam} OR u.email ILIKE ${likeParam})`
+        );
       }
     }
 
     if (query.account_status === 'verified') {
-      filterClauses.push('u.is_email_verified = 1');
+      filterClauses.push('u.is_email_verified = TRUE');
     } else if (query.account_status === 'unverified') {
-      filterClauses.push('u.is_email_verified = 0');
+      filterClauses.push('u.is_email_verified = FALSE');
     }
 
     const extraWhere =
       filterClauses.length > 0 ? ` AND ${filterClauses.join(' AND ')}` : '';
-    const fullParams = [...baseScopeParams, ...filterParams];
 
-    const [[countRow]] = await pool.query<RowDataPacket[]>(
-      `SELECT COUNT(DISTINCT u.id) AS total ${baseScopeSql} ${extraWhere}`,
+    const countRow = await queryOne<{ total: number }>(
+      `SELECT COUNT(DISTINCT u.id)::int AS total ${baseScopeSql} ${extraWhere}`,
       fullParams
     );
     const total = Number(countRow?.total ?? 0);
@@ -203,7 +199,9 @@ export const teacherStudentsRepository = {
             ? 'u.id ASC'
             : 'latest_enrolled_at DESC, u.id DESC';
 
-    const [studentRows] = await pool.query<RowDataPacket[]>(
+    const limitIdx = fullParams.length + 1;
+    const offsetIdx = fullParams.length + 2;
+    const studentRows = await queryRows<Record<string, unknown>>(
       `SELECT
         u.id,
         u.full_name,
@@ -217,7 +215,7 @@ export const teacherStudentsRepository = {
        ${extraWhere}
        GROUP BY u.id, u.full_name, u.email, u.avatar_url, u.is_email_verified, u.created_at
        ORDER BY ${orderSql}
-       LIMIT ? OFFSET ?`,
+       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
       [...fullParams, query.limit, offset]
     );
 
@@ -235,76 +233,68 @@ export const teacherStudentsRepository = {
     }
 
     const studentIds = studentRows.map((r) => Number(r.id));
-    const stuPh = studentIds.map(() => '?').join(', ');
-    const courseScopeFilter = query.course_id ? 'AND c.id = ?' : '';
-    const batchBaseParams: unknown[] = [
-      ...studentIds,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-      ...(query.course_id ? [query.course_id] : []),
-    ];
+    const batchBaseParams: unknown[] = [studentIds, OFFICIAL_CODES, teacherId];
+    let batchCourseScope = '';
+    if (query.course_id) {
+      batchBaseParams.push(query.course_id);
+      batchCourseScope = `AND c.id = $${batchBaseParams.length}`;
+    }
 
-    // 3. Batch fetch authorized course badges, assignment stats, quiz completions, and attendance in parallel (NO N+1 queries)
-    const [
-      [badgeRows],
-      [assignStatsRows],
-      [quizStatsRows],
-      [attStatsRows],
-    ] = await Promise.all([
-      pool.query<RowDataPacket[]>(
-        `SELECT ce.student_id, c.id AS course_id, c.course_code, c.title, c.category, ce.enrolled_at
-         FROM course_enrollments ce
-         JOIN courses c ON ce.course_id = c.id
-         WHERE ce.student_id IN (${stuPh})
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
-           ${courseScopeFilter}
-         ORDER BY ce.enrolled_at DESC`,
-        batchBaseParams
-      ),
-      pool.query<RowDataPacket[]>(
-        `SELECT ce.student_id,
-          COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') THEN a.id END) AS total_assignments,
-          COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.id IS NOT NULL THEN a.id END) AS submitted_assignments
-         FROM course_enrollments ce
-         JOIN courses c ON ce.course_id = c.id
-         LEFT JOIN assignments a ON a.course_id = c.id
-         LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ce.student_id
-         WHERE ce.student_id IN (${stuPh})
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
-           ${courseScopeFilter}
-         GROUP BY ce.student_id`,
-        batchBaseParams
-      ),
-      pool.query<RowDataPacket[]>(
-        `SELECT qa.student_id, COUNT(DISTINCT qa.id) AS completed_quizzes
-         FROM quiz_attempts qa
-         JOIN quizzes q ON qa.quiz_id = q.id
-         JOIN courses c ON q.course_id = c.id
-         WHERE qa.student_id IN (${stuPh})
-           AND qa.is_completed = 1
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
-           ${courseScopeFilter}
-         GROUP BY qa.student_id`,
-        batchBaseParams
-      ),
-      pool.query<RowDataPacket[]>(
-        `SELECT att.student_id,
-          COUNT(*) AS total,
-          COALESCE(SUM(CASE WHEN att.status IN ('present', 'late') THEN 1 ELSE 0 END), 0) AS attended
-         FROM attendance att
-         JOIN courses c ON att.course_id = c.id
-         WHERE att.student_id IN (${stuPh})
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
-           ${courseScopeFilter}
-         GROUP BY att.student_id`,
-        batchBaseParams
-      ),
-    ]);
+    const [badgeRows, assignStatsRows, quizStatsRows, attStatsRows] =
+      await Promise.all([
+        queryRows<Record<string, unknown>>(
+          `SELECT ce.student_id, c.id AS course_id, c.course_code, c.title, c.category, ce.enrolled_at
+           FROM course_enrollments ce
+           JOIN courses c ON ce.course_id = c.id
+           WHERE ce.student_id = ANY($1::int[])
+             AND c.course_code = ANY($2::text[])
+             AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+             ${batchCourseScope}
+           ORDER BY ce.enrolled_at DESC`,
+          batchBaseParams
+        ),
+        queryRows<Record<string, unknown>>(
+          `SELECT ce.student_id,
+            COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') THEN a.id END)::int AS total_assignments,
+            COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.id IS NOT NULL THEN a.id END)::int AS submitted_assignments
+           FROM course_enrollments ce
+           JOIN courses c ON ce.course_id = c.id
+           LEFT JOIN assignments a ON a.course_id = c.id
+           LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ce.student_id
+           WHERE ce.student_id = ANY($1::int[])
+             AND c.course_code = ANY($2::text[])
+             AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+             ${batchCourseScope}
+           GROUP BY ce.student_id`,
+          batchBaseParams
+        ),
+        queryRows<Record<string, unknown>>(
+          `SELECT qa.student_id, COUNT(DISTINCT qa.id)::int AS completed_quizzes
+           FROM quiz_attempts qa
+           JOIN quizzes q ON qa.quiz_id = q.id
+           JOIN courses c ON q.course_id = c.id
+           WHERE qa.student_id = ANY($1::int[])
+             AND qa.is_completed = TRUE
+             AND c.course_code = ANY($2::text[])
+             AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+             ${batchCourseScope}
+           GROUP BY qa.student_id`,
+          batchBaseParams
+        ),
+        queryRows<Record<string, unknown>>(
+          `SELECT att.student_id,
+            COUNT(*)::int AS total,
+            COALESCE(SUM(CASE WHEN att.status IN ('present', 'late') THEN 1 ELSE 0 END), 0)::int AS attended
+           FROM attendance att
+           JOIN courses c ON att.course_id = c.id
+           WHERE att.student_id = ANY($1::int[])
+             AND c.course_code = ANY($2::text[])
+             AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+             ${batchCourseScope}
+           GROUP BY att.student_id`,
+          batchBaseParams
+        ),
+      ]);
 
     const badgesByStudent = new Map<number, TeacherStudentCourseBadge[]>();
     for (const r of badgeRows) {
@@ -392,38 +382,36 @@ export const teacherStudentsRepository = {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
 
-    let sql = `
+    const params: unknown[] = [studentId, OFFICIAL_CODES, teacherId];
+    let courseFilterSql = '';
+    if (courseId) {
+      params.push(courseId);
+      courseFilterSql = ` AND c.id = $${params.length}`;
+    }
+
+    const sql = `
       SELECT c.id AS course_id, c.course_code, c.title, c.category, ce.enrolled_at,
-        (SELECT COUNT(*) FROM course_modules cm WHERE cm.course_id = c.id) AS total_modules,
-        (SELECT COUNT(*) FROM assignments a WHERE a.course_id = c.id AND a.status IN ('published', 'closed')) AS total_assignments,
-        (SELECT COUNT(*) FROM assignment_submissions s JOIN assignments a ON s.assignment_id = a.id WHERE a.course_id = c.id AND a.status IN ('published', 'closed') AND s.student_id = ce.student_id) AS submitted_assignments,
-        (SELECT COUNT(*) FROM assignment_submissions s JOIN assignments a ON s.assignment_id = a.id WHERE a.course_id = c.id AND a.status IN ('published', 'closed') AND s.student_id = ce.student_id AND s.status = 'evaluated') AS evaluated_assignments,
-        (SELECT COUNT(*) FROM quizzes q WHERE q.course_id = c.id AND q.is_published = 1) AS total_quizzes,
-        (SELECT COUNT(*) FROM quiz_attempts qa JOIN quizzes q ON qa.quiz_id = q.id WHERE q.course_id = c.id AND qa.student_id = ce.student_id AND qa.is_completed = 1) AS completed_quizzes,
-        (SELECT ROUND(AVG((qa.total_marks / NULLIF(q.max_marks, 0)) * 100), 1) FROM quiz_attempts qa JOIN quizzes q ON qa.quiz_id = q.id WHERE q.course_id = c.id AND qa.student_id = ce.student_id AND qa.is_completed = 1) AS avg_quiz_percentage,
-        (SELECT COUNT(*) FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_total,
-        (SELECT COALESCE(SUM(CASE WHEN att.status = 'present' THEN 1 ELSE 0 END), 0) FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_present,
-        (SELECT COALESCE(SUM(CASE WHEN att.status = 'late' THEN 1 ELSE 0 END), 0) FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_late,
-        (SELECT COALESCE(SUM(CASE WHEN att.status = 'absent' THEN 1 ELSE 0 END), 0) FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_absent
+        (SELECT COUNT(*)::int FROM course_modules cm WHERE cm.course_id = c.id) AS total_modules,
+        (SELECT COUNT(*)::int FROM assignments a WHERE a.course_id = c.id AND a.status IN ('published', 'closed')) AS total_assignments,
+        (SELECT COUNT(*)::int FROM assignment_submissions s JOIN assignments a ON s.assignment_id = a.id WHERE a.course_id = c.id AND a.status IN ('published', 'closed') AND s.student_id = ce.student_id) AS submitted_assignments,
+        (SELECT COUNT(*)::int FROM assignment_submissions s JOIN assignments a ON s.assignment_id = a.id WHERE a.course_id = c.id AND a.status IN ('published', 'closed') AND s.student_id = ce.student_id AND s.status = 'evaluated') AS evaluated_assignments,
+        (SELECT COUNT(*)::int FROM quizzes q WHERE q.course_id = c.id AND q.is_published = TRUE) AS total_quizzes,
+        (SELECT COUNT(*)::int FROM quiz_attempts qa JOIN quizzes q ON qa.quiz_id = q.id WHERE q.course_id = c.id AND qa.student_id = ce.student_id AND qa.is_completed = TRUE) AS completed_quizzes,
+        (SELECT ROUND(AVG((qa.total_marks::numeric / NULLIF(q.max_marks, 0)) * 100)::numeric, 1) FROM quiz_attempts qa JOIN quizzes q ON qa.quiz_id = q.id WHERE q.course_id = c.id AND qa.student_id = ce.student_id AND qa.is_completed = TRUE) AS avg_quiz_percentage,
+        (SELECT COUNT(*)::int FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_total,
+        (SELECT COALESCE(SUM(CASE WHEN att.status = 'present' THEN 1 ELSE 0 END), 0)::int FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_present,
+        (SELECT COALESCE(SUM(CASE WHEN att.status = 'late' THEN 1 ELSE 0 END), 0)::int FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_late,
+        (SELECT COALESCE(SUM(CASE WHEN att.status = 'absent' THEN 1 ELSE 0 END), 0)::int FROM attendance att WHERE att.course_id = c.id AND att.student_id = ce.student_id) AS attendance_absent
       FROM course_enrollments ce
       JOIN courses c ON ce.course_id = c.id
-      WHERE ce.student_id = ?
-        AND c.course_code IN (${OFFICIAL_CODES_PH})
-        AND ${TEACHER_COURSE_PREDICATE}
+      WHERE ce.student_id = $1
+        AND c.course_code = ANY($2::text[])
+        AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+        ${courseFilterSql}
+      ORDER BY ce.enrolled_at DESC
     `;
-    const params: unknown[] = [
-      studentId,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-    ];
-    if (courseId) {
-      sql += ' AND c.id = ?';
-      params.push(courseId);
-    }
-    sql += ' ORDER BY ce.enrolled_at DESC';
 
-    const [rows] = await pool.query<RowDataPacket[]>(sql, params);
+    const rows = await queryRows<Record<string, unknown>>(sql, params);
     return rows.map((r) => {
       const totalMod = Number(r.total_modules ?? 0);
       const totalA = Number(r.total_assignments ?? 0);
@@ -477,89 +465,78 @@ export const teacherStudentsRepository = {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
 
-    const courseFilter = courseId ? 'AND c.id = ?' : '';
-    const scopeParams: unknown[] = [
-      studentId,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-      ...(courseId ? [courseId] : []),
-    ];
+    const scopeParams: unknown[] = [studentId, OFFICIAL_CODES, teacherId];
+    let courseFilter = '';
+    if (courseId) {
+      scopeParams.push(courseId);
+      courseFilter = `AND c.id = $${scopeParams.length}`;
+    }
 
-    const [[[assignRow]], [[quizRow]], [[qbRow]], [[attRow]], [[modRow]]] =
-      await Promise.all([
-        pool.query<RowDataPacket[]>(
-          `SELECT
-            COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') THEN a.id END) AS total_assignments,
-            COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.id IS NOT NULL THEN a.id END) AS submitted_assignments,
-            COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.status = 'evaluated' THEN a.id END) AS evaluated_assignments,
-            COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.status IN ('incomplete', 'needs_resubmission') THEN a.id END) AS incomplete_assignments,
-            ROUND(AVG(CASE WHEN s.status = 'evaluated' AND s.marks IS NOT NULL THEN (s.marks / NULLIF(a.max_marks, 0)) * 100 END), 1) AS avg_assignment_percentage
-           FROM course_enrollments ce
-           JOIN courses c ON ce.course_id = c.id
-           LEFT JOIN assignments a ON a.course_id = c.id
-           LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ce.student_id
-           WHERE ce.student_id = ?
-             AND c.course_code IN (${OFFICIAL_CODES_PH})
-             AND ${TEACHER_COURSE_PREDICATE}
-             ${courseFilter}`,
-          scopeParams
-        ),
-        pool.query<RowDataPacket[]>(
-          `SELECT
-            COUNT(DISTINCT CASE WHEN q.is_published = 1 THEN q.id END) AS total_quizzes,
-            COUNT(DISTINCT CASE WHEN qa.is_completed = 1 THEN qa.id END) AS completed_quizzes,
-            ROUND(AVG(CASE WHEN qa.is_completed = 1 THEN (qa.total_marks / NULLIF(q.max_marks, 0)) * 100 END), 1) AS avg_quiz_percentage
-           FROM course_enrollments ce
-           JOIN courses c ON ce.course_id = c.id
-           LEFT JOIN quizzes q ON q.course_id = c.id
-           LEFT JOIN quiz_attempts qa ON qa.quiz_id = q.id AND qa.student_id = ce.student_id
-           WHERE ce.student_id = ?
-             AND c.course_code IN (${OFFICIAL_CODES_PH})
-             AND ${TEACHER_COURSE_PREDICATE}
-             ${courseFilter}`,
-          scopeParams
-        ),
-        pool.query<RowDataPacket[]>(
-          `SELECT
-            COUNT(DISTINCT CASE WHEN qba.status = 'completed' THEN qba.id END) AS qb_completed_quizzes,
-            ROUND(AVG(CASE WHEN qba.status = 'completed' THEN qba.percentage END), 1) AS qb_avg_percentage
-           FROM course_enrollments ce
-           JOIN courses c ON ce.course_id = c.id
-           LEFT JOIN qb_quiz_attempts qba ON qba.course_id = c.id AND qba.student_id = ce.student_id
-           WHERE ce.student_id = ?
-             AND c.course_code IN (${OFFICIAL_CODES_PH})
-             AND ${TEACHER_COURSE_PREDICATE}
-             ${courseFilter}`,
-          scopeParams
-        ),
-        pool.query<RowDataPacket[]>(
-          `SELECT
-            COUNT(att.id) AS total,
-            COALESCE(SUM(CASE WHEN att.status = 'present' THEN 1 ELSE 0 END), 0) AS present,
-            COALESCE(SUM(CASE WHEN att.status = 'late' THEN 1 ELSE 0 END), 0) AS late,
-            COALESCE(SUM(CASE WHEN att.status = 'absent' THEN 1 ELSE 0 END), 0) AS absent
-           FROM course_enrollments ce
-           JOIN courses c ON ce.course_id = c.id
-           LEFT JOIN attendance att ON att.course_id = c.id AND att.student_id = ce.student_id
-           WHERE ce.student_id = ?
-             AND c.course_code IN (${OFFICIAL_CODES_PH})
-             AND ${TEACHER_COURSE_PREDICATE}
-             ${courseFilter}`,
-          scopeParams
-        ),
-        pool.query<RowDataPacket[]>(
-          `SELECT COUNT(DISTINCT cm.id) AS total_modules
-           FROM course_enrollments ce
-           JOIN courses c ON ce.course_id = c.id
-           LEFT JOIN course_modules cm ON cm.course_id = c.id
-           WHERE ce.student_id = ?
-             AND c.course_code IN (${OFFICIAL_CODES_PH})
-             AND ${TEACHER_COURSE_PREDICATE}
-             ${courseFilter}`,
-          scopeParams
-        ),
-      ]);
+    const scopeWhere = `
+      WHERE ce.student_id = $1
+        AND c.course_code = ANY($2::text[])
+        AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+        ${courseFilter}
+    `;
+
+    const [assignRow, quizRow, qbRow, attRow, modRow] = await Promise.all([
+      queryOne<Record<string, unknown>>(
+        `SELECT
+          COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') THEN a.id END)::int AS total_assignments,
+          COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.id IS NOT NULL THEN a.id END)::int AS submitted_assignments,
+          COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.status = 'evaluated' THEN a.id END)::int AS evaluated_assignments,
+          COUNT(DISTINCT CASE WHEN a.status IN ('published', 'closed') AND s.status IN ('incomplete', 'needs_resubmission') THEN a.id END)::int AS incomplete_assignments,
+          ROUND(AVG(CASE WHEN s.status = 'evaluated' AND s.marks IS NOT NULL THEN (s.marks::numeric / NULLIF(a.max_marks, 0)) * 100 END)::numeric, 1) AS avg_assignment_percentage
+         FROM course_enrollments ce
+         JOIN courses c ON ce.course_id = c.id
+         LEFT JOIN assignments a ON a.course_id = c.id
+         LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ce.student_id
+         ${scopeWhere}`,
+        scopeParams
+      ),
+      queryOne<Record<string, unknown>>(
+        `SELECT
+          COUNT(DISTINCT CASE WHEN q.is_published = TRUE THEN q.id END)::int AS total_quizzes,
+          COUNT(DISTINCT CASE WHEN qa.is_completed = TRUE THEN qa.id END)::int AS completed_quizzes,
+          ROUND(AVG(CASE WHEN qa.is_completed = TRUE THEN (qa.total_marks::numeric / NULLIF(q.max_marks, 0)) * 100 END)::numeric, 1) AS avg_quiz_percentage
+         FROM course_enrollments ce
+         JOIN courses c ON ce.course_id = c.id
+         LEFT JOIN quizzes q ON q.course_id = c.id
+         LEFT JOIN quiz_attempts qa ON qa.quiz_id = q.id AND qa.student_id = ce.student_id
+         ${scopeWhere}`,
+        scopeParams
+      ),
+      queryOne<Record<string, unknown>>(
+        `SELECT
+          COUNT(DISTINCT CASE WHEN qba.status = 'completed' THEN qba.id END)::int AS qb_completed_quizzes,
+          ROUND(AVG(CASE WHEN qba.status = 'completed' THEN qba.percentage END)::numeric, 1) AS qb_avg_percentage
+         FROM course_enrollments ce
+         JOIN courses c ON ce.course_id = c.id
+         LEFT JOIN qb_quiz_attempts qba ON qba.course_id = c.id AND qba.student_id = ce.student_id
+         ${scopeWhere}`,
+        scopeParams
+      ),
+      queryOne<Record<string, unknown>>(
+        `SELECT
+          COUNT(att.id)::int AS total,
+          COALESCE(SUM(CASE WHEN att.status = 'present' THEN 1 ELSE 0 END), 0)::int AS present,
+          COALESCE(SUM(CASE WHEN att.status = 'late' THEN 1 ELSE 0 END), 0)::int AS late,
+          COALESCE(SUM(CASE WHEN att.status = 'absent' THEN 1 ELSE 0 END), 0)::int AS absent
+         FROM course_enrollments ce
+         JOIN courses c ON ce.course_id = c.id
+         LEFT JOIN attendance att ON att.course_id = c.id AND att.student_id = ce.student_id
+         ${scopeWhere}`,
+        scopeParams
+      ),
+      queryOne<Record<string, unknown>>(
+        `SELECT COUNT(DISTINCT cm.id)::int AS total_modules
+         FROM course_enrollments ce
+         JOIN courses c ON ce.course_id = c.id
+         LEFT JOIN course_modules cm ON cm.course_id = c.id
+         ${scopeWhere}`,
+        scopeParams
+      ),
+    ]);
 
     const totalA = Number(assignRow?.total_assignments ?? 0);
     const subA = Number(assignRow?.submitted_assignments ?? 0);
@@ -619,7 +596,14 @@ export const teacherStudentsRepository = {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
 
-    let sql = `
+    const params: unknown[] = [studentId, OFFICIAL_CODES, teacherId];
+    let courseFilterSql = '';
+    if (courseId) {
+      params.push(courseId);
+      courseFilterSql = ` AND c.id = $${params.length}`;
+    }
+
+    const sql = `
       SELECT
         a.id AS assignment_id,
         a.course_id,
@@ -642,23 +626,14 @@ export const teacherStudentsRepository = {
       JOIN assignments a ON a.course_id = c.id AND a.status IN ('published', 'closed')
       LEFT JOIN course_modules cm ON a.module_id = cm.id
       LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = ce.student_id
-      WHERE ce.student_id = ?
-        AND c.course_code IN (${OFFICIAL_CODES_PH})
-        AND ${TEACHER_COURSE_PREDICATE}
+      WHERE ce.student_id = $1
+        AND c.course_code = ANY($2::text[])
+        AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
+        ${courseFilterSql}
+      ORDER BY COALESCE(s.submitted_at, a.due_date, a.created_at) DESC
     `;
-    const params: unknown[] = [
-      studentId,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-    ];
-    if (courseId) {
-      sql += ' AND c.id = ?';
-      params.push(courseId);
-    }
-    sql += ' ORDER BY COALESCE(s.submitted_at, a.due_date, a.created_at) DESC';
 
-    const [rows] = await pool.query<RowDataPacket[]>(sql, params);
+    const rows = await queryRows<Record<string, unknown>>(sql, params);
     return rows.map((r) => ({
       assignment_id: Number(r.assignment_id),
       course_id: Number(r.course_id),
@@ -687,17 +662,15 @@ export const teacherStudentsRepository = {
   ): Promise<StudentQuizPerformanceItem[]> {
     await ensureCourseStandardsSchema();
 
-    const courseFilter = courseId ? 'AND c.id = ?' : '';
-    const params: unknown[] = [
-      studentId,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-      ...(courseId ? [courseId] : []),
-    ];
+    const params: unknown[] = [studentId, OFFICIAL_CODES, teacherId];
+    let courseFilter = '';
+    if (courseId) {
+      params.push(courseId);
+      courseFilter = `AND c.id = $${params.length}`;
+    }
 
-    const [[quizRows], [qbRows]] = await Promise.all([
-      pool.query<RowDataPacket[]>(
+    const [quizRows, qbRows] = await Promise.all([
+      queryRows<Record<string, unknown>>(
         `SELECT
           qa.id AS attempt_id,
           q.course_id,
@@ -713,21 +686,21 @@ export const teacherStudentsRepository = {
          JOIN quizzes q ON qa.quiz_id = q.id
          JOIN courses c ON q.course_id = c.id
          JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = qa.student_id
-         WHERE qa.student_id = ?
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
+         WHERE qa.student_id = $1
+           AND c.course_code = ANY($2::text[])
+           AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
            ${courseFilter}
          ORDER BY qa.started_at DESC`,
         params
       ),
-      pool.query<RowDataPacket[]>(
+      queryRows<Record<string, unknown>>(
         `SELECT
           qba.id AS attempt_id,
           qba.course_id,
           c.course_code,
           c.title AS course_title,
           cm.title AS subject_name,
-          CONCAT(UPPER(LEFT(qba.quiz_mode, 1)), SUBSTRING(qba.quiz_mode, 2), ' Question Bank Quiz') AS title,
+          CONCAT(UPPER(LEFT(qba.quiz_mode, 1)), SUBSTR(qba.quiz_mode, 2), ' Question Bank Quiz') AS title,
           qba.started_at AS attempted_at,
           qba.submitted_at AS completed_at,
           qba.score AS obtained_score,
@@ -739,9 +712,9 @@ export const teacherStudentsRepository = {
          JOIN courses c ON qba.course_id = c.id
          JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = qba.student_id
          LEFT JOIN course_modules cm ON qba.module_id = cm.id
-         WHERE qba.student_id = ?
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
+         WHERE qba.student_id = $1
+           AND c.course_code = ANY($2::text[])
+           AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
            ${courseFilter}
          ORDER BY qba.started_at DESC`,
         params
@@ -804,37 +777,35 @@ export const teacherStudentsRepository = {
   }> {
     await ensureCourseStandardsSchema();
 
-    const courseFilter = courseId ? 'AND c.id = ?' : '';
-    const params: unknown[] = [
-      studentId,
-      ...OFFICIAL_COURSE_CODES,
-      teacherId,
-      teacherId,
-      ...(courseId ? [courseId] : []),
-    ];
+    const params: unknown[] = [studentId, OFFICIAL_CODES, teacherId];
+    let courseFilter = '';
+    if (courseId) {
+      params.push(courseId);
+      courseFilter = `AND c.id = $${params.length}`;
+    }
 
-    const [[courseRows], [detailRows]] = await Promise.all([
-      pool.query<RowDataPacket[]>(
+    const [courseRows, detailRows] = await Promise.all([
+      queryRows<Record<string, unknown>>(
         `SELECT
           c.id AS course_id,
           c.course_code,
           c.title AS course_title,
-          COUNT(att.id) AS total_classes,
-          COALESCE(SUM(CASE WHEN att.status = 'present' THEN 1 ELSE 0 END), 0) AS present,
-          COALESCE(SUM(CASE WHEN att.status = 'absent' THEN 1 ELSE 0 END), 0) AS absent,
-          COALESCE(SUM(CASE WHEN att.status = 'late' THEN 1 ELSE 0 END), 0) AS late
+          COUNT(att.id)::int AS total_classes,
+          COALESCE(SUM(CASE WHEN att.status = 'present' THEN 1 ELSE 0 END), 0)::int AS present,
+          COALESCE(SUM(CASE WHEN att.status = 'absent' THEN 1 ELSE 0 END), 0)::int AS absent,
+          COALESCE(SUM(CASE WHEN att.status = 'late' THEN 1 ELSE 0 END), 0)::int AS late
          FROM course_enrollments ce
          JOIN courses c ON ce.course_id = c.id
          LEFT JOIN attendance att ON att.course_id = c.id AND att.student_id = ce.student_id
-         WHERE ce.student_id = ?
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
+         WHERE ce.student_id = $1
+           AND c.course_code = ANY($2::text[])
+           AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
            ${courseFilter}
          GROUP BY c.id, c.course_code, c.title
          ORDER BY c.course_code ASC`,
         params
       ),
-      pool.query<RowDataPacket[]>(
+      queryRows<Record<string, unknown>>(
         `SELECT
           att.id,
           att.course_id,
@@ -847,9 +818,9 @@ export const teacherStudentsRepository = {
          JOIN courses c ON att.course_id = c.id
          JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = att.student_id
          LEFT JOIN users u ON att.marked_by = u.id
-         WHERE att.student_id = ?
-           AND c.course_code IN (${OFFICIAL_CODES_PH})
-           AND ${TEACHER_COURSE_PREDICATE}
+         WHERE att.student_id = $1
+           AND c.course_code = ANY($2::text[])
+           AND (c.teacher_id = $3 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $3))
            ${courseFilter}
          ORDER BY att.date DESC, att.id DESC
          LIMIT 100`,

@@ -1,5 +1,4 @@
-import { RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { execute, queryOne, queryRows } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import {
   AttendanceRecord,
@@ -13,15 +12,14 @@ export const attendanceRepository = {
     courseId: number,
     date: string
   ): Promise<AttendanceRecord[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT a.*, u.full_name as student_name, u.email as student_email
-      FROM attendance a
-      JOIN users u ON a.student_id = u.id
-      WHERE a.course_id = ? AND a.date = ?
-      ORDER BY u.full_name`,
+    return queryRows<AttendanceRecord>(
+      `SELECT a.*, u.full_name AS student_name, u.email AS student_email
+       FROM attendance a
+       JOIN users u ON a.student_id = u.id
+       WHERE a.course_id = $1 AND a.date = $2
+       ORDER BY u.full_name`,
       [courseId, date]
     );
-    return rows as AttendanceRecord[];
   },
 
   async findByStudent(
@@ -29,36 +27,43 @@ export const attendanceRepository = {
     courseId: number | null = null
   ): Promise<AttendanceRecord[]> {
     let query = `
-      SELECT a.*, c.title as course_title, c.course_code
+      SELECT a.*, c.title AS course_title, c.course_code
       FROM attendance a
       JOIN courses c ON a.course_id = c.id
-      WHERE a.student_id = ?
+      WHERE a.student_id = $1
     `;
     const params: unknown[] = [studentId];
     if (courseId) {
-      query += ' AND a.course_id = ?';
       params.push(courseId);
+      query += ` AND a.course_id = $${params.length}`;
     }
     query += ' ORDER BY a.date DESC';
-    const [rows] = await pool.query<RowDataPacket[]>(query, params);
-    return rows as AttendanceRecord[];
+    return queryRows<AttendanceRecord>(query, params);
   },
 
   async getStudentOverallStats(
     studentId: number
   ): Promise<StudentAttendanceStat[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT 
-        c.id as course_id, c.title as course_title, c.course_code,
-        COUNT(a.id) as total,
-        COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) as present,
-        COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) as absent,
-        COALESCE(SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END), 0) as late
-      FROM course_enrollments ce
-      JOIN courses c ON ce.course_id = c.id
-      LEFT JOIN attendance a ON a.course_id = c.id AND a.student_id = ce.student_id
-      WHERE ce.student_id = ?
-      GROUP BY c.id, c.title, c.course_code`,
+    const rows = await queryRows<{
+      course_id: number;
+      course_title: string;
+      course_code: string;
+      total: number;
+      present: number;
+      absent: number;
+      late: number;
+    }>(
+      `SELECT
+        c.id AS course_id, c.title AS course_title, c.course_code,
+        COUNT(a.id)::int AS total,
+        COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0)::int AS present,
+        COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0)::int AS absent,
+        COALESCE(SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END), 0)::int AS late
+       FROM course_enrollments ce
+       JOIN courses c ON ce.course_id = c.id
+       LEFT JOIN attendance a ON a.course_id = c.id AND a.student_id = ce.student_id
+       WHERE ce.student_id = $1
+       GROUP BY c.id, c.title, c.course_code`,
       [studentId]
     );
 
@@ -90,18 +95,17 @@ export const attendanceRepository = {
       marked_by: number;
     }>
   ): Promise<void> {
-    await withTransaction(async (connection) => {
+    await withTransaction(async (client) => {
       for (const record of records) {
-        await connection.query(
+        await client.query(
           `INSERT INTO attendance (course_id, student_id, date, status, marked_by)
-          VALUES (?, ?, ?, ?, ?)
-          ON DUPLICATE KEY UPDATE status = ?, marked_by = ?, updated_at = NOW()`,
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (course_id, student_id, date)
+           DO UPDATE SET status = EXCLUDED.status, marked_by = EXCLUDED.marked_by, updated_at = NOW()`,
           [
             record.course_id,
             record.student_id,
             record.date,
-            record.status,
-            record.marked_by,
             record.status,
             record.marked_by,
           ]
@@ -114,42 +118,48 @@ export const attendanceRepository = {
     id: number,
     status: AttendanceStatus
   ): Promise<AttendanceRecord | null> {
-    await pool.query(
-      'UPDATE attendance SET status = ?, updated_at = NOW() WHERE id = ?',
+    await execute(
+      'UPDATE attendance SET status = $1, updated_at = NOW() WHERE id = $2',
       [status, id]
     );
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT a.*, u.full_name as student_name
-      FROM attendance a JOIN users u ON a.student_id = u.id
-      WHERE a.id = ?`,
+    return queryOne<AttendanceRecord>(
+      `SELECT a.*, u.full_name AS student_name
+       FROM attendance a JOIN users u ON a.student_id = u.id
+       WHERE a.id = $1`,
       [id]
     );
-    return (rows[0] as AttendanceRecord | undefined) ?? null;
   },
 
   async findById(id: number): Promise<AttendanceRecord | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT a.*, c.teacher_id FROM attendance a JOIN courses c ON a.course_id = c.id WHERE a.id = ?',
+    return queryOne<AttendanceRecord>(
+      'SELECT a.*, c.teacher_id FROM attendance a JOIN courses c ON a.course_id = c.id WHERE a.id = $1',
       [id]
     );
-    return (rows[0] as AttendanceRecord | undefined) ?? null;
   },
 
   async getCourseAttendanceReport(
     courseId: number
   ): Promise<CourseAttendanceReportRow[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT u.id as student_id, u.full_name, u.email,
-        COUNT(a.id) as total,
-        COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) as present,
-        COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) as absent,
-        COALESCE(SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END), 0) as late
-      FROM course_enrollments ce
-      JOIN users u ON ce.student_id = u.id
-      LEFT JOIN attendance a ON a.student_id = u.id AND a.course_id = ce.course_id
-      WHERE ce.course_id = ?
-      GROUP BY u.id, u.full_name, u.email
-      ORDER BY u.full_name`,
+    const rows = await queryRows<{
+      student_id: number;
+      full_name: string;
+      email: string;
+      total: number;
+      present: number;
+      absent: number;
+      late: number;
+    }>(
+      `SELECT u.id AS student_id, u.full_name, u.email,
+        COUNT(a.id)::int AS total,
+        COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0)::int AS present,
+        COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0)::int AS absent,
+        COALESCE(SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END), 0)::int AS late
+       FROM course_enrollments ce
+       JOIN users u ON ce.student_id = u.id
+       LEFT JOIN attendance a ON a.student_id = u.id AND a.course_id = ce.course_id
+       WHERE ce.course_id = $1
+       GROUP BY u.id, u.full_name, u.email
+       ORDER BY u.full_name`,
       [courseId]
     );
 

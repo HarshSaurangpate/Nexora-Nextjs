@@ -1,5 +1,4 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { execute, queryOne, queryRows } from '@/lib/db/pool';
 import {
   isOfficialCourseCode,
   OFFICIAL_COURSE_CODES,
@@ -8,52 +7,46 @@ import {
 import { Course, CourseModule, EnrolledStudent } from '@/types';
 import { ensureCourseStandardsSchema } from './course.schema';
 
-const OFFICIAL_CODES_PLACEHOLDERS = OFFICIAL_COURSE_CODES.map(() => '?').join(
-  ', '
-);
-
 export const courseRepository = {
   async findAll(teacherId: number | null = null): Promise<Course[]> {
     await ensureCourseStandardsSchema();
     let query = `
-      SELECT c.*, u.full_name as teacher_name,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count,
-        (SELECT COUNT(*) FROM course_modules WHERE course_id = c.id) as module_count
+      SELECT c.*, u.full_name AS teacher_name,
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = c.id) AS student_count,
+        (SELECT COUNT(*)::int FROM course_modules WHERE course_id = c.id) AS module_count
       FROM courses c
       JOIN users u ON c.teacher_id = u.id
-      WHERE c.course_code IN (${OFFICIAL_CODES_PLACEHOLDERS})
+      WHERE c.course_code = ANY($1::text[])
     `;
-    const params: unknown[] = [...OFFICIAL_COURSE_CODES];
+    const params: unknown[] = [[...OFFICIAL_COURSE_CODES]];
 
     if (teacherId) {
-      query +=
-        ' AND (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
-      params.push(teacherId, teacherId);
+      params.push(teacherId);
+      const tidParam = `$${params.length}`;
+      query += ` AND (c.teacher_id = ${tidParam} OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ${tidParam}))`;
     }
 
     query += ' ORDER BY c.id ASC';
-    const [rows] = await pool.query<RowDataPacket[]>(query, params);
-    return sortCoursesCanonically(rows as Course[]);
+    const rows = await queryRows<Course>(query, params);
+    return sortCoursesCanonically(rows);
   },
 
   async findById(id: number): Promise<Course | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT c.*, u.full_name as teacher_name, u.email as teacher_email,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count
-      FROM courses c
-      JOIN users u ON c.teacher_id = u.id
-      WHERE c.id = ?`,
+    return queryOne<Course>(
+      `SELECT c.*, u.full_name AS teacher_name, u.email AS teacher_email,
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = c.id) AS student_count
+       FROM courses c
+       JOIN users u ON c.teacher_id = u.id
+       WHERE c.id = $1`,
       [id]
     );
-    return (rows[0] as Course | undefined) ?? null;
   },
 
   async findByCode(courseCode: string): Promise<Course | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM courses WHERE course_code = ?',
+    return queryOne<Course>(
+      'SELECT * FROM courses WHERE course_code = $1',
       [courseCode]
     );
-    return (rows[0] as Course | undefined) ?? null;
   },
 
   async create(courseData: {
@@ -72,8 +65,10 @@ export const courseRepository = {
       thumbnail_url,
       teacher_id,
     } = courseData;
-    const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO courses (title, description, course_code, category, thumbnail_url, teacher_id) VALUES (?, ?, ?, ?, ?, ?)',
+    const inserted = await queryOne<{ id: number }>(
+      `INSERT INTO courses (title, description, course_code, category, thumbnail_url, teacher_id)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id`,
       [
         title,
         description || null,
@@ -83,7 +78,7 @@ export const courseRepository = {
         teacher_id,
       ]
     );
-    return (await this.findById(result.insertId))!;
+    return (await this.findById(Number(inserted!.id)))!;
   },
 
   async update(
@@ -109,8 +104,8 @@ export const courseRepository = {
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
-        fields.push(`${field} = ?`);
         values.push(data[field] === '' ? null : data[field]);
+        fields.push(`${field} = $${values.length}`);
       }
     }
 
@@ -119,46 +114,42 @@ export const courseRepository = {
     fields.push('updated_at = NOW()');
     values.push(id);
 
-    await pool.query(
-      `UPDATE courses SET ${fields.join(', ')} WHERE id = ?`,
+    await execute(
+      `UPDATE courses SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
     return this.findById(id);
   },
 
   async delete(id: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM courses WHERE id = ?',
-      [id]
-    );
-    return result.affectedRows > 0;
+    const result = await execute('DELETE FROM courses WHERE id = $1', [id]);
+    return result.rowCount > 0;
   },
 
   async getEnrolledStudents(courseId: number): Promise<EnrolledStudent[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<EnrolledStudent>(
       `SELECT u.id, u.full_name, u.email, u.avatar_url, ce.enrolled_at
-      FROM course_enrollments ce
-      JOIN users u ON ce.student_id = u.id
-      WHERE ce.course_id = ?
-      ORDER BY ce.enrolled_at DESC`,
+       FROM course_enrollments ce
+       JOIN users u ON ce.student_id = u.id
+       WHERE ce.course_id = $1
+       ORDER BY ce.enrolled_at DESC`,
       [courseId]
     );
-    return rows as EnrolledStudent[];
   },
 
   async enrollStudent(courseId: number, studentId: number): Promise<void> {
-    await pool.query(
-      'INSERT INTO course_enrollments (course_id, student_id) VALUES (?, ?)',
+    await execute(
+      'INSERT INTO course_enrollments (course_id, student_id) VALUES ($1, $2)',
       [courseId, studentId]
     );
   },
 
   async unenrollStudent(courseId: number, studentId: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM course_enrollments WHERE course_id = ? AND student_id = ?',
+    const result = await execute(
+      'DELETE FROM course_enrollments WHERE course_id = $1 AND student_id = $2',
       [courseId, studentId]
     );
-    return result.affectedRows > 0;
+    return result.rowCount > 0;
   },
 
   async isTeacherAssigned(
@@ -170,66 +161,64 @@ export const courseRepository = {
     if (course.teacher_id === teacherId) return true;
 
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT id FROM course_teachers WHERE course_id = ? AND teacher_id = ? LIMIT 1',
+    const row = await queryOne<{ id: number }>(
+      'SELECT id FROM course_teachers WHERE course_id = $1 AND teacher_id = $2 LIMIT 1',
       [courseId, teacherId]
     );
-    return rows.length > 0;
+    return row !== null;
   },
 
   async isEnrolled(courseId: number, studentId: number): Promise<boolean> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT id FROM course_enrollments WHERE course_id = ? AND student_id = ?',
+    const row = await queryOne<{ id: number }>(
+      'SELECT id FROM course_enrollments WHERE course_id = $1 AND student_id = $2 LIMIT 1',
       [courseId, studentId]
     );
-    return rows.length > 0;
+    return row !== null;
   },
 
   async getStudentCourses(studentId: number): Promise<Course[]> {
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT c.*, u.full_name as teacher_name, ce.enrolled_at,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count
-      FROM course_enrollments ce
-      JOIN courses c ON ce.course_id = c.id
-      JOIN users u ON c.teacher_id = u.id
-      WHERE ce.student_id = ?
-        AND c.course_code IN (${OFFICIAL_CODES_PLACEHOLDERS})
-      ORDER BY ce.enrolled_at DESC`,
-      [studentId, ...OFFICIAL_COURSE_CODES]
+    const rows = await queryRows<Course>(
+      `SELECT c.*, u.full_name AS teacher_name, ce.enrolled_at,
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = c.id) AS student_count
+       FROM course_enrollments ce
+       JOIN courses c ON ce.course_id = c.id
+       JOIN users u ON c.teacher_id = u.id
+       WHERE ce.student_id = $1
+         AND c.course_code = ANY($2::text[])
+       ORDER BY ce.enrolled_at DESC`,
+      [studentId, [...OFFICIAL_COURSE_CODES]]
     );
-    return sortCoursesCanonically(rows as Course[]);
+    return sortCoursesCanonically(rows);
   },
 
   async getAvailableCourses(studentId: number): Promise<Course[]> {
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT c.*, u.full_name as teacher_name,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id) as student_count,
-        (SELECT COUNT(*) FROM course_enrollments WHERE course_id = c.id AND student_id = ?) as is_enrolled
-      FROM courses c
-      JOIN users u ON c.teacher_id = u.id
-      WHERE c.course_code IN (${OFFICIAL_CODES_PLACEHOLDERS})
-      ORDER BY c.id ASC`,
-      [studentId, ...OFFICIAL_COURSE_CODES]
+    const rows = await queryRows<Course>(
+      `SELECT c.*, u.full_name AS teacher_name,
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = c.id) AS student_count,
+        (SELECT COUNT(*)::int FROM course_enrollments WHERE course_id = c.id AND student_id = $1) AS is_enrolled
+       FROM courses c
+       JOIN users u ON c.teacher_id = u.id
+       WHERE c.course_code = ANY($2::text[])
+       ORDER BY c.id ASC`,
+      [studentId, [...OFFICIAL_COURSE_CODES]]
     );
-    return sortCoursesCanonically(rows as Course[]);
+    return sortCoursesCanonically(rows);
   },
 
   async getModules(courseId: number): Promise<CourseModule[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM course_modules WHERE course_id = ? ORDER BY module_number ASC, id ASC',
+    return queryRows<CourseModule>(
+      'SELECT * FROM course_modules WHERE course_id = $1 ORDER BY module_number ASC, id ASC',
       [courseId]
     );
-    return rows as CourseModule[];
   },
 
   async getModuleById(moduleId: number): Promise<CourseModule | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM course_modules WHERE id = ?',
+    return queryOne<CourseModule>(
+      'SELECT * FROM course_modules WHERE id = $1',
       [moduleId]
     );
-    return (rows[0] as CourseModule | undefined) ?? null;
   },
 
   async createModule(data: {
@@ -241,15 +230,15 @@ export const courseRepository = {
   }): Promise<CourseModule> {
     let nextNumber = data.module_number;
     if (!nextNumber) {
-      const [rows] = await pool.query<RowDataPacket[]>(
-        'SELECT COALESCE(MAX(module_number), 0) + 1 as next_num FROM course_modules WHERE course_id = ?',
+      const row = await queryOne<{ next_num: number }>(
+        'SELECT COALESCE(MAX(module_number), 0)::int + 1 AS next_num FROM course_modules WHERE course_id = $1',
         [data.course_id]
       );
-      nextNumber = Number((rows[0] as { next_num: number })?.next_num ?? 1);
+      nextNumber = Number(row?.next_num ?? 1);
     }
 
-    const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO course_modules (course_id, module_number, title, duration_hours, syllabus_content) VALUES (?, ?, ?, ?, ?)',
+    const inserted = await queryOne<{ id: number }>(
+      'INSERT INTO course_modules (course_id, module_number, title, duration_hours, syllabus_content) VALUES ($1, $2, $3, $4, $5) RETURNING id',
       [
         data.course_id,
         nextNumber,
@@ -258,7 +247,7 @@ export const courseRepository = {
         data.syllabus_content,
       ]
     );
-    return (await this.getModuleById(result.insertId))!;
+    return (await this.getModuleById(Number(inserted!.id)))!;
   },
 
   async updateModule(
@@ -281,26 +270,25 @@ export const courseRepository = {
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
-        fields.push(`${field} = ?`);
         values.push(data[field] === '' ? null : data[field]);
+        fields.push(`${field} = $${values.length}`);
       }
     }
     if (fields.length === 0) return this.getModuleById(moduleId);
 
     fields.push('updated_at = NOW()');
     values.push(moduleId);
-    await pool.query(
-      `UPDATE course_modules SET ${fields.join(', ')} WHERE id = ?`,
+    await execute(
+      `UPDATE course_modules SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
     return this.getModuleById(moduleId);
   },
 
   async deleteModule(moduleId: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM course_modules WHERE id = ?',
-      [moduleId]
-    );
-    return result.affectedRows > 0;
+    const result = await execute('DELETE FROM course_modules WHERE id = $1', [
+      moduleId,
+    ]);
+    return result.rowCount > 0;
   },
 };

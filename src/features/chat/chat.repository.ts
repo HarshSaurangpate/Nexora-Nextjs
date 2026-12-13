@@ -1,5 +1,4 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { DbExecutor, execute, pool, queryOne, queryRows } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import { OFFICIAL_COURSE_CODES } from '@/lib/courses/official-courses';
@@ -18,7 +17,7 @@ import {
 } from '@/types';
 import { ensureChatSchema } from './chat.schema';
 
-interface RawMessageRow extends RowDataPacket {
+interface RawMessageRow {
   id: number;
   room_id: number;
   course_id: number;
@@ -78,47 +77,48 @@ const MESSAGE_SELECT_SQL = `
 
 async function hydrateMessages(
   rawRows: RawMessageRow[],
-  currentUserId: number
+  currentUserId: number,
+  executor: DbExecutor = pool
 ): Promise<ChatMessageItem[]> {
   if (rawRows.length === 0) return [];
 
-  const msgIds = rawRows.map((r) => r.id);
-  const placeholders = msgIds.map(() => '?').join(', ');
+  const msgIds = rawRows.map((r) => Number(r.id));
 
-  const [reactionRows] = await pool.query<RowDataPacket[]>(
-    `SELECT message_id, emoji,
-       COUNT(*) AS cnt,
-       MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS reacted_by_me
-     FROM chat_message_reactions
-     WHERE message_id IN (${placeholders})
-     GROUP BY message_id, emoji
-     ORDER BY MIN(id) ASC`,
-    [currentUserId, ...msgIds]
-  );
-
-  const reactionMap = new Map<number, ChatReactionSummary[]>();
-  for (const rr of reactionRows as Array<{
+  const reactionRows = await queryRows<{
     message_id: number;
     emoji: string;
     cnt: number;
     reacted_by_me: number;
-  }>) {
-    const list = reactionMap.get(rr.message_id) || [];
+  }>(
+    `SELECT message_id, emoji,
+       COUNT(*)::int AS cnt,
+       MAX(CASE WHEN user_id = $1 THEN 1 ELSE 0 END)::int AS reacted_by_me
+     FROM chat_message_reactions
+     WHERE message_id = ANY($2::int[])
+     GROUP BY message_id, emoji
+     ORDER BY MIN(id) ASC`,
+    [currentUserId, msgIds],
+    executor
+  );
+
+  const reactionMap = new Map<number, ChatReactionSummary[]>();
+  for (const rr of reactionRows) {
+    const list = reactionMap.get(Number(rr.message_id)) || [];
     list.push({
       emoji: rr.emoji,
       count: Number(rr.cnt),
       reacted_by_me: Boolean(rr.reacted_by_me),
     });
-    reactionMap.set(rr.message_id, list);
+    reactionMap.set(Number(rr.message_id), list);
   }
 
   return rawRows.map((row) => {
     const isDeleted = Boolean(row.is_deleted);
     return {
-      id: row.id,
-      room_id: row.room_id,
-      course_id: row.course_id,
-      sender_id: row.sender_id,
+      id: Number(row.id),
+      room_id: Number(row.room_id),
+      course_id: Number(row.course_id),
+      sender_id: Number(row.sender_id),
       sender_name: row.sender_name,
       sender_role: row.sender_role,
       sender_avatar_url: row.sender_avatar_url,
@@ -157,7 +157,7 @@ async function hydrateMessages(
       verified_by: isDeleted ? null : row.verified_by,
       verified_by_name: isDeleted ? null : row.verified_by_name,
       verified_at: isDeleted ? null : row.verified_at,
-      reactions: isDeleted ? [] : reactionMap.get(row.id) || [],
+      reactions: isDeleted ? [] : reactionMap.get(Number(row.id)) || [],
       created_at: row.created_at,
       updated_at: row.updated_at,
     };
@@ -167,14 +167,15 @@ async function hydrateMessages(
 export const chatRepository = {
   async getOrCreateRoom(courseId: number): Promise<ChatRoom> {
     await ensureChatSchema();
-    await pool.query('INSERT IGNORE INTO chat_rooms (course_id) VALUES (?)', [
-      courseId,
-    ]);
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM chat_rooms WHERE course_id = ?',
+    await execute(
+      'INSERT INTO chat_rooms (course_id) VALUES ($1) ON CONFLICT (course_id) DO NOTHING',
       [courseId]
     );
-    return rows[0] as ChatRoom;
+    const room = await queryOne<ChatRoom>(
+      'SELECT * FROM chat_rooms WHERE course_id = $1',
+      [courseId]
+    );
+    return room!;
   },
 
   async getCoursesSummary(
@@ -184,28 +185,20 @@ export const chatRepository = {
     await ensureChatSchema();
     await ensureCourseStandardsSchema();
 
-    const codePlaceholders = OFFICIAL_COURSE_CODES.map(() => '?').join(', ');
     const teacherPredicate =
-      '(c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
+      '(c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))';
 
     const whereClause =
       role === 'teacher'
-        ? `WHERE c.course_code IN (${codePlaceholders}) AND ${teacherPredicate}`
-        : `WHERE c.course_code IN (${codePlaceholders})`;
+        ? `WHERE c.course_code = ANY($2::text[]) AND ${teacherPredicate}`
+        : 'WHERE c.course_code = ANY($2::text[])';
 
     const membershipJoin =
       role === 'student'
-        ? 'JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = ?'
+        ? 'JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $1'
         : '';
 
-    const params: unknown[] = [userId, userId, userId, userId];
-    if (role === 'student') {
-      params.push(userId, ...OFFICIAL_COURSE_CODES);
-    } else {
-      params.push(...OFFICIAL_COURSE_CODES, userId, userId);
-    }
-
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT
         c.id AS course_id,
         cr.id AS room_id,
@@ -215,27 +208,27 @@ export const chatRepository = {
         c.thumbnail_url,
         c.teacher_id,
         tu.full_name AS teacher_name,
-        ((SELECT COUNT(*) FROM course_enrollments ce2 WHERE ce2.course_id = c.id) + 1) AS member_count,
-        (SELECT COUNT(*) FROM chat_message_reads cmr2
-         WHERE cmr2.room_id = cr.id AND cmr2.last_seen_at >= (NOW() - INTERVAL 2 MINUTE)) AS online_count,
-        (SELECT COUNT(*) FROM chat_messages cm_un
+        ((SELECT COUNT(*)::int FROM course_enrollments ce2 WHERE ce2.course_id = c.id) + 1) AS member_count,
+        (SELECT COUNT(*)::int FROM chat_message_reads cmr2
+         WHERE cmr2.room_id = cr.id AND cmr2.last_seen_at >= (NOW() - INTERVAL '2 minutes')) AS online_count,
+        (SELECT COUNT(*)::int FROM chat_messages cm_un
          WHERE cm_un.room_id = cr.id
-           AND cm_un.is_deleted = 0
-           AND cm_un.sender_id <> ?
-           AND cm_un.id > COALESCE((SELECT last_read_message_id FROM chat_message_reads WHERE room_id = cr.id AND user_id = ?), 0)
+           AND cm_un.is_deleted = FALSE
+           AND cm_un.sender_id <> $1
+           AND cm_un.id > COALESCE((SELECT last_read_message_id FROM chat_message_reads WHERE room_id = cr.id AND user_id = $1), 0)
         ) AS unread_count,
         lm.id AS last_message_id,
         CASE
           WHEN lm.id IS NULL THEN NULL
-          WHEN lm.is_deleted = 1 THEN 'Message deleted'
+          WHEN lm.is_deleted = TRUE THEN 'Message deleted'
           WHEN lm.message_type = 'code' AND (lm.content IS NULL OR lm.content = '') THEN CONCAT('[Code] ', COALESCE(lm.code_language, 'snippet'))
           ELSE LEFT(lm.content, 120)
         END AS last_message_preview,
         lmu.full_name AS last_message_sender,
         lm.created_at AS last_message_at,
-        (SELECT COUNT(*) FROM chat_blocked_users cbu WHERE cbu.course_id = c.id AND cbu.student_id = ? AND cbu.is_active = 1) AS is_blocked_cnt,
-        (SELECT cbu2.reason FROM chat_blocked_users cbu2 WHERE cbu2.course_id = c.id AND cbu2.student_id = ? AND cbu2.is_active = 1 ORDER BY cbu2.blocked_at DESC LIMIT 1) AS block_reason,
-        (SELECT COUNT(*) FROM chat_message_reports r WHERE r.course_id = c.id AND r.status IN ('pending', 'under_review')) AS pending_reports_count
+        (SELECT COUNT(*)::int FROM chat_blocked_users cbu WHERE cbu.course_id = c.id AND cbu.student_id = $1 AND cbu.is_active = TRUE) AS is_blocked_cnt,
+        (SELECT cbu2.reason FROM chat_blocked_users cbu2 WHERE cbu2.course_id = c.id AND cbu2.student_id = $1 AND cbu2.is_active = TRUE ORDER BY cbu2.blocked_at DESC LIMIT 1) AS block_reason,
+        (SELECT COUNT(*)::int FROM chat_message_reports r WHERE r.course_id = c.id AND r.status IN ('pending', 'under_review')) AS pending_reports_count
        FROM courses c
        JOIN users tu ON c.teacher_id = tu.id
        ${membershipJoin}
@@ -246,10 +239,10 @@ export const chatRepository = {
        LEFT JOIN users lmu ON lm.sender_id = lmu.id
        ${whereClause}
        ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.id ASC`,
-      params
+      [userId, [...OFFICIAL_COURSE_CODES]]
     );
 
-    return (rows as Array<Record<string, unknown>>).map((r) => ({
+    return rows.map((r) => ({
       course_id: Number(r.course_id),
       room_id: r.room_id ? Number(r.room_id) : null,
       title: String(r.title),
@@ -278,15 +271,17 @@ export const chatRepository = {
 
   async getMessageById(
     messageId: number,
-    currentUserId: number
+    currentUserId: number,
+    executor: DbExecutor = pool
   ): Promise<ChatMessageItem | null> {
     await ensureChatSchema();
-    const [rows] = await pool.query<RawMessageRow[]>(
-      `${MESSAGE_SELECT_SQL} WHERE m.id = ?`,
-      [messageId]
+    const rows = await queryRows<RawMessageRow>(
+      `${MESSAGE_SELECT_SQL} WHERE m.id = $1`,
+      [messageId],
+      executor
     );
     if (rows.length === 0) return null;
-    const hydrated = await hydrateMessages(rows, currentUserId);
+    const hydrated = await hydrateMessages(rows, currentUserId, executor);
     return hydrated[0] ?? null;
   },
 
@@ -299,11 +294,11 @@ export const chatRepository = {
     const limit = Math.min(100, Math.max(1, Number(options.limit) || 40));
 
     if (options.afterId) {
-      const [rows] = await pool.query<RawMessageRow[]>(
+      const rows = await queryRows<RawMessageRow>(
         `${MESSAGE_SELECT_SQL}
-         WHERE m.room_id = ? AND m.id > ?
+         WHERE m.room_id = $1 AND m.id > $2
          ORDER BY m.id ASC
-         LIMIT ?`,
+         LIMIT $3`,
         [roomId, options.afterId, limit]
       );
       const hydrated = await hydrateMessages(rows, currentUserId);
@@ -313,16 +308,16 @@ export const chatRepository = {
     const params: unknown[] = [roomId];
     let beforeSql = '';
     if (options.beforeId) {
-      beforeSql = ' AND m.id < ?';
       params.push(options.beforeId);
+      beforeSql = ` AND m.id < $${params.length}`;
     }
     params.push(limit + 1);
 
-    const [rows] = await pool.query<RawMessageRow[]>(
+    const rows = await queryRows<RawMessageRow>(
       `${MESSAGE_SELECT_SQL}
-       WHERE m.room_id = ?${beforeSql}
+       WHERE m.room_id = $1${beforeSql}
        ORDER BY m.id DESC
-       LIMIT ?`,
+       LIMIT $${params.length}`,
       params
     );
 
@@ -338,9 +333,9 @@ export const chatRepository = {
     currentUserId: number
   ): Promise<ChatMessageItem[]> {
     await ensureChatSchema();
-    const [rows] = await pool.query<RawMessageRow[]>(
+    const rows = await queryRows<RawMessageRow>(
       `${MESSAGE_SELECT_SQL}
-       WHERE m.room_id = ? AND m.is_pinned = 1 AND m.is_deleted = 0
+       WHERE m.room_id = $1 AND m.is_pinned = TRUE AND m.is_deleted = FALSE
        ORDER BY m.pinned_at DESC, m.id DESC
        LIMIT 10`,
       [roomId]
@@ -356,14 +351,14 @@ export const chatRepository = {
   ): Promise<ChatMessageItem[]> {
     await ensureChatSchema();
     const term = `%${query.trim()}%`;
-    const [rows] = await pool.query<RawMessageRow[]>(
+    const rows = await queryRows<RawMessageRow>(
       `${MESSAGE_SELECT_SQL}
-       WHERE m.room_id = ?
-         AND m.is_deleted = 0
-         AND (m.content LIKE ? OR m.code_snippet LIKE ? OR u.full_name LIKE ?)
+       WHERE m.room_id = $1
+         AND m.is_deleted = FALSE
+         AND (m.content ILIKE $2 OR m.code_snippet ILIKE $2 OR u.full_name ILIKE $2)
        ORDER BY m.id DESC
-       LIMIT ?`,
-      [roomId, term, term, term, Math.min(50, Math.max(1, limit))]
+       LIMIT $3`,
+      [roomId, term, Math.min(50, Math.max(1, limit))]
     );
     return hydrateMessages(rows, currentUserId);
   },
@@ -380,10 +375,11 @@ export const chatRepository = {
     resourceUrl?: string | null;
   }): Promise<ChatMessageItem> {
     await ensureChatSchema();
-    const [res] = await pool.query<ResultSetHeader>(
+    const inserted = await queryOne<{ id: number }>(
       `INSERT INTO chat_messages
        (room_id, course_id, sender_id, parent_message_id, message_type, content, code_language, code_snippet, resource_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id`,
       [
         data.roomId,
         data.courseId,
@@ -396,8 +392,9 @@ export const chatRepository = {
         data.resourceUrl || null,
       ]
     );
-    await this.markRoomRead(data.roomId, data.senderId, res.insertId);
-    return (await this.getMessageById(res.insertId, data.senderId))!;
+    const messageId = Number(inserted!.id);
+    await this.markRoomRead(data.roomId, data.senderId, messageId);
+    return (await this.getMessageById(messageId, data.senderId))!;
   },
 
   async updateMessage(
@@ -411,16 +408,16 @@ export const chatRepository = {
     }
   ): Promise<ChatMessageItem | null> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `UPDATE chat_messages
-       SET content = ?,
-           code_language = ?,
-           code_snippet = ?,
-           resource_url = ?,
-           is_edited = 1,
+       SET content = $1,
+           code_language = $2,
+           code_snippet = $3,
+           resource_url = $4,
+           is_edited = TRUE,
            edited_at = NOW(),
            updated_at = NOW()
-       WHERE id = ?`,
+       WHERE id = $5`,
       [
         data.content,
         data.codeLanguage ?? null,
@@ -437,14 +434,14 @@ export const chatRepository = {
     deletedBy: number
   ): Promise<ChatMessageItem | null> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `UPDATE chat_messages
-       SET is_deleted = 1,
-           is_pinned = 0,
-           deleted_by = ?,
+       SET is_deleted = TRUE,
+           is_pinned = FALSE,
+           deleted_by = $1,
            deleted_at = NOW(),
            updated_at = NOW()
-       WHERE id = ?`,
+       WHERE id = $2`,
       [deletedBy, messageId]
     );
     return this.getMessageById(messageId, deletedBy);
@@ -456,14 +453,14 @@ export const chatRepository = {
     actorId: number
   ): Promise<ChatMessageItem | null> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `UPDATE chat_messages
-       SET is_pinned = ?,
-           pinned_by = ?,
-           pinned_at = ?,
+       SET is_pinned = $1,
+           pinned_by = $2,
+           pinned_at = $3,
            updated_at = NOW()
-       WHERE id = ?`,
-      [pinned ? 1 : 0, pinned ? actorId : null, pinned ? new Date() : null, messageId]
+       WHERE id = $4`,
+      [pinned, pinned ? actorId : null, pinned ? new Date() : null, messageId]
     );
     return this.getMessageById(messageId, actorId);
   },
@@ -474,15 +471,15 @@ export const chatRepository = {
     actorId: number
   ): Promise<ChatMessageItem | null> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `UPDATE chat_messages
-       SET is_accepted_solution = ?,
-           accepted_by = ?,
-           accepted_at = ?,
+       SET is_accepted_solution = $1,
+           accepted_by = $2,
+           accepted_at = $3,
            updated_at = NOW()
-       WHERE id = ?`,
+       WHERE id = $4`,
       [
-        accepted ? 1 : 0,
+        accepted,
         accepted ? actorId : null,
         accepted ? new Date() : null,
         messageId,
@@ -497,15 +494,15 @@ export const chatRepository = {
     actorId: number
   ): Promise<ChatMessageItem | null> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `UPDATE chat_messages
-       SET is_verified_solution = ?,
-           verified_by = ?,
-           verified_at = ?,
+       SET is_verified_solution = $1,
+           verified_by = $2,
+           verified_at = $3,
            updated_at = NOW()
-       WHERE id = ?`,
+       WHERE id = $4`,
       [
-        verified ? 1 : 0,
+        verified,
         verified ? actorId : null,
         verified ? new Date() : null,
         messageId,
@@ -520,8 +517,10 @@ export const chatRepository = {
     emoji: string
   ): Promise<void> {
     await ensureChatSchema();
-    await pool.query(
-      'INSERT IGNORE INTO chat_message_reactions (message_id, user_id, emoji) VALUES (?, ?, ?)',
+    await execute(
+      `INSERT INTO chat_message_reactions (message_id, user_id, emoji)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (message_id, user_id, emoji) DO NOTHING`,
       [messageId, userId, emoji]
     );
   },
@@ -533,13 +532,13 @@ export const chatRepository = {
   ): Promise<void> {
     await ensureChatSchema();
     if (emoji) {
-      await pool.query(
-        'DELETE FROM chat_message_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?',
+      await execute(
+        'DELETE FROM chat_message_reactions WHERE message_id = $1 AND user_id = $2 AND emoji = $3',
         [messageId, userId, emoji]
       );
     } else {
-      await pool.query(
-        'DELETE FROM chat_message_reactions WHERE message_id = ? AND user_id = ?',
+      await execute(
+        'DELETE FROM chat_message_reactions WHERE message_id = $1 AND user_id = $2',
         [messageId, userId]
       );
     }
@@ -553,46 +552,49 @@ export const chatRepository = {
     await ensureChatSchema();
     let effectiveId = lastReadMessageId ?? null;
     if (!effectiveId) {
-      const [maxRows] = await pool.query<RowDataPacket[]>(
-        'SELECT COALESCE(MAX(id), 0) AS max_id FROM chat_messages WHERE room_id = ?',
+      const maxRow = await queryOne<{ max_id: number }>(
+        'SELECT COALESCE(MAX(id), 0)::int AS max_id FROM chat_messages WHERE room_id = $1',
         [roomId]
       );
-      const maxId = Number((maxRows[0] as { max_id: number })?.max_id ?? 0);
+      const maxId = Number(maxRow?.max_id ?? 0);
       effectiveId = maxId > 0 ? maxId : null;
     }
 
-    await pool.query(
+    await execute(
       `INSERT INTO chat_message_reads (room_id, user_id, last_read_message_id, last_seen_at)
-       VALUES (?, ?, ?, NOW())
-       ON DUPLICATE KEY UPDATE
-         last_read_message_id = GREATEST(COALESCE(last_read_message_id, 0), COALESCE(VALUES(last_read_message_id), 0)),
-         last_seen_at = NOW()`,
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (room_id, user_id)
+       DO UPDATE SET
+         last_read_message_id = NULLIF(GREATEST(COALESCE(chat_message_reads.last_read_message_id, 0), COALESCE(EXCLUDED.last_read_message_id, 0)), 0),
+         last_seen_at = NOW(),
+         updated_at = NOW()`,
       [roomId, userId, effectiveId]
     );
   },
 
   async touchPresence(roomId: number, userId: number): Promise<number> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `INSERT INTO chat_message_reads (room_id, user_id, last_seen_at)
-       VALUES (?, ?, NOW())
-       ON DUPLICATE KEY UPDATE last_seen_at = NOW()`,
+       VALUES ($1, $2, NOW())
+       ON CONFLICT (room_id, user_id)
+       DO UPDATE SET last_seen_at = NOW(), updated_at = NOW()`,
       [roomId, userId]
     );
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT COUNT(*) AS cnt FROM chat_message_reads
-       WHERE room_id = ? AND last_seen_at >= (NOW() - INTERVAL 2 MINUTE)`,
+    const row = await queryOne<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt FROM chat_message_reads
+       WHERE room_id = $1 AND last_seen_at >= (NOW() - INTERVAL '2 minutes')`,
       [roomId]
     );
-    return Number((rows[0] as { cnt: number })?.cnt ?? 1);
+    return Number(row?.cnt ?? 1);
   },
 
   async getCourseMembersCount(courseId: number): Promise<number> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) AS cnt FROM course_enrollments WHERE course_id = ?',
+    const row = await queryOne<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM course_enrollments WHERE course_id = $1',
       [courseId]
     );
-    return Number((rows[0] as { cnt: number })?.cnt ?? 0) + 1;
+    return Number(row?.cnt ?? 0) + 1;
   },
 
   async createReport(data: {
@@ -603,9 +605,10 @@ export const chatRepository = {
     description?: string | null;
   }): Promise<number> {
     await ensureChatSchema();
-    const [res] = await pool.query<ResultSetHeader>(
+    const inserted = await queryOne<{ id: number }>(
       `INSERT INTO chat_message_reports (message_id, course_id, reporter_id, reason, description)
-       VALUES (?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id`,
       [
         data.messageId,
         data.courseId,
@@ -614,12 +617,15 @@ export const chatRepository = {
         data.description || null,
       ]
     );
-    return res.insertId;
+    return Number(inserted!.id);
   },
 
-  async getReportById(reportId: number): Promise<ChatReportItem | null> {
+  async getReportById(
+    reportId: number,
+    executor: DbExecutor = pool
+  ): Promise<ChatReportItem | null> {
     await ensureChatSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryOne<ChatReportItem>(
       `SELECT r.*,
         c.course_code, c.title AS course_title,
         rep.full_name AS reporter_name,
@@ -634,10 +640,10 @@ export const chatRepository = {
        JOIN users rep ON r.reporter_id = rep.id
        JOIN users snd ON m.sender_id = snd.id
        LEFT JOIN users rev ON r.reviewed_by = rev.id
-       WHERE r.id = ?`,
-      [reportId]
+       WHERE r.id = $1`,
+      [reportId],
+      executor
     );
-    return (rows[0] as ChatReportItem | undefined) ?? null;
   },
 
   async getReportsForTeacher(
@@ -647,18 +653,18 @@ export const chatRepository = {
     await ensureChatSchema();
     await ensureCourseStandardsSchema();
     let where =
-      'WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
-    const params: unknown[] = [teacherId, teacherId];
+      'WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))';
+    const params: unknown[] = [teacherId];
     if (options.courseId) {
-      where += ' AND r.course_id = ?';
       params.push(options.courseId);
+      where += ` AND r.course_id = $${params.length}`;
     }
     if (options.status && options.status !== 'all') {
-      where += ' AND r.status = ?';
       params.push(options.status);
+      where += ` AND r.status = $${params.length}`;
     }
 
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<ChatReportItem>(
       `SELECT r.*,
         c.course_code, c.title AS course_title,
         rep.full_name AS reporter_name,
@@ -674,11 +680,16 @@ export const chatRepository = {
        JOIN users snd ON m.sender_id = snd.id
        LEFT JOIN users rev ON r.reviewed_by = rev.id
        ${where}
-       ORDER BY FIELD(r.status, 'pending', 'under_review', 'resolved', 'rejected'), r.created_at DESC
+       ORDER BY CASE r.status
+         WHEN 'pending' THEN 1
+         WHEN 'under_review' THEN 2
+         WHEN 'resolved' THEN 3
+         WHEN 'rejected' THEN 4
+         ELSE 5
+       END, r.created_at DESC
        LIMIT 100`,
       params
     );
-    return rows as ChatReportItem[];
   },
 
   async updateReportWithOptionalActions(data: {
@@ -695,27 +706,27 @@ export const chatRepository = {
   }): Promise<ChatReportItem> {
     await ensureChatSchema();
 
-    return withTransaction(async (connection) => {
-      await connection.query(
+    return withTransaction(async (client) => {
+      await client.query(
         `UPDATE chat_message_reports
-         SET status = ?,
-             reviewed_by = ?,
-             resolution_note = ?,
+         SET status = $1,
+             reviewed_by = $2,
+             resolution_note = $3,
              reviewed_at = NOW()
-         WHERE id = ?`,
+         WHERE id = $4`,
         [data.status, data.reviewerId, data.resolutionNote || null, data.reportId]
       );
 
       if (data.deleteMessage) {
-        await connection.query(
+        await client.query(
           `UPDATE chat_messages
-           SET is_deleted = 1, is_pinned = 0, deleted_by = ?, deleted_at = NOW(), updated_at = NOW()
-           WHERE id = ?`,
+           SET is_deleted = TRUE, is_pinned = FALSE, deleted_by = $1, deleted_at = NOW(), updated_at = NOW()
+           WHERE id = $2`,
           [data.reviewerId, data.messageId]
         );
-        await connection.query(
+        await client.query(
           `INSERT INTO chat_moderation_logs (course_id, actor_id, target_user_id, message_id, action, details)
-           VALUES (?, ?, ?, ?, 'message_deleted', ?)`,
+           VALUES ($1, $2, $3, $4, 'message_deleted', $5)`,
           [
             data.courseId,
             data.reviewerId,
@@ -727,31 +738,32 @@ export const chatRepository = {
       }
 
       if (data.blockStudent) {
-        const [activeRows] = await connection.query<RowDataPacket[]>(
-          'SELECT id FROM chat_blocked_users WHERE course_id = ? AND student_id = ? AND is_active = 1',
-          [data.courseId, data.senderId]
+        const activeBlock = await queryOne<{ id: number }>(
+          'SELECT id FROM chat_blocked_users WHERE course_id = $1 AND student_id = $2 AND is_active = TRUE LIMIT 1',
+          [data.courseId, data.senderId],
+          client
         );
-        if (activeRows.length === 0) {
+        if (!activeBlock) {
           const reason =
             data.blockReason?.trim() ||
             data.resolutionNote?.trim() ||
             'Blocked after reported message review';
-          await connection.query(
+          await client.query(
             `INSERT INTO chat_blocked_users (course_id, student_id, teacher_id, reason, is_active)
-             VALUES (?, ?, ?, ?, 1)`,
+             VALUES ($1, $2, $3, $4, TRUE)`,
             [data.courseId, data.senderId, data.reviewerId, reason]
           );
-          await connection.query(
+          await client.query(
             `INSERT INTO chat_moderation_logs (course_id, actor_id, target_user_id, message_id, action, details)
-             VALUES (?, ?, ?, ?, 'user_blocked', ?)`,
+             VALUES ($1, $2, $3, $4, 'user_blocked', $5)`,
             [data.courseId, data.reviewerId, data.senderId, data.messageId, reason]
           );
         }
       }
 
-      await connection.query(
+      await client.query(
         `INSERT INTO chat_moderation_logs (course_id, actor_id, target_user_id, message_id, action, details)
-         VALUES (?, ?, ?, ?, 'report_updated', ?)`,
+         VALUES ($1, $2, $3, $4, 'report_updated', $5)`,
         [
           data.courseId,
           data.reviewerId,
@@ -763,7 +775,7 @@ export const chatRepository = {
         ]
       );
 
-      return (await this.getReportById(data.reportId))!;
+      return (await this.getReportById(data.reportId, client))!;
     });
   },
 
@@ -775,20 +787,22 @@ export const chatRepository = {
   }): Promise<ChatBlockedUserItem> {
     await ensureChatSchema();
 
-    return withTransaction(async (connection) => {
-      const [res] = await connection.query<ResultSetHeader>(
+    return withTransaction(async (client) => {
+      const inserted = await client.query<{ id: number }>(
         `INSERT INTO chat_blocked_users (course_id, student_id, teacher_id, reason, is_active)
-         VALUES (?, ?, ?, ?, 1)`,
+         VALUES ($1, $2, $3, $4, TRUE)
+         RETURNING id`,
         [data.courseId, data.studentId, data.teacherId, data.reason]
       );
+      const blockId = Number(inserted.rows[0].id);
 
-      await connection.query(
+      await client.query(
         `INSERT INTO chat_moderation_logs (course_id, actor_id, target_user_id, action, details)
-         VALUES (?, ?, ?, 'user_blocked', ?)`,
+         VALUES ($1, $2, $3, 'user_blocked', $4)`,
         [data.courseId, data.teacherId, data.studentId, data.reason]
       );
 
-      const [rows] = await connection.query<RowDataPacket[]>(
+      const row = await queryOne<ChatBlockedUserItem>(
         `SELECT b.*, c.course_code, c.title AS course_title,
           stu.full_name AS student_name, stu.email AS student_email,
           tch.full_name AS teacher_name
@@ -796,16 +810,20 @@ export const chatRepository = {
          JOIN courses c ON b.course_id = c.id
          JOIN users stu ON b.student_id = stu.id
          LEFT JOIN users tch ON b.teacher_id = tch.id
-         WHERE b.id = ?`,
-        [res.insertId]
+         WHERE b.id = $1`,
+        [blockId],
+        client
       );
-      return rows[0] as ChatBlockedUserItem;
+      return row!;
     });
   },
 
-  async getBlockById(blockId: number): Promise<ChatBlockedUserItem | null> {
+  async getBlockById(
+    blockId: number,
+    executor: DbExecutor = pool
+  ): Promise<ChatBlockedUserItem | null> {
     await ensureChatSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryOne<ChatBlockedUserItem>(
       `SELECT b.*, c.course_code, c.title AS course_title,
         stu.full_name AS student_name, stu.email AS student_email,
         tch.full_name AS teacher_name
@@ -813,10 +831,10 @@ export const chatRepository = {
        JOIN courses c ON b.course_id = c.id
        JOIN users stu ON b.student_id = stu.id
        LEFT JOIN users tch ON b.teacher_id = tch.id
-       WHERE b.id = ?`,
-      [blockId]
+       WHERE b.id = $1`,
+      [blockId],
+      executor
     );
-    return (rows[0] as ChatBlockedUserItem | undefined) ?? null;
   },
 
   async unblockStudentById(
@@ -827,19 +845,19 @@ export const chatRepository = {
   ): Promise<ChatBlockedUserItem> {
     await ensureChatSchema();
 
-    return withTransaction(async (connection) => {
-      await connection.query(
+    return withTransaction(async (client) => {
+      await client.query(
         `UPDATE chat_blocked_users
-         SET is_active = 0, unblocked_at = NOW(), unblocked_by = ?
-         WHERE id = ?`,
+         SET is_active = FALSE, unblocked_at = NOW(), unblocked_by = $1
+         WHERE id = $2`,
         [teacherId, blockId]
       );
-      await connection.query(
+      await client.query(
         `INSERT INTO chat_moderation_logs (course_id, actor_id, target_user_id, action, details)
-         VALUES (?, ?, ?, 'user_unblocked', 'Unblocked from course community chat')`,
+         VALUES ($1, $2, $3, 'user_unblocked', 'Unblocked from course community chat')`,
         [courseId, teacherId, studentId]
       );
-      return (await this.getBlockById(blockId))!;
+      return (await this.getBlockById(blockId, client))!;
     });
   },
 
@@ -851,17 +869,17 @@ export const chatRepository = {
     await ensureChatSchema();
     await ensureCourseStandardsSchema();
     let where =
-      'WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
-    const params: unknown[] = [teacherId, teacherId];
+      'WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))';
+    const params: unknown[] = [teacherId];
     if (courseId) {
-      where += ' AND b.course_id = ?';
       params.push(courseId);
+      where += ` AND b.course_id = $${params.length}`;
     }
     if (!includeHistory) {
-      where += ' AND b.is_active = 1';
+      where += ' AND b.is_active = TRUE';
     }
 
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<ChatBlockedUserItem>(
       `SELECT b.*, c.course_code, c.title AS course_title,
         stu.full_name AS student_name, stu.email AS student_email,
         tch.full_name AS teacher_name
@@ -874,7 +892,6 @@ export const chatRepository = {
        LIMIT 100`,
       params
     );
-    return rows as ChatBlockedUserItem[];
   },
 
   async createModerationLog(data: {
@@ -886,9 +903,9 @@ export const chatRepository = {
     details?: string | null;
   }): Promise<void> {
     await ensureChatSchema();
-    await pool.query(
+    await execute(
       `INSERT INTO chat_moderation_logs (course_id, actor_id, target_user_id, message_id, action, details)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         data.courseId,
         data.actorId ?? null,
@@ -907,14 +924,14 @@ export const chatRepository = {
     await ensureChatSchema();
     await ensureCourseStandardsSchema();
     let where =
-      'WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))';
-    const params: unknown[] = [teacherId, teacherId];
+      'WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))';
+    const params: unknown[] = [teacherId];
     if (courseId) {
-      where += ' AND l.course_id = ?';
       params.push(courseId);
+      where += ` AND l.course_id = $${params.length}`;
     }
 
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<ChatModerationLogItem>(
       `SELECT l.*, a.full_name AS actor_name, t.full_name AS target_user_name
        FROM chat_moderation_logs l
        JOIN courses c ON l.course_id = c.id
@@ -925,6 +942,5 @@ export const chatRepository = {
        LIMIT 100`,
       params
     );
-    return rows as ChatModerationLogItem[];
   },
 };

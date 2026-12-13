@@ -1,6 +1,5 @@
-import { RowDataPacket } from 'mysql2/promise';
 import { AppError } from '@/lib/api/error-handler';
-import { pool } from '@/lib/db/pool';
+import { queryOne } from '@/lib/db/pool';
 import { courseRepository } from '@/features/courses/course.repository';
 import { isOfficialCourseCode } from '@/lib/courses/official-courses';
 import { Course, JwtUserPayload } from '@/types';
@@ -78,15 +77,14 @@ export const chatPermissions = {
     studentId: number
   ): Promise<ActiveChatBlock | null> {
     await ensureChatSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryOne<ActiveChatBlock>(
       `SELECT id, reason, blocked_at
        FROM chat_blocked_users
-       WHERE course_id = ? AND student_id = ? AND is_active = 1
+       WHERE course_id = $1 AND student_id = $2 AND is_active = TRUE
        ORDER BY blocked_at DESC
        LIMIT 1`,
       [courseId, studentId]
     );
-    return (rows[0] as ActiveChatBlock | undefined) ?? null;
   },
 
   async ensureNotBlocked(

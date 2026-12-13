@@ -1,22 +1,20 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { execute, queryOne, queryRows } from '@/lib/db/pool';
 import { NotificationItem } from '@/types';
 
 export const notificationRepository = {
   async findByUser(userId: number, limit = 30): Promise<NotificationItem[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+    return queryRows<NotificationItem>(
+      'SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2',
       [userId, limit]
     );
-    return rows as NotificationItem[];
   },
 
   async getUnreadCount(userId: number): Promise<number> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND is_read = 0',
+    const row = await queryOne<{ count: number }>(
+      'SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1 AND is_read = FALSE',
       [userId]
     );
-    return Number((rows[0] as { count: number })?.count ?? 0);
+    return Number(row?.count ?? 0);
   },
 
   async create(data: {
@@ -35,11 +33,11 @@ export const notificationRepository = {
       reference_id = null,
       reference_type = null,
     } = data;
-    const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO notifications (user_id, title, message, type, reference_id, reference_type) VALUES (?, ?, ?, ?, ?, ?)',
+    const inserted = await queryOne<{ id: number }>(
+      'INSERT INTO notifications (user_id, title, message, type, reference_id, reference_type) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
       [user_id, title, message, type, reference_id, reference_type]
     );
-    return result.insertId;
+    return Number(inserted!.id);
   },
 
   async createForCourseStudents(
@@ -52,28 +50,35 @@ export const notificationRepository = {
       reference_type?: string | null;
     }
   ): Promise<void> {
-    const { title, message = null, type = 'info', reference_id = null, reference_type = null } = data;
-    await pool.query(
+    const {
+      title,
+      message = null,
+      type = 'info',
+      reference_id = null,
+      reference_type = null,
+    } = data;
+    await execute(
       `INSERT INTO notifications (user_id, title, message, type, reference_id, reference_type)
-       SELECT ce.student_id, ?, ?, ?, ?, ?
+       SELECT ce.student_id, $1, $2, $3, $4, $5
        FROM course_enrollments ce
-       WHERE ce.course_id = ?`,
+       WHERE ce.course_id = $6`,
       [title, message, type, reference_id, reference_type, courseId]
     );
   },
 
   async markAsRead(id: number, userId: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?',
+    const result = await execute(
+      'UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2',
       [id, userId]
     );
-    return result.affectedRows > 0;
+    return result.rowCount > 0;
   },
 
   async markAllAsRead(userId: number): Promise<boolean> {
-    await pool.query('UPDATE notifications SET is_read = 1 WHERE user_id = ?', [
-      userId,
-    ]);
+    await execute(
+      'UPDATE notifications SET is_read = TRUE WHERE user_id = $1',
+      [userId]
+    );
     return true;
   },
 };

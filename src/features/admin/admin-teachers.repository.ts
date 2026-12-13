@@ -1,5 +1,4 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { queryRows } from '@/lib/db/pool';
 import { withTransaction } from '@/lib/db/transaction';
 import { ensureAuthRbacSchema } from '@/features/auth/rbac.schema';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
@@ -9,8 +8,6 @@ import {
   AdminTeacherItem,
   TeacherApprovalLogItem,
 } from '@/types';
-
-const OFFICIAL_CODES_PH = OFFICIAL_COURSE_CODES.map(() => '?').join(', ');
 
 export const adminTeachersRepository = {
   async listTeachers(
@@ -32,29 +29,33 @@ export const adminTeachersRepository = {
     const params: unknown[] = [];
 
     if (statusFilter && statusFilter !== 'ALL') {
-      sql += ' AND u.account_status = ?';
       params.push(statusFilter);
+      sql += ` AND u.account_status = $${params.length}`;
     }
 
     sql += ' ORDER BY u.created_at DESC, u.id DESC';
-    const [teacherRows] = await pool.query<RowDataPacket[]>(sql, params);
+    const teacherRows = await queryRows<Record<string, unknown>>(sql, params);
 
     if (teacherRows.length === 0) return [];
 
     const teacherIds = teacherRows.map((r) => Number(r.id));
-    const ph = teacherIds.map(() => '?').join(', ');
 
-    const [courseRows] = await pool.query<RowDataPacket[]>(
+    const courseRows = await queryRows<{
+      teacher_id: number;
+      course_id: number;
+      course_code: string;
+      title: string;
+    }>(
       `SELECT DISTINCT ct.teacher_id, c.id AS course_id, c.course_code, c.title
        FROM (
-         SELECT course_id, teacher_id FROM course_teachers WHERE teacher_id IN (${ph})
+         SELECT course_id, teacher_id FROM course_teachers WHERE teacher_id = ANY($1::int[])
          UNION
-         SELECT id AS course_id, teacher_id FROM courses WHERE teacher_id IN (${ph})
+         SELECT id AS course_id, teacher_id FROM courses WHERE teacher_id = ANY($1::int[])
        ) ct
        JOIN courses c ON ct.course_id = c.id
-       WHERE c.course_code IN (${OFFICIAL_CODES_PH})
+       WHERE c.course_code = ANY($2::text[])
        ORDER BY c.course_code ASC`,
-      [...teacherIds, ...teacherIds, ...OFFICIAL_COURSE_CODES]
+      [teacherIds, [...OFFICIAL_COURSE_CODES]]
     );
 
     const coursesMap = new Map<
@@ -110,15 +111,16 @@ export const adminTeachersRepository = {
     await ensureAuthRbacSchema();
     await ensureCourseStandardsSchema();
 
-    const newTeacherId = await withTransaction(async (conn) => {
+    const newTeacherId = await withTransaction(async (client) => {
       const approvedAt = data.account_status === 'ACTIVE' ? new Date() : null;
       const approvedBy = data.account_status === 'ACTIVE' ? data.adminId : null;
 
-      const [result] = await conn.query<ResultSetHeader>(
+      const res = await client.query<{ id: number }>(
         `INSERT INTO users (
           full_name, email, password, role, is_email_verified,
           account_status, token_version, created_by, approved_by, approved_at
-        ) VALUES (?, ?, ?, 'teacher', 1, ?, 1, ?, ?, ?)`,
+        ) VALUES ($1, $2, $3, 'teacher', TRUE, $4, 1, $5, $6, $7)
+        RETURNING id`,
         [
           data.full_name,
           data.email,
@@ -129,20 +131,20 @@ export const adminTeachersRepository = {
           approvedAt,
         ]
       );
-      const teacherId = result.insertId;
+      const teacherId = Number(res.rows[0].id);
 
-      if (data.course_ids.length > 0) {
-        for (const cid of data.course_ids) {
-          await conn.query(
-            'INSERT IGNORE INTO course_teachers (course_id, teacher_id) VALUES (?, ?)',
-            [cid, teacherId]
-          );
-        }
+      for (const cid of data.course_ids) {
+        await client.query(
+          `INSERT INTO course_teachers (course_id, teacher_id)
+           VALUES ($1, $2)
+           ON CONFLICT (course_id, teacher_id) DO NOTHING`,
+          [cid, teacherId]
+        );
       }
 
-      await conn.query(
+      await client.query(
         `INSERT INTO teacher_approval_logs (teacher_id, action, actor_id, details)
-         VALUES (?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4)`,
         [
           teacherId,
           data.action,
@@ -170,29 +172,28 @@ export const adminTeachersRepository = {
   }): Promise<AdminTeacherItem | null> {
     await ensureAuthRbacSchema();
 
-    await withTransaction(async (conn) => {
-      const setApproval =
-        data.status === 'ACTIVE'
-          ? ', approved_by = ?, approved_at = NOW()'
-          : '';
+    await withTransaction(async (client) => {
+      const params: unknown[] = [data.status, data.reason || null];
+      let setApproval = '';
+      if (data.status === 'ACTIVE') {
+        params.push(data.actorId);
+        setApproval = `, approved_by = $${params.length}, approved_at = NOW()`;
+      }
       const bumpToken = data.invalidateSessions
         ? ', token_version = token_version + 1'
         : '';
 
-      const params: unknown[] = [data.status, data.reason || null];
-      if (data.status === 'ACTIVE') params.push(data.actorId);
       params.push(data.teacherId);
-
-      await conn.query(
+      await client.query(
         `UPDATE users
-         SET account_status = ?, status_reason = ?${setApproval}${bumpToken}, updated_at = NOW()
-         WHERE id = ? AND role = 'teacher'`,
+         SET account_status = $1, status_reason = $2${setApproval}${bumpToken}, updated_at = NOW()
+         WHERE id = $${params.length} AND role = 'teacher'`,
         params
       );
 
-      await conn.query(
+      await client.query(
         `INSERT INTO teacher_approval_logs (teacher_id, action, actor_id, reason)
-         VALUES (?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4)`,
         [data.teacherId, data.action, data.actorId, data.reason || null]
       );
     });
@@ -208,19 +209,21 @@ export const adminTeachersRepository = {
     await ensureAuthRbacSchema();
     await ensureCourseStandardsSchema();
 
-    await withTransaction(async (conn) => {
-      await conn.query('DELETE FROM course_teachers WHERE teacher_id = ?', [
+    await withTransaction(async (client) => {
+      await client.query('DELETE FROM course_teachers WHERE teacher_id = $1', [
         teacherId,
       ]);
       for (const cid of courseIds) {
-        await conn.query(
-          'INSERT IGNORE INTO course_teachers (course_id, teacher_id) VALUES (?, ?)',
+        await client.query(
+          `INSERT INTO course_teachers (course_id, teacher_id)
+           VALUES ($1, $2)
+           ON CONFLICT (course_id, teacher_id) DO NOTHING`,
           [cid, teacherId]
         );
       }
-      await conn.query(
+      await client.query(
         `INSERT INTO teacher_approval_logs (teacher_id, action, actor_id, details)
-         VALUES (?, 'COURSES_UPDATED', ?, ?)`,
+         VALUES ($1, 'COURSES_UPDATED', $2, $3)`,
         [teacherId, actorId, JSON.stringify({ course_ids: courseIds })]
       );
     });
@@ -230,11 +233,11 @@ export const adminTeachersRepository = {
 
   async getTeacherLogs(teacherId: number): Promise<TeacherApprovalLogItem[]> {
     await ensureAuthRbacSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
+    const rows = await queryRows<Record<string, unknown>>(
       `SELECT l.*, u.full_name AS actor_name
        FROM teacher_approval_logs l
        LEFT JOIN users u ON l.actor_id = u.id
-       WHERE l.teacher_id = ?
+       WHERE l.teacher_id = $1
        ORDER BY l.created_at DESC, l.id DESC`,
       [teacherId]
     );

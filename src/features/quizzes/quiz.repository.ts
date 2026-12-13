@@ -1,5 +1,4 @@
-import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '@/lib/db/pool';
+import { execute, queryOne, queryRows } from '@/lib/db/pool';
 import { ensureCourseStandardsSchema } from '@/features/courses/course.schema';
 import {
   Question,
@@ -13,44 +12,41 @@ import {
 export const quizRepository = {
   async findByTeacher(teacherId: number): Promise<Quiz[]> {
     await ensureCourseStandardsSchema();
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT q.*, c.title as course_title,
-        (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = q.id) as question_count,
-        (SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id = q.id AND is_completed = 1) as attempt_count
-      FROM quizzes q
-      JOIN courses c ON q.course_id = c.id
-      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
-      ORDER BY q.created_at DESC`,
-      [teacherId, teacherId]
+    return queryRows<Quiz>(
+      `SELECT q.*, c.title AS course_title,
+        (SELECT COUNT(*)::int FROM quiz_questions WHERE quiz_id = q.id) AS question_count,
+        (SELECT COUNT(*)::int FROM quiz_attempts WHERE quiz_id = q.id AND is_completed = TRUE) AS attempt_count
+       FROM quizzes q
+       JOIN courses c ON q.course_id = c.id
+       WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))
+       ORDER BY q.created_at DESC`,
+      [teacherId]
     );
-    return rows as Quiz[];
   },
 
   async findByStudent(studentId: number): Promise<Quiz[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT q.*, c.title as course_title,
-        (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = q.id) as question_count,
-        qa.id as attempt_id, qa.is_completed, qa.total_marks as obtained_marks, qa.completed_at
-      FROM quizzes q
-      JOIN courses c ON q.course_id = c.id
-      JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = ?
-      LEFT JOIN quiz_attempts qa ON qa.quiz_id = q.id AND qa.student_id = ?
-      WHERE q.is_published = 1
-      ORDER BY q.end_time ASC, q.created_at DESC`,
-      [studentId, studentId]
+    return queryRows<Quiz>(
+      `SELECT q.*, c.title AS course_title,
+        (SELECT COUNT(*)::int FROM quiz_questions WHERE quiz_id = q.id) AS question_count,
+        qa.id AS attempt_id, qa.is_completed, qa.total_marks AS obtained_marks, qa.completed_at
+       FROM quizzes q
+       JOIN courses c ON q.course_id = c.id
+       JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $1
+       LEFT JOIN quiz_attempts qa ON qa.quiz_id = q.id AND qa.student_id = $1
+       WHERE q.is_published = TRUE
+       ORDER BY q.end_time ASC, q.created_at DESC`,
+      [studentId]
     );
-    return rows as Quiz[];
   },
 
   async findById(id: number): Promise<Quiz | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT q.*, c.title as course_title, c.teacher_id
-      FROM quizzes q
-      JOIN courses c ON q.course_id = c.id
-      WHERE q.id = ?`,
+    return queryOne<Quiz>(
+      `SELECT q.*, c.title AS course_title, c.teacher_id
+       FROM quizzes q
+       JOIN courses c ON q.course_id = c.id
+       WHERE q.id = $1`,
       [id]
     );
-    return (rows[0] as Quiz | undefined) ?? null;
   },
 
   async create(data: {
@@ -65,9 +61,10 @@ export const quizRepository = {
     is_published?: boolean;
     show_results?: boolean;
   }): Promise<Quiz> {
-    const [result] = await pool.query<ResultSetHeader>(
+    const inserted = await queryOne<{ id: number }>(
       `INSERT INTO quizzes (course_id, title, description, duration_minutes, max_marks, passing_marks, start_time, end_time, is_published, show_results)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING id`,
       [
         data.course_id,
         data.title,
@@ -77,11 +74,11 @@ export const quizRepository = {
         data.passing_marks,
         data.start_time ? new Date(data.start_time) : null,
         data.end_time ? new Date(data.end_time) : null,
-        data.is_published ? 1 : 0,
-        data.show_results !== false ? 1 : 0,
+        Boolean(data.is_published),
+        data.show_results !== false,
       ]
     );
-    return (await this.findById(result.insertId))!;
+    return (await this.findById(Number(inserted!.id)))!;
   },
 
   async update(
@@ -114,44 +111,40 @@ export const quizRepository = {
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
-        fields.push(`${field} = ?`);
         if (field === 'is_published' || field === 'show_results') {
-          values.push(data[field] ? 1 : 0);
+          values.push(Boolean(data[field]));
         } else if (field === 'start_time' || field === 'end_time') {
           values.push(data[field] ? new Date(data[field] as string) : null);
         } else {
           values.push(data[field] === '' ? null : data[field]);
         }
+        fields.push(`${field} = $${values.length}`);
       }
     }
     if (fields.length === 0) return this.findById(id);
 
     fields.push('updated_at = NOW()');
     values.push(id);
-    await pool.query(
-      `UPDATE quizzes SET ${fields.join(', ')} WHERE id = ?`,
+    await execute(
+      `UPDATE quizzes SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
     return this.findById(id);
   },
 
   async delete(id: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM quizzes WHERE id = ?',
-      [id]
-    );
-    return result.affectedRows > 0;
+    const result = await execute('DELETE FROM quizzes WHERE id = $1', [id]);
+    return result.rowCount > 0;
   },
 
   async findQuestionById(id: number): Promise<Question | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT q.*, c.title as course_title, c.teacher_id
-      FROM questions q
-      JOIN courses c ON q.course_id = c.id
-      WHERE q.id = ?`,
+    return queryOne<Question>(
+      `SELECT q.*, c.title AS course_title, c.teacher_id
+       FROM questions q
+       JOIN courses c ON q.course_id = c.id
+       WHERE q.id = $1`,
       [id]
     );
-    return (rows[0] as Question | undefined) ?? null;
   },
 
   async findQuestionsByTeacher(
@@ -160,35 +153,33 @@ export const quizRepository = {
   ): Promise<Question[]> {
     await ensureCourseStandardsSchema();
     let query = `
-      SELECT q.*, c.title as course_title
+      SELECT q.*, c.title AS course_title
       FROM questions q
       JOIN courses c ON q.course_id = c.id
-      WHERE (c.teacher_id = ? OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = ?))
+      WHERE (c.teacher_id = $1 OR EXISTS (SELECT 1 FROM course_teachers ct WHERE ct.course_id = c.id AND ct.teacher_id = $1))
     `;
-    const params: unknown[] = [teacherId, teacherId];
+    const params: unknown[] = [teacherId];
     if (filters.course_id) {
-      query += ' AND q.course_id = ?';
       params.push(parseInt(filters.course_id, 10));
+      query += ` AND q.course_id = $${params.length}`;
     }
     if (filters.difficulty) {
-      query += ' AND q.difficulty = ?';
       params.push(filters.difficulty);
+      query += ` AND q.difficulty = $${params.length}`;
     }
     if (filters.topic) {
-      query += ' AND q.topic LIKE ?';
       params.push(`%${filters.topic}%`);
+      query += ` AND q.topic ILIKE $${params.length}`;
     }
     query += ' ORDER BY q.created_at DESC';
-    const [rows] = await pool.query<RowDataPacket[]>(query, params);
-    return rows as Question[];
+    return queryRows<Question>(query, params);
   },
 
   async findQuestionsByCourse(courseId: number): Promise<Question[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM questions WHERE course_id = ? ORDER BY topic, difficulty',
+    return queryRows<Question>(
+      'SELECT * FROM questions WHERE course_id = $1 ORDER BY topic, difficulty',
       [courseId]
     );
-    return rows as Question[];
   },
 
   async createQuestion(data: {
@@ -203,9 +194,10 @@ export const quizRepository = {
     topic?: string | null;
     explanation?: string | null;
   }): Promise<Question> {
-    const [result] = await pool.query<ResultSetHeader>(
+    const inserted = await queryOne<{ id: number }>(
       `INSERT INTO questions (course_id, question_text, option_a, option_b, option_c, option_d, correct_answer, difficulty, topic, explanation)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING id`,
       [
         data.course_id,
         data.question_text,
@@ -219,7 +211,7 @@ export const quizRepository = {
         data.explanation || null,
       ]
     );
-    return (await this.findQuestionById(result.insertId))!;
+    return (await this.findQuestionById(Number(inserted!.id)))!;
   },
 
   async updateQuestion(
@@ -254,27 +246,24 @@ export const quizRepository = {
 
     for (const field of allowedFields) {
       if (data[field] !== undefined) {
-        fields.push(`${field} = ?`);
         values.push(data[field] === '' ? null : data[field]);
+        fields.push(`${field} = $${values.length}`);
       }
     }
     if (fields.length === 0) return this.findQuestionById(id);
 
     fields.push('updated_at = NOW()');
     values.push(id);
-    await pool.query(
-      `UPDATE questions SET ${fields.join(', ')} WHERE id = ?`,
+    await execute(
+      `UPDATE questions SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
     return this.findQuestionById(id);
   },
 
   async deleteQuestion(id: number): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM questions WHERE id = ?',
-      [id]
-    );
-    return result.affectedRows > 0;
+    const result = await execute('DELETE FROM questions WHERE id = $1', [id]);
+    return result.rowCount > 0;
   },
 
   async getQuizQuestions(
@@ -285,15 +274,14 @@ export const quizRepository = {
       ? 'q.*, qq.marks, qq.question_order'
       : 'q.id, q.course_id, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.difficulty, q.topic, qq.marks, qq.question_order';
 
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<Question>(
       `SELECT ${selectFields}
-      FROM quiz_questions qq
-      JOIN questions q ON qq.question_id = q.id
-      WHERE qq.quiz_id = ?
-      ORDER BY qq.question_order ASC`,
+       FROM quiz_questions qq
+       JOIN questions q ON qq.question_id = q.id
+       WHERE qq.quiz_id = $1
+       ORDER BY qq.question_order ASC`,
       [quizId]
     );
-    return rows as Question[];
   },
 
   async addQuestionsToQuiz(
@@ -301,16 +289,18 @@ export const quizRepository = {
     questionIds: number[],
     marks = 1
   ): Promise<void> {
-    const [existing] = await pool.query<RowDataPacket[]>(
-      'SELECT COALESCE(MAX(question_order), 0) as max_order FROM quiz_questions WHERE quiz_id = ?',
+    const existing = await queryOne<{ max_order: number }>(
+      'SELECT COALESCE(MAX(question_order), 0)::int AS max_order FROM quiz_questions WHERE quiz_id = $1',
       [quizId]
     );
-    let order = Number((existing[0] as { max_order: number })?.max_order ?? 0);
+    let order = Number(existing?.max_order ?? 0);
 
     for (const qId of questionIds) {
       order++;
-      await pool.query(
-        'INSERT IGNORE INTO quiz_questions (quiz_id, question_id, marks, question_order) VALUES (?, ?, ?, ?)',
+      await execute(
+        `INSERT INTO quiz_questions (quiz_id, question_id, marks, question_order)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (quiz_id, question_id) DO NOTHING`,
         [quizId, qId, marks, order]
       );
     }
@@ -320,58 +310,51 @@ export const quizRepository = {
     quizId: number,
     questionId: number
   ): Promise<boolean> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'DELETE FROM quiz_questions WHERE quiz_id = ? AND question_id = ?',
+    const result = await execute(
+      'DELETE FROM quiz_questions WHERE quiz_id = $1 AND question_id = $2',
       [quizId, questionId]
     );
-    return result.affectedRows > 0;
+    return result.rowCount > 0;
   },
 
   async getAttempt(
     quizId: number,
     studentId: number
   ): Promise<QuizAttempt | null> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM quiz_attempts WHERE quiz_id = ? AND student_id = ?',
+    return queryOne<QuizAttempt>(
+      'SELECT * FROM quiz_attempts WHERE quiz_id = $1 AND student_id = $2',
       [quizId, studentId]
     );
-    return (rows[0] as QuizAttempt | undefined) ?? null;
   },
 
   async createAttempt(quizId: number, studentId: number): Promise<QuizAttempt> {
-    const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO quiz_attempts (quiz_id, student_id) VALUES (?, ?)',
+    const inserted = await queryOne<QuizAttempt>(
+      'INSERT INTO quiz_attempts (quiz_id, student_id) VALUES ($1, $2) RETURNING *',
       [quizId, studentId]
     );
-    const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM quiz_attempts WHERE id = ?',
-      [result.insertId]
-    );
-    return rows[0] as QuizAttempt;
+    return inserted!;
   },
 
   async getAttemptAnswers(attemptId: number): Promise<QuizAnswer[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
+    return queryRows<QuizAnswer>(
       `SELECT qa.*, q.question_text, q.option_a, q.option_b, q.option_c, q.option_d, q.correct_answer, q.explanation, qq.marks
-      FROM quiz_answers qa
-      JOIN questions q ON qa.question_id = q.id
-      JOIN quiz_questions qq ON qq.question_id = q.id AND qq.quiz_id = (SELECT quiz_id FROM quiz_attempts WHERE id = ?)
-      WHERE qa.attempt_id = ?
-      ORDER BY qq.question_order ASC`,
-      [attemptId, attemptId]
+       FROM quiz_answers qa
+       JOIN questions q ON qa.question_id = q.id
+       JOIN quiz_questions qq ON qq.question_id = q.id AND qq.quiz_id = (SELECT quiz_id FROM quiz_attempts WHERE id = $1)
+       WHERE qa.attempt_id = $1
+       ORDER BY qq.question_order ASC`,
+      [attemptId]
     );
-    return rows as QuizAnswer[];
   },
 
   async getQuizResults(quizId: number): Promise<QuizAttempt[]> {
-    const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT qa.*, u.full_name as student_name, u.email as student_email
-      FROM quiz_attempts qa
-      JOIN users u ON qa.student_id = u.id
-      WHERE qa.quiz_id = ? AND qa.is_completed = 1
-      ORDER BY qa.total_marks DESC`,
+    return queryRows<QuizAttempt>(
+      `SELECT qa.*, u.full_name AS student_name, u.email AS student_email
+       FROM quiz_attempts qa
+       JOIN users u ON qa.student_id = u.id
+       WHERE qa.quiz_id = $1 AND qa.is_completed = TRUE
+       ORDER BY qa.total_marks DESC`,
       [quizId]
     );
-    return rows as QuizAttempt[];
   },
 };
