@@ -25,7 +25,7 @@ export default function InstallPrompt() {
     <div
       role="dialog"
       aria-label="Install EduSphere application"
-      className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-40 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 animate-in fade-in slide-in-from-bottom-4"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-3 left-3 sm:left-auto sm:right-4 sm:w-96 z-40 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 animate-in fade-in slide-in-from-bottom-4"
     >
       <div className="flex items-start gap-3">
         <img

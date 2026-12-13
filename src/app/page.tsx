@@ -15,6 +15,10 @@ export default function HomePage() {
       router.replace('/login');
       return;
     }
+    if (user.role === 'admin') {
+      router.replace('/admin/teachers');
+      return;
+    }
     if (user.role === 'teacher') {
       router.replace(
         selectedCourse ? '/teacher/dashboard' : '/teacher/select-course'

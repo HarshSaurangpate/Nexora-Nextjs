@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edusphere-static-v2';
+const CACHE_NAME = 'edusphere-static-v3';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
@@ -14,7 +14,11 @@ const PRECACHE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        PRECACHE_ASSETS.map((asset) => cache.add(asset).catch(() => null))
+      )
+    )
   );
 });
 
@@ -87,18 +91,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Public static assets: cache-first with background refresh
+  // Public static assets: stale-while-revalidate for fast loads + freshness
   if (isStaticAssetPath(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        });
+        const networkFetch = fetch(request)
+          .then((response) => {
+            if (response && response.ok && response.type === 'basic') {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(() => cached);
+
+        return cached || networkFetch;
       })
     );
   }

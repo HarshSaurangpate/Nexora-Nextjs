@@ -1,5 +1,6 @@
 {
-  "name": "EduSphere",
+  "id": "/",
+  "name": "EduSphere AI",
   "short_name": "EduSphere",
   "description": "A modern educational platform for students and teachers to manage courses, learning materials, assignments, attendance and assessments.",
   "start_url": "/",
@@ -9,6 +10,23 @@
   "theme_color": "#4f46e5",
   "background_color": "#f8fafc",
   "categories": ["education", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Student Dashboard",
+      "short_name": "Dashboard",
+      "url": "/student/dashboard"
+    },
+    {
+      "name": "Course Chat",
+      "short_name": "Chat",
+      "url": "/student/chat"
+    },
+    {
+      "name": "Assignments",
+      "short_name": "Assignments",
+      "url": "/student/assignments"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192x192.png",

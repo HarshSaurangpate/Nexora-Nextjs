@@ -12,10 +12,10 @@ export default function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold shadow-lg flex items-center gap-2"
+      className="sticky top-0 z-40 w-full bg-amber-600 text-white text-xs font-semibold px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] shadow-sm flex items-center justify-center gap-2 text-center"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
-      <span>You are offline. Some features are unavailable.</span>
+      <span>You are offline. Some features may be unavailable.</span>
     </div>
   );
 }
