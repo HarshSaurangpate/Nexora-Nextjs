@@ -7,7 +7,7 @@ import { NextRequest } from 'next/server';
 process.env.JWT_SECRET = 'test_jwt_secret_key_for_edusphere_next_tests';
 process.env.AI_PROVIDER = 'fallback';
 
-import { generateToken, verifyToken, verifyTokenEdge } from '@/lib/auth/jwt';
+import { generateToken, signShortLivedToken, verifyToken, verifyTokenEdge } from '@/lib/auth/jwt';
 import {
   comparePassword,
   hashPassword,
@@ -16,7 +16,7 @@ import {
 import { authenticateRequest, requireRole } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
-import { registerSchema } from '@/lib/validations/auth';
+import { registerSchema, updateProfileSchema } from '@/lib/validations/auth';
 import { pool } from '@/lib/db/pool';
 import { courseRepository } from '@/features/courses/course.repository';
 import { courseService } from '@/features/courses/course.service';
@@ -51,6 +51,14 @@ import { GET as getStudentSubjectAssignments } from '@/app/api/student/subjects/
 import { GET as getTeacherAssignmentRoster } from '@/app/api/teacher/assignments/[assignmentId]/submissions/route';
 import { POST as evaluateTeacherSubmission } from '@/app/api/teacher/submissions/[submissionId]/evaluate/route';
 import { POST as reopenTeacherSubmission } from '@/app/api/teacher/submissions/[submissionId]/request-resubmission/route';
+import { GET as getTeacherStudentsDirectory } from '@/app/api/teacher/students/route';
+import { GET as getTeacherStudentProfile } from '@/app/api/teacher/students/[studentId]/route';
+import { GET as getTeacherStudentCourses } from '@/app/api/teacher/students/[studentId]/courses/route';
+import { GET as getTeacherStudentSummary } from '@/app/api/teacher/students/[studentId]/academic-summary/route';
+import { GET as getTeacherStudentAssignments } from '@/app/api/teacher/students/[studentId]/assignments/route';
+import { GET as getTeacherStudentQuizzes } from '@/app/api/teacher/students/[studentId]/quizzes/route';
+import { GET as getTeacherStudentAttendance } from '@/app/api/teacher/students/[studentId]/attendance/route';
+import { teacherStudentsRepository } from '@/features/students/teacher-students.repository';
 import { saveUploadedFile, readStoredUploadFile } from '@/lib/security/upload';
 import { GET as getCourses, POST as postCourses } from '@/app/api/courses/route';
 import {
@@ -94,6 +102,17 @@ import {
 import { reportMessageSchema } from '@/lib/validations/chat';
 import { POST as blockChatStudent } from '@/app/api/chat/moderation/block/route';
 import { DELETE as unblockChatStudent } from '@/app/api/chat/moderation/block/[blockId]/route';
+import { POST as registerRoute } from '@/app/api/auth/register/route';
+import { GET as getProfileRoute, PUT as updateProfileRoute } from '@/app/api/auth/me/route';
+import {
+  GET as getAdminTeachersRoute,
+  POST as postAdminTeachersRoute,
+} from '@/app/api/admin/teachers/route';
+import { POST as suspendAdminTeacherRoute } from '@/app/api/admin/teachers/[teacherId]/suspend/route';
+import { POST as approveAdminTeacherRoute } from '@/app/api/admin/teachers/[teacherId]/approve/route';
+import { adminTeachersRepository } from '@/features/admin/admin-teachers.repository';
+import { middleware } from '@/middleware';
+import type { AccountStatus, UserRole } from '@/types';
 
 test('GET /api/health returns 200', async () => {
   const res = await getHealth();
@@ -443,7 +462,9 @@ test('Email OTP flows: registration, update password, and forgot password', asyn
       full_name: string;
       email: string;
       password: string;
-      role: 'student' | 'teacher';
+      role: UserRole;
+      account_status: AccountStatus;
+      token_version: number;
       avatar_url: string | null;
       is_email_verified: boolean;
     }
@@ -464,7 +485,9 @@ test('Email OTP flows: registration, update password, and forgot password', asyn
         full_name: data.full_name,
         email: data.email,
         password: data.password,
-        role: data.role,
+        role: (data.role ?? 'student') as UserRole,
+        account_status: (data.account_status ?? 'ACTIVE') as AccountStatus,
+        token_version: 1,
         avatar_url: null,
         is_email_verified: Boolean(data.is_email_verified),
       };
@@ -2057,8 +2080,19 @@ test('Phase 3: Teacher courses and course-specific dashboard enforce assignment 
   const origFindById = courseRepository.findById;
   const origIsAssignedDash = courseRepository.isTeacherAssigned;
   const origCourseDashboard = dashboardRepository.getTeacherCourseDashboardData;
+  const origFindUser = authRepository.findById;
 
   try {
+    authRepository.findById = async (id: number) => ({
+      id,
+      full_name: `Teacher ${id}`,
+      email: `t${id}@edusphere.com`,
+      role: 'teacher',
+      account_status: 'ACTIVE',
+      token_version: 1,
+      avatar_url: null,
+      is_email_verified: true,
+    });
     courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
       courseId === 7 && teacherId === 1;
     courseRepository.findAll = async (teacherId) =>
@@ -2189,6 +2223,7 @@ test('Phase 3: Teacher courses and course-specific dashboard enforce assignment 
     courseRepository.findById = origFindById;
     courseRepository.isTeacherAssigned = origIsAssignedDash;
     dashboardRepository.getTeacherCourseDashboardData = origCourseDashboard;
+    authRepository.findById = origFindUser;
   }
 });
 
@@ -2731,8 +2766,19 @@ test('Phase 4-6: Subject-wise assignments, draft isolation, archive protection, 
   const origReopenSub = assignmentRepository.reopenSubmissionForResubmit;
   const origNotifCreate = notificationRepository.create;
   const origNotifCourse = notificationRepository.createForCourseStudents;
+  const origAuthFindById = authRepository.findById;
 
   try {
+    authRepository.findById = async (id: number) => ({
+      id,
+      full_name: id === 3 ? 'Student 3' : `Teacher ${id}`,
+      email: id === 3 ? 's3@test.com' : `t${id}@test.com`,
+      role: id === 3 ? 'student' : 'teacher',
+      account_status: 'ACTIVE',
+      token_version: 1,
+      avatar_url: null,
+      is_email_verified: true,
+    });
     const teacherToken = generateToken({ id: 1, email: 't1@test.com', role: 'teacher' });
     const outsiderTeacherToken = generateToken({ id: 99, email: 't99@test.com', role: 'teacher' });
     const studentToken = generateToken({ id: 3, email: 's3@test.com', role: 'student' });
@@ -3071,5 +3117,694 @@ test('Phase 4-6: Subject-wise assignments, draft isolation, archive protection, 
     assignmentRepository.findBySubjectForTeacher = origFindBySubjTeacher;
     assignmentRepository.createSubmission = origCreateSub;
     assignmentRepository.evaluateSubmission = origEvalSub;
+    authRepository.findById = origAuthFindById;
+  }
+});
+
+test('Student Management: enforces teacher role, course isolation, deduplicated multi-course directory, and safe profile access', async () => {
+  const origFindCourse = courseRepository.findById;
+  const origFindAllCourses = courseRepository.findAll;
+  const origIsAssigned = courseRepository.isTeacherAssigned;
+  const origGetDir = teacherStudentsRepository.getDirectory;
+  const origFindSafe = teacherStudentsRepository.findSafeStudentById;
+  const origIsInCourses = teacherStudentsRepository.isStudentInTeacherCourses;
+  const origGetCourses = teacherStudentsRepository.getStudentAuthorizedCourses;
+  const origGetSummary = teacherStudentsRepository.getStudentAcademicSummary;
+  const origGetAssignments = teacherStudentsRepository.getStudentAssignmentPerformance;
+  const origGetQuizzes = teacherStudentsRepository.getStudentQuizPerformance;
+  const origGetAttendance = teacherStudentsRepository.getStudentAttendance;
+  const origAuthFindById = authRepository.findById;
+
+  try {
+    authRepository.findById = async (id: number) => ({
+      id,
+      full_name: `Teacher ${id}`,
+      email: `t${id}@test.com`,
+      role: 'teacher',
+      account_status: 'ACTIVE',
+      token_version: 1,
+      avatar_url: null,
+      is_email_verified: true,
+    });
+    const teacherToken = generateToken({ id: 1, email: 't1@test.com', role: 'teacher' });
+    const outsiderTeacherToken = generateToken({ id: 7, email: 't7@test.com', role: 'teacher' });
+    const studentToken = generateToken({ id: 8, email: 's8@test.com', role: 'student' });
+
+    courseRepository.findById = async (id) =>
+      id === 7
+        ? {
+            id: 7,
+            title: 'PGCP-MC',
+            course_code: 'PGCP-MC',
+            description: null,
+            category: 'Mobile',
+            thumbnail_url: null,
+            teacher_id: 1,
+          }
+        : null;
+    courseRepository.isTeacherAssigned = async (cid, tid) => cid === 7 && tid === 1;
+    courseRepository.findAll = async () => [
+      {
+        id: 7,
+        title: 'PGCP-MC',
+        course_code: 'PGCP-MC',
+        description: null,
+        category: 'Mobile',
+        thumbnail_url: null,
+        teacher_id: 1,
+        student_count: 1,
+      },
+    ];
+
+    teacherStudentsRepository.getDirectory = async (_tid, query) => ({
+      stats: {
+        total_students: 1,
+        active_students: 1,
+        total_assigned_courses: 2,
+        total_enrollments: query.course_id ? 1 : 2,
+      },
+      students: [
+        {
+          id: 8,
+          full_name: 'Harsh Saurangpate',
+          email: 'harsh@example.com',
+          avatar_url: null,
+          is_email_verified: true,
+          registration_date: new Date().toISOString(),
+          enrolled_courses: [
+            {
+              course_id: 7,
+              course_code: 'PGCP-MC',
+              title: 'Mobile Computing',
+              category: 'Mobile',
+              enrolled_at: new Date().toISOString(),
+            },
+            {
+              course_id: 6,
+              course_code: 'PGCP-AC',
+              title: 'Advanced Computing',
+              category: 'Software',
+              enrolled_at: new Date().toISOString(),
+            },
+          ],
+          enrolled_course_count: 2,
+          first_enrolled_at: new Date().toISOString(),
+          latest_enrolled_at: new Date().toISOString(),
+          submitted_assignments: 1,
+          total_assignments: 2,
+          completed_quizzes: 1,
+          attendance_percentage: 90,
+        },
+      ],
+      pagination: { page: query.page, limit: query.limit, total: 1, total_pages: 1 },
+    });
+
+    // 1. Students cannot access teacher directory (403)
+    const stuBlocked = await getTeacherStudentsDirectory(
+      new NextRequest('http://localhost:3000/api/teacher/students', {
+        headers: { cookie: `edusphere_token=${studentToken}` },
+      })
+    );
+    assert.equal(stuBlocked.status, 403);
+
+    // 2. Unassigned teacher cannot filter by teacher 1's course (403)
+    const outsiderCourseBlocked = await getTeacherStudentsDirectory(
+      new NextRequest('http://localhost:3000/api/teacher/students?course_id=7', {
+        headers: { cookie: `edusphere_token=${outsiderTeacherToken}` },
+      })
+    );
+    assert.equal(outsiderCourseBlocked.status, 403);
+
+    // 3. Assigned teacher retrieves deduplicated multi-course directory (200)
+    const dirOk = await getTeacherStudentsDirectory(
+      new NextRequest('http://localhost:3000/api/teacher/students?course_id=7&search=Harsh', {
+        headers: { cookie: `edusphere_token=${teacherToken}` },
+      })
+    );
+    assert.equal(dirOk.status, 200);
+    const dirJson = await dirOk.json();
+    assert.equal(dirJson.data.students.length, 1);
+    assert.equal(dirJson.data.students[0].enrolled_courses.length, 2);
+    assert.equal(dirJson.data.stats.total_students, 1);
+
+    // 4. Student Profile endpoints block unauthorized teacher (403) & omit private auth secrets
+    teacherStudentsRepository.findSafeStudentById = async (sid) =>
+      sid === 8
+        ? {
+            id: 8,
+            full_name: 'Harsh Saurangpate',
+            email: 'harsh@example.com',
+            avatar_url: null,
+            is_email_verified: true,
+            created_at: new Date().toISOString(),
+            updated_at: null,
+          }
+        : null;
+    teacherStudentsRepository.isStudentInTeacherCourses = async (tid, sid) =>
+      tid === 1 && sid === 8;
+
+    const profileForbidden = await getTeacherStudentProfile(
+      new NextRequest('http://localhost:3000/api/teacher/students/8', {
+        headers: { cookie: `edusphere_token=${outsiderTeacherToken}` },
+      }),
+      { params: Promise.resolve({ studentId: '8' }) }
+    );
+    assert.equal(profileForbidden.status, 403);
+
+    teacherStudentsRepository.getStudentAuthorizedCourses = async () => [];
+    teacherStudentsRepository.getStudentAcademicSummary = async () => ({
+      total_assignments: 2,
+      submitted_assignments: 1,
+      pending_assignments: 1,
+      evaluated_assignments: 1,
+      incomplete_assignments: 0,
+      submission_rate: 50,
+      avg_assignment_percentage: 85,
+      total_quizzes: 1,
+      completed_quizzes: 1,
+      avg_quiz_percentage: 90,
+      qb_completed_quizzes: 0,
+      qb_avg_percentage: null,
+      attendance_total: 10,
+      attendance_present: 9,
+      attendance_late: 0,
+      attendance_absent: 1,
+      attendance_percentage: 90,
+      course_progress_percentage: 50,
+    });
+    teacherStudentsRepository.getStudentAssignmentPerformance = async () => [];
+    teacherStudentsRepository.getStudentQuizPerformance = async () => [];
+    teacherStudentsRepository.getStudentAttendance = async () => ({
+      by_course: [],
+      records: [],
+    });
+
+    const profileOk = await getTeacherStudentProfile(
+      new NextRequest('http://localhost:3000/api/teacher/students/8?course_id=7', {
+        headers: { cookie: `edusphere_token=${teacherToken}` },
+      }),
+      { params: Promise.resolve({ studentId: '8' }) }
+    );
+    assert.equal(profileOk.status, 200);
+    const profJson = await profileOk.json();
+    assert.equal(profJson.data.personal.id, 8);
+    assert.equal('password' in profJson.data.personal, false);
+    assert.equal(profJson.data.academic_summary.avg_quiz_percentage, 90);
+
+    const [coursesRes, summaryRes, assignRes, quizRes, attRes] =
+      await Promise.all([
+        getTeacherStudentCourses(
+          new NextRequest('http://localhost:3000/api/teacher/students/8/courses', {
+            headers: { cookie: `edusphere_token=${teacherToken}` },
+          }),
+          { params: Promise.resolve({ studentId: '8' }) }
+        ),
+        getTeacherStudentSummary(
+          new NextRequest('http://localhost:3000/api/teacher/students/8/academic-summary', {
+            headers: { cookie: `edusphere_token=${teacherToken}` },
+          }),
+          { params: Promise.resolve({ studentId: '8' }) }
+        ),
+        getTeacherStudentAssignments(
+          new NextRequest('http://localhost:3000/api/teacher/students/8/assignments', {
+            headers: { cookie: `edusphere_token=${teacherToken}` },
+          }),
+          { params: Promise.resolve({ studentId: '8' }) }
+        ),
+        getTeacherStudentQuizzes(
+          new NextRequest('http://localhost:3000/api/teacher/students/8/quizzes', {
+            headers: { cookie: `edusphere_token=${teacherToken}` },
+          }),
+          { params: Promise.resolve({ studentId: '8' }) }
+        ),
+        getTeacherStudentAttendance(
+          new NextRequest('http://localhost:3000/api/teacher/students/8/attendance', {
+            headers: { cookie: `edusphere_token=${teacherToken}` },
+          }),
+          { params: Promise.resolve({ studentId: '8' }) }
+        ),
+      ]);
+
+    assert.equal(coursesRes.status, 200);
+    assert.equal(summaryRes.status, 200);
+    assert.equal(assignRes.status, 200);
+    assert.equal(quizRes.status, 200);
+    assert.equal(attRes.status, 200);
+  } finally {
+    courseRepository.findById = origFindCourse;
+    courseRepository.findAll = origFindAllCourses;
+    courseRepository.isTeacherAssigned = origIsAssigned;
+    teacherStudentsRepository.getDirectory = origGetDir;
+    teacherStudentsRepository.findSafeStudentById = origFindSafe;
+    teacherStudentsRepository.isStudentInTeacherCourses = origIsInCourses;
+    teacherStudentsRepository.getStudentAuthorizedCourses = origGetCourses;
+    teacherStudentsRepository.getStudentAcademicSummary = origGetSummary;
+    teacherStudentsRepository.getStudentAssignmentPerformance = origGetAssignments;
+    teacherStudentsRepository.getStudentQuizPerformance = origGetQuizzes;
+    teacherStudentsRepository.getStudentAttendance = origGetAttendance;
+    authRepository.findById = origAuthFindById;
+  }
+});
+
+test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation blocking, teacher approval/suspension, and admin/course isolation', async () => {
+  const origFindByEmail = authRepository.findByEmail;
+  const origFindById = authRepository.findById;
+  const origCreateUser = authRepository.create;
+  const origUpdateProfile = authRepository.updateProfile;
+  const origListTeachers = adminTeachersRepository.listTeachers;
+  const origFindTeacherById = adminTeachersRepository.findTeacherById;
+  const origCreateTeacher = adminTeachersRepository.createTeacher;
+  const origUpdateTeacherStatus = adminTeachersRepository.updateTeacherStatus;
+  const origIsAssigned = courseRepository.isTeacherAssigned;
+  const origFindCourse = courseRepository.findById;
+  const origFindAllCourses = courseRepository.findAll;
+  const origCourseDash = dashboardRepository.getTeacherCourseDashboardData;
+
+  const users = new Map<
+    number,
+    {
+      id: number;
+      full_name: string;
+      email: string;
+      password: string;
+      role: UserRole;
+      account_status: AccountStatus;
+      token_version: number;
+      avatar_url: string | null;
+      is_email_verified: boolean;
+      created_by: number | null;
+      approved_by: number | null;
+      approved_at: string | null;
+      status_reason: string | null;
+    }
+  >();
+
+  let nextId = 100;
+
+  try {
+    const adminHash = await hashPassword('Admin@12345');
+    users.set(1, {
+      id: 1,
+      full_name: 'Super Admin',
+      email: 'admin@edusphere.com',
+      password: adminHash,
+      role: 'admin',
+      account_status: 'ACTIVE',
+      token_version: 1,
+      avatar_url: null,
+      is_email_verified: true,
+      created_by: null,
+      approved_by: null,
+      approved_at: null,
+      status_reason: null,
+    });
+    users.set(20, {
+      id: 20,
+      full_name: 'Active Teacher',
+      email: 'teacher.active@edusphere.com',
+      password: adminHash,
+      role: 'teacher',
+      account_status: 'ACTIVE',
+      token_version: 1,
+      avatar_url: null,
+      is_email_verified: true,
+      created_by: 1,
+      approved_by: 1,
+      approved_at: new Date().toISOString(),
+      status_reason: 'Approved',
+    });
+
+    authRepository.findByEmail = async (email) => {
+      const normalized = email.toLowerCase().trim();
+      for (const u of users.values()) {
+        if (u.email === normalized) return u;
+      }
+      return null;
+    };
+    authRepository.findById = async (id) => users.get(id) ?? null;
+    authRepository.create = async (data) => {
+      const id = nextId++;
+      const created = {
+        id,
+        full_name: data.full_name,
+        email: data.email.toLowerCase().trim(),
+        password: data.password,
+        role: (data.role ?? 'student') as UserRole,
+        account_status: (data.account_status ?? 'ACTIVE') as AccountStatus,
+        token_version: 1,
+        avatar_url: null,
+        is_email_verified: Boolean(data.is_email_verified),
+        created_by: null,
+        approved_by: null,
+        approved_at: null,
+        status_reason: null,
+      };
+      users.set(id, created);
+      return created;
+    };
+    authRepository.updateProfile = async (id, data) => {
+      const u = users.get(id)!;
+      if (data.full_name !== undefined) u.full_name = data.full_name;
+      if (data.avatar_url !== undefined) u.avatar_url = data.avatar_url;
+      return u;
+    };
+
+    courseRepository.findById = async (id) =>
+      id === 7 || id === 12
+        ? {
+            id,
+            title: id === 7 ? 'Mobile Computing' : 'Advanced Computing',
+            description: null,
+            course_code: id === 7 ? 'PGCP-MC' : 'PGCP-AC',
+            category: 'Software Development',
+            thumbnail_url: null,
+            teacher_id: 20,
+          }
+        : null;
+    courseRepository.findAll = async () => [];
+    courseRepository.isTeacherAssigned = async (courseId, teacherId) =>
+      courseId === 7 && teacherId === 20;
+    dashboardRepository.getTeacherCourseDashboardData = async () => ({
+      stats: {
+        total_courses: 1,
+        total_students: 5,
+        total_assignments: 2,
+        pending_submissions: 1,
+        upcoming_quizzes: 1,
+        attendance_percentage: 90,
+        total_attendance_records: 10,
+        present_attendance_records: 9,
+        total_materials: 2,
+        evaluated_submissions: 4,
+        total_submitted: 5,
+        total_expected_submissions: 10,
+        completion_percentage: 50,
+      },
+      enrollment_stats: [],
+      submission_stats: [],
+      course_performance: [],
+      recent_activities: [],
+      upcoming_events: [],
+    });
+
+    adminTeachersRepository.listTeachers = async () =>
+      Array.from(users.values())
+        .filter((u) => u.role === 'teacher')
+        .map((u) => ({
+          id: u.id,
+          full_name: u.full_name,
+          email: u.email,
+          role: 'teacher' as const,
+          account_status: u.account_status,
+          is_email_verified: u.is_email_verified,
+          created_by: u.created_by,
+          created_by_name: 'Super Admin',
+          approved_by: u.approved_by,
+          approved_by_name: 'Super Admin',
+          approved_at: u.approved_at,
+          status_reason: u.status_reason,
+          created_at: new Date().toISOString(),
+          assigned_courses: [],
+        }));
+    adminTeachersRepository.findTeacherById = async (id) => {
+      const list = await adminTeachersRepository.listTeachers('ALL');
+      return list.find((t) => t.id === id) ?? null;
+    };
+    adminTeachersRepository.createTeacher = async (input) => {
+      const id = nextId++;
+      const created = {
+        id,
+        full_name: input.full_name,
+        email: input.email.toLowerCase().trim(),
+        password: input.hashedPassword,
+        role: 'teacher' as const,
+        account_status: input.account_status,
+        token_version: 1,
+        avatar_url: null,
+        is_email_verified: input.account_status === 'ACTIVE',
+        created_by: input.adminId,
+        approved_by: input.account_status === 'ACTIVE' ? input.adminId : null,
+        approved_at: input.account_status === 'ACTIVE' ? new Date().toISOString() : null,
+        status_reason: null,
+      };
+      users.set(id, created);
+      return (await adminTeachersRepository.findTeacherById(id))!;
+    };
+    adminTeachersRepository.updateTeacherStatus = async ({
+      teacherId,
+      status,
+      actorId,
+      reason,
+      invalidateSessions,
+    }) => {
+      const u = users.get(teacherId)!;
+      u.account_status = status;
+      u.status_reason = reason ?? null;
+      if (status === 'ACTIVE') {
+        u.approved_by = actorId;
+        u.approved_at = new Date().toISOString();
+      }
+      if (invalidateSessions) {
+        u.token_version += 1;
+      }
+      return (await adminTeachersRepository.findTeacherById(teacherId))!;
+    };
+
+    // TEST 1: Register a new student -> role is automatically 'student' & status 'ACTIVE'
+    const vToken1 = signShortLivedToken(
+      { purpose: 'signup_email_verification', email: 'new.student@edusphere.com' },
+      '10m'
+    );
+    const regRes1 = await registerRoute(
+      new NextRequest('http://localhost:3000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.1' },
+        body: JSON.stringify({
+          full_name: 'New Student',
+          email: 'new.student@edusphere.com',
+          password: 'Password@123',
+          verification_token: vToken1,
+        }),
+      })
+    );
+    assert.equal(regRes1.status, 201);
+    const regBody1 = (await regRes1.json()) as {
+      data: { user: { id: number; role: string; account_status: string } };
+    };
+    assert.equal(regBody1.data.user.role, 'student');
+    assert.equal(regBody1.data.user.account_status, 'ACTIVE');
+
+    // TEST 2: Send a registration request containing role='teacher' or role='admin' -> user MUST still be created as 'student'
+    const vToken2 = signShortLivedToken(
+      { purpose: 'signup_email_verification', email: 'escalate@edusphere.com' },
+      '10m'
+    );
+    const regRes2 = await registerRoute(
+      new NextRequest('http://localhost:3000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.2' },
+        body: JSON.stringify({
+          full_name: 'Attacker Student',
+          email: 'escalate@edusphere.com',
+          password: 'Password@123',
+          role: 'teacher',
+          verification_token: vToken2,
+        }),
+      })
+    );
+    assert.equal(regRes2.status, 201);
+    const regBody2 = (await regRes2.json()) as { data: { user: { id: number; role: string } } };
+    assert.equal(regBody2.data.user.role, 'student');
+    const studentId = regBody2.data.user.id;
+    const studentJwt = generateToken({
+      id: studentId,
+      email: 'escalate@edusphere.com',
+      role: 'student',
+      token_version: 1,
+    });
+
+    // TEST 3: Student trying to open /teacher/dashboard or /admin/teachers in Next.js middleware -> redirected away
+    const mwTeacherRes = await middleware(
+      new NextRequest('http://localhost:3000/teacher/dashboard', {
+        headers: { cookie: `edusphere_token=${studentJwt}` },
+      })
+    );
+    assert.equal(mwTeacherRes.status, 307);
+    assert.ok(mwTeacherRes.headers.get('location')?.endsWith('/student/dashboard'));
+
+    const mwAdminRes = await middleware(
+      new NextRequest('http://localhost:3000/admin/teachers', {
+        headers: { cookie: `edusphere_token=${studentJwt}` },
+      })
+    );
+    assert.equal(mwAdminRes.status, 307);
+    assert.ok(mwAdminRes.headers.get('location')?.endsWith('/student/dashboard'));
+
+    // TEST 4: Student calling Teacher API (/api/teacher/courses) -> HTTP 403 Forbidden
+    const teacherApiAsStudent = await getTeacherAssignedCourses(
+      new NextRequest('http://localhost:3000/api/teacher/courses', {
+        headers: { cookie: `edusphere_token=${studentJwt}` },
+      })
+    );
+    assert.equal(teacherApiAsStudent.status, 403);
+
+    // TEST 5: Trying to modify role or account_status through PUT /api/auth/me -> strictly rejected (400) & DB role unchanged
+    assert.throws(() => updateProfileSchema.parse({ full_name: 'Hack', role: 'teacher' }));
+    const roleTamperRes = await updateProfileRoute(
+      new NextRequest('http://localhost:3000/api/auth/me', {
+        method: 'PUT',
+        headers: {
+          cookie: `edusphere_token=${studentJwt}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ full_name: 'Hack', role: 'teacher' }),
+      })
+    );
+    assert.equal(roleTamperRes.status, 400);
+    assert.equal(users.get(studentId)?.role, 'student');
+
+    // Also spoofed JWT claiming teacher while DB says student -> blocked 403 by requireTeacher!
+    const spoofedTeacherJwt = generateToken({
+      id: studentId,
+      email: 'escalate@edusphere.com',
+      role: 'teacher',
+      token_version: 1,
+    });
+    const spoofedTeacherRes = await getTeacherAssignedCourses(
+      new NextRequest('http://localhost:3000/api/teacher/courses', {
+        headers: { cookie: `edusphere_token=${spoofedTeacherJwt}` },
+      })
+    );
+    assert.equal(spoofedTeacherRes.status, 403);
+
+    // TEST 6: Teacher trying to access Admin API (/api/admin/teachers) -> HTTP 403 Forbidden
+    const activeTeacherJwt = generateToken({
+      id: 20,
+      email: 'teacher.active@edusphere.com',
+      role: 'teacher',
+      token_version: 1,
+    });
+    const adminApiAsTeacher = await getAdminTeachersRoute(
+      new NextRequest('http://localhost:3000/api/admin/teachers', {
+        headers: { cookie: `edusphere_token=${activeTeacherJwt}` },
+      })
+    );
+    assert.equal(adminApiAsTeacher.status, 403);
+
+    // TEST 7: Valid active Teacher trying to access an unassigned course dashboard (course 12 vs assigned 7) -> HTTP 403
+    const okCourseRes = await getTeacherCourseDashboard(
+      new NextRequest('http://localhost:3000/api/teacher/courses/7/dashboard', {
+        headers: { cookie: `edusphere_token=${activeTeacherJwt}` },
+      }),
+      { params: Promise.resolve({ courseId: '7' }) }
+    );
+    assert.equal(okCourseRes.status, 200);
+
+    const unassignedCourseRes = await getTeacherCourseDashboard(
+      new NextRequest('http://localhost:3000/api/teacher/courses/12/dashboard', {
+        headers: { cookie: `edusphere_token=${activeTeacherJwt}` },
+      }),
+      { params: Promise.resolve({ courseId: '12' }) }
+    );
+    assert.equal(unassignedCourseRes.status, 403);
+
+    // TEST 8 & TEST 9: Admin creates a Teacher, approves if pending, and suspends teacher (revoking existing JWT immediately)
+    const adminJwt = generateToken({
+      id: 1,
+      email: 'admin@edusphere.com',
+      role: 'admin',
+      token_version: 1,
+    });
+
+    const createTeacherRes = await postAdminTeachersRoute(
+      new NextRequest('http://localhost:3000/api/admin/teachers', {
+        method: 'POST',
+        headers: {
+          cookie: `edusphere_token=${adminJwt}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: 'Prof. Invited',
+          email: 'invited.prof@edusphere.com',
+          mode: 'invite',
+          course_ids: [7],
+        }),
+      })
+    );
+    assert.equal(createTeacherRes.status, 201);
+    const createdTeacherBody = (await createTeacherRes.json()) as {
+      data: { teacher: { id: number; role: string; account_status: string } };
+    };
+    assert.equal(createdTeacherBody.data.teacher.role, 'teacher');
+    assert.equal(createdTeacherBody.data.teacher.account_status, 'PENDING');
+    const createdTeacherId = createdTeacherBody.data.teacher.id;
+
+    // Pending teacher JWT cannot access Teacher API or /api/auth/me
+    const pendingTeacherJwt = generateToken({
+      id: createdTeacherId,
+      email: 'invited.prof@edusphere.com',
+      role: 'teacher',
+      token_version: 1,
+    });
+    const pendingMeRes = await getProfileRoute(
+      new NextRequest('http://localhost:3000/api/auth/me', {
+        headers: { cookie: `edusphere_token=${pendingTeacherJwt}` },
+      })
+    );
+    assert.equal(pendingMeRes.status, 403);
+
+    // Admin approves teacher -> ACTIVE -> Teacher API works
+    const approveRes = await approveAdminTeacherRoute(
+      new NextRequest(`http://localhost:3000/api/admin/teachers/${createdTeacherId}/approve`, {
+        method: 'POST',
+        headers: {
+          cookie: `edusphere_token=${adminJwt}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reason: 'Verified faculty' }),
+      }),
+      { params: Promise.resolve({ teacherId: String(createdTeacherId) }) }
+    );
+    assert.equal(approveRes.status, 200);
+    const activeInvitedMeRes = await getProfileRoute(
+      new NextRequest('http://localhost:3000/api/auth/me', {
+        headers: { cookie: `edusphere_token=${pendingTeacherJwt}` },
+      })
+    );
+    assert.equal(activeInvitedMeRes.status, 200);
+
+    // Admin suspends teacher 20 -> activeTeacherJwt is immediately revoked (403 SUSPENDED / session invalidated)
+    const suspendRes = await suspendAdminTeacherRoute(
+      new NextRequest('http://localhost:3000/api/admin/teachers/20/suspend', {
+        method: 'POST',
+        headers: {
+          cookie: `edusphere_token=${adminJwt}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reason: 'Policy violation' }),
+      }),
+      { params: Promise.resolve({ teacherId: '20' }) }
+    );
+    assert.equal(suspendRes.status, 200);
+
+    const revokedTeacherRes = await getTeacherAssignedCourses(
+      new NextRequest('http://localhost:3000/api/teacher/courses', {
+        headers: { cookie: `edusphere_token=${activeTeacherJwt}` },
+      })
+    );
+    assert.equal(revokedTeacherRes.status, 403);
+  } finally {
+    authRepository.findByEmail = origFindByEmail;
+    authRepository.findById = origFindById;
+    authRepository.create = origCreateUser;
+    authRepository.updateProfile = origUpdateProfile;
+    adminTeachersRepository.listTeachers = origListTeachers;
+    adminTeachersRepository.findTeacherById = origFindTeacherById;
+    adminTeachersRepository.createTeacher = origCreateTeacher;
+    adminTeachersRepository.updateTeacherStatus = origUpdateTeacherStatus;
+    courseRepository.isTeacherAssigned = origIsAssigned;
+    courseRepository.findById = origFindCourse;
+    courseRepository.findAll = origFindAllCourses;
+    dashboardRepository.getTeacherCourseDashboardData = origCourseDash;
   }
 });

@@ -12,7 +12,6 @@ import {
   Eye,
   EyeOff,
   BookOpen,
-  Users,
   ShieldCheck,
   KeyRound,
 } from 'lucide-react';
@@ -30,7 +29,6 @@ export default function RegisterPage() {
     email: '',
     password: '',
     confirm_password: '',
-    role: 'student',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -146,10 +144,14 @@ export default function RegisterPage() {
         email: form.email.trim(),
         verification_token: verificationToken,
       });
-      toast.success('Account created successfully!');
+      toast.success('Student account created successfully!');
       const role = res.data?.user?.role;
       router.replace(
-        role === 'teacher' ? '/teacher/select-course' : '/student/select-course'
+        role === 'admin'
+          ? '/admin/teachers'
+          : role === 'teacher'
+            ? '/teacher/select-course'
+            : '/student/select-course'
       );
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Registration failed'));
@@ -169,43 +171,20 @@ export default function RegisterPage() {
             Join EduSphere <span className="text-indigo-600">AI</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Verify your email and create your teacher or student account
+            Verify your email and create your student learning account
           </p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center gap-2.5 text-xs text-indigo-800">
+            <BookOpen className="w-4 h-4 shrink-0 text-indigo-600" />
+            <span>
+              Public sign-up creates <strong>Student</strong> accounts only.
+              Teacher accounts are provisioned and approved by an Administrator.
+            </span>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                I am a
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, role: 'student' })}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-sm font-medium transition-colors ${
-                    form.role === 'student'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <BookOpen className="w-4 h-4" />
-                  Student
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, role: 'teacher' })}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-sm font-medium transition-colors ${
-                    form.role === 'teacher'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Users className="w-4 h-4" />
-                  Teacher
-                </button>
-              </div>
-            </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">

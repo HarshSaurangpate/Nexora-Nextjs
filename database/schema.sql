@@ -37,6 +37,7 @@ DROP TABLE IF EXISTS quiz_attempts;
 DROP TABLE IF EXISTS quiz_questions;
 DROP TABLE IF EXISTS questions;
 DROP TABLE IF EXISTS quizzes;
+DROP TABLE IF EXISTS teacher_approval_logs;
 DROP TABLE IF EXISTS assignment_evaluation_history;
 DROP TABLE IF EXISTS assignment_submission_versions;
 DROP TABLE IF EXISTS assignment_attachments;
@@ -56,14 +57,28 @@ CREATE TABLE users (
     full_name VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL,
     password VARCHAR(255) NOT NULL,
-    role ENUM('teacher', 'student') NOT NULL,
+    role ENUM('teacher', 'student', 'admin') NOT NULL DEFAULT 'student',
     avatar_url VARCHAR(500) DEFAULT NULL,
     is_email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    account_status ENUM('PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED') NOT NULL DEFAULT 'ACTIVE',
+    token_version INT NOT NULL DEFAULT 1,
+    created_by INT DEFAULT NULL,
+    approved_by INT DEFAULT NULL,
+    approved_at DATETIME DEFAULT NULL,
+    status_reason VARCHAR(500) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
     UNIQUE INDEX idx_users_email (email),
-    INDEX idx_users_role_name (role, full_name)
+    INDEX idx_users_role_name (role, full_name),
+    INDEX idx_users_role_status (role, account_status),
+
+    CONSTRAINT fk_users_created_by
+        FOREIGN KEY (created_by) REFERENCES users (id)
+        ON DELETE SET NULL,
+    CONSTRAINT fk_users_approved_by
+        FOREIGN KEY (approved_by) REFERENCES users (id)
+        ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
@@ -933,6 +948,30 @@ CREATE TABLE assignment_evaluation_history (
         ON DELETE CASCADE,
     CONSTRAINT fk_eval_hist_evaluator
         FOREIGN KEY (evaluator_id) REFERENCES users (id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- 32. teacher_approval_logs
+-- Audit log for admin teacher creation, invitations, approvals, and suspensions.
+-- ============================================================================
+CREATE TABLE teacher_approval_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT NOT NULL,
+    action ENUM('CREATED', 'INVITED', 'APPROVED', 'REJECTED', 'ACTIVATED', 'SUSPENDED', 'COURSES_UPDATED') NOT NULL,
+    actor_id INT DEFAULT NULL,
+    reason VARCHAR(500) DEFAULT NULL,
+    details TEXT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_teacher_logs_teacher (teacher_id, created_at),
+    INDEX idx_teacher_logs_actor (actor_id),
+
+    CONSTRAINT fk_teacher_logs_teacher
+        FOREIGN KEY (teacher_id) REFERENCES users (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_teacher_logs_actor
+        FOREIGN KEY (actor_id) REFERENCES users (id)
         ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

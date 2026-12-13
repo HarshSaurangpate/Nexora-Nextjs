@@ -3,7 +3,7 @@ import { materialService } from '@/features/materials/material.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { authenticateRequest, requireRole } from '@/lib/auth/session';
+import { requireAuthenticatedUser, requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { saveUploadedFile } from '@/lib/security/upload';
 import { createMaterialSchema } from '@/lib/validations/other';
@@ -11,7 +11,7 @@ import { MaterialType } from '@/types';
 
 export async function GET(req: NextRequest) {
   try {
-    const { user } = authenticateRequest(req);
+    const user = await requireAuthenticatedUser(req);
     const courseIdParam = req.nextUrl.searchParams.get('course_id');
     const materials = courseIdParam
       ? await materialService.getMaterialsByCourse(
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
 
     const contentType = req.headers.get('content-type') || '';
     let rawBody: Record<string, unknown> = {};

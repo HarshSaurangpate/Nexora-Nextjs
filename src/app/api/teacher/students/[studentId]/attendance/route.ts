@@ -3,7 +3,7 @@ import { teacherStudentsService } from '@/features/students/teacher-students.ser
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { teacherStudentCourseScopeSchema } from '@/lib/validations/student';
 
 export async function GET(
@@ -11,7 +11,7 @@ export async function GET(
   context: { params: Promise<{ studentId: string }> }
 ) {
   try {
-    const teacher = requireRole(req, 'teacher');
+    const teacher = await requireTeacher(req);
     const { studentId } = await context.params;
     const { course_id } = teacherStudentCourseScopeSchema.parse({
       course_id: req.nextUrl.searchParams.get('course_id') ?? undefined,

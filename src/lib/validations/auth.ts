@@ -42,9 +42,8 @@ export const registerSchema = z
     email: emailSchema,
     password: strongPasswordSchema,
     confirm_password: z.string().min(1, 'Confirm password is required'),
-    role: z.enum(['teacher', 'student'], {
-      message: 'Role must be either teacher or student',
-    }),
+    // Accepted only to ignore/override cleanly; public signup NEVER creates teacher or admin accounts.
+    role: z.unknown().optional(),
     verification_token: z.string().optional(),
     otp: z.string().optional(),
   })
@@ -63,21 +62,48 @@ export const registerSchema = z
         message: 'Email verification is required',
       });
     }
-  });
+  })
+  .transform((data) => ({
+    ...data,
+    role: 'student' as const,
+  }));
 
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required'),
 });
 
-export const updateProfileSchema = z.object({
+export const updateProfileSchema = z
+  .object({
+    full_name: z
+      .string()
+      .trim()
+      .min(2, 'Full name must be between 2 and 100 characters')
+      .max(100, 'Full name must be between 2 and 100 characters')
+      .optional(),
+    email: emailSchema.optional(),
+  })
+  .strict();
+
+export const adminCreateTeacherSchema = z.object({
   full_name: z
     .string()
     .trim()
     .min(2, 'Full name must be between 2 and 100 characters')
-    .max(100, 'Full name must be between 2 and 100 characters')
-    .optional(),
-  email: emailSchema.optional(),
+    .max(100, 'Full name must be between 2 and 100 characters'),
+  email: emailSchema,
+  password: strongPasswordSchema.optional(),
+  mode: z.enum(['create', 'invite']).optional().default('create'),
+  account_status: z.enum(['ACTIVE', 'PENDING']).optional().default('ACTIVE'),
+  course_ids: z.array(z.coerce.number().int().positive()).optional().default([]),
+});
+
+export const adminTeacherActionSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const adminAssignCoursesSchema = z.object({
+  course_ids: z.array(z.coerce.number().int().positive()),
 });
 
 export const changePasswordSchema = z.object({

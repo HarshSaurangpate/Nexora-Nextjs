@@ -2,12 +2,12 @@ import { NextRequest } from 'next/server';
 import { teacherStudentsService } from '@/features/students/teacher-students.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { teacherStudentsQuerySchema } from '@/lib/validations/student';
 
 export async function GET(req: NextRequest) {
   try {
-    const teacher = requireRole(req, 'teacher');
+    const teacher = await requireTeacher(req);
     const sp = req.nextUrl.searchParams;
     const query = teacherStudentsQuerySchema.parse({
       course_id: sp.get('course_id') ?? undefined,

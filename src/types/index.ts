@@ -1,4 +1,6 @@
-export type UserRole = 'teacher' | 'student';
+export type UserRole = 'teacher' | 'student' | 'admin';
+
+export type AccountStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
 
 export interface User {
   id: number;
@@ -7,6 +9,12 @@ export interface User {
   role: UserRole;
   avatar_url: string | null;
   is_email_verified: boolean | number;
+  account_status?: AccountStatus;
+  token_version?: number;
+  created_by?: number | null;
+  approved_by?: number | null;
+  approved_at?: string | null;
+  status_reason?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -19,6 +27,7 @@ export interface JwtUserPayload {
   id: number;
   email: string;
   role: UserRole;
+  token_version?: number;
   iat?: number;
   exp?: number;
 }
@@ -665,6 +674,45 @@ export interface StudentAttendanceDetailRecord {
   date: string;
   status: AttendanceStatus;
   marked_by_name: string | null;
+}
+
+export interface TeacherApprovalLogItem {
+  id: number;
+  teacher_id: number;
+  action:
+    | 'CREATED'
+    | 'INVITED'
+    | 'APPROVED'
+    | 'REJECTED'
+    | 'ACTIVATED'
+    | 'SUSPENDED'
+    | 'COURSES_UPDATED';
+  actor_id: number | null;
+  actor_name: string | null;
+  reason: string | null;
+  details: string | null;
+  created_at: string;
+}
+
+export interface AdminTeacherItem {
+  id: number;
+  full_name: string;
+  email: string;
+  role: 'teacher';
+  account_status: AccountStatus;
+  is_email_verified: boolean;
+  created_by: number | null;
+  created_by_name: string | null;
+  approved_by: number | null;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  status_reason: string | null;
+  created_at: string;
+  assigned_courses: Array<{
+    course_id: number;
+    course_code: string;
+    title: string;
+  }>;
 }
 
 export interface ApiResponse<T = unknown> {

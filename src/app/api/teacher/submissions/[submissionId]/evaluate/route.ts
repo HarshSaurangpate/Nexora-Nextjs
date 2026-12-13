@@ -3,7 +3,7 @@ import { assignmentService } from '@/features/assignments/assignment.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parseJsonBody, parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { evaluateSubmissionSchema } from '@/lib/validations/assignment';
 
@@ -13,7 +13,7 @@ export async function POST(
 ) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { submissionId } = await context.params;
     const {
       marks,

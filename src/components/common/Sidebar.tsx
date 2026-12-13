@@ -18,6 +18,7 @@ import {
   Layers,
   MessageCircle,
   Users,
+  ShieldCheck,
 } from 'lucide-react';
 import { UserRole } from '@/types';
 
@@ -49,6 +50,11 @@ const STUDENT_LINKS = [
   { to: '/student/ai-chat', label: 'EduSphere AI', icon: Bot },
 ];
 
+const ADMIN_LINKS = [
+  { to: '/admin/teachers', label: 'Teacher Management', icon: Users },
+  { to: '/admin/teachers?status=PENDING', label: 'Pending Approvals', icon: ShieldCheck },
+];
+
 export default function Sidebar({
   role = 'student',
   isOpen,
@@ -59,7 +65,12 @@ export default function Sidebar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
-  const links = role === 'teacher' ? TEACHER_LINKS : STUDENT_LINKS;
+  const links =
+    role === 'admin'
+      ? ADMIN_LINKS
+      : role === 'teacher'
+        ? TEACHER_LINKS
+        : STUDENT_LINKS;
 
   return (
     <>
@@ -85,7 +96,11 @@ export default function Sidebar({
                 EduSphere <span className="text-indigo-600">AI</span>
               </span>
               <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                {role === 'teacher' ? 'Instructor Portal' : 'Student Portal'}
+                {role === 'admin'
+                  ? 'Admin Portal'
+                  : role === 'teacher'
+                    ? 'Instructor Portal'
+                    : 'Student Portal'}
               </span>
             </div>
           </div>

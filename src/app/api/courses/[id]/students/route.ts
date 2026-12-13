@@ -3,7 +3,7 @@ import { courseService } from '@/features/courses/course.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parseJsonBody, parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { addStudentSchema } from '@/lib/validations/course';
 
@@ -12,7 +12,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { id } = await context.params;
     const students = await courseService.getEnrolledStudents(
       parsePositiveIntId(id, 'course ID'),
@@ -30,7 +30,7 @@ export async function POST(
 ) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { id } = await context.params;
     const { email } = await parseJsonBody(req, addStudentSchema);
     const students = await courseService.addStudentByEmail(

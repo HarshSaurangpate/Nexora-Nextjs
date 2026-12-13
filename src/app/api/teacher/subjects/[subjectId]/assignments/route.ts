@@ -4,7 +4,7 @@ import { assignmentService } from '@/features/assignments/assignment.service';
 import { AppError, handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { createAssignmentSchema } from '@/lib/validations/assignment';
 import { extractAssignmentRequest } from '@/lib/validations/assignment-request';
@@ -14,7 +14,7 @@ export async function GET(
   context: { params: Promise<{ subjectId: string }> }
 ) {
   try {
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { subjectId } = await context.params;
     const includeArchived =
       req.nextUrl.searchParams.get('includeArchived') === '1';
@@ -36,7 +36,7 @@ export async function POST(
 ) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { subjectId } = await context.params;
     const parsedSubjectId = parsePositiveIntId(subjectId, 'subject ID');
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { assignmentService } from '@/features/assignments/assignment.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import {
   buildDownloadHeaders,
   readStoredUploadFile,
@@ -13,7 +13,7 @@ export async function GET(
   context: { params: Promise<{ submissionId: string }> }
 ) {
   try {
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { submissionId } = await context.params;
     const id = parsePositiveIntId(submissionId, 'submission ID');
     const versionParam = req.nextUrl.searchParams.get('version');

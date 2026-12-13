@@ -34,12 +34,18 @@ export async function verifyTokenEdge(token: string): Promise<JwtUserPayload | n
     if (
       typeof payload.id === 'number' &&
       typeof payload.email === 'string' &&
-      (payload.role === 'teacher' || payload.role === 'student')
+      (payload.role === 'teacher' ||
+        payload.role === 'student' ||
+        payload.role === 'admin')
     ) {
       return {
         id: payload.id,
         email: payload.email,
         role: payload.role,
+        token_version:
+          typeof payload.token_version === 'number'
+            ? payload.token_version
+            : undefined,
         iat: payload.iat,
         exp: payload.exp,
       };

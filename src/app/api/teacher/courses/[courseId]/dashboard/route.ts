@@ -3,14 +3,14 @@ import { dashboardService } from '@/features/dashboard/dashboard.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ courseId: string }> }
 ) {
   try {
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { courseId } = await context.params;
     const parsedCourseId = parsePositiveIntId(courseId, 'course ID');
     const data = await dashboardService.getTeacherCourseDashboard(

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 const optionalPositiveInt = z
-  .union([z.string(), z.number(), z.undefined(), z.null()])
+  .union([z.string(), z.number(), z.null()])
+  .optional()
   .transform((val) => {
     if (val === undefined || val === null || val === '') return undefined;
     const num = Number(val);

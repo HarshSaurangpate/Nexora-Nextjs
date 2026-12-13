@@ -3,14 +3,14 @@ import { assignmentService } from '@/features/assignments/assignment.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ submissionId: string }> }
 ) {
   try {
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { submissionId } = await context.params;
     const submission = await assignmentService.getSubmissionDetails(
       parsePositiveIntId(submissionId, 'submission ID'),

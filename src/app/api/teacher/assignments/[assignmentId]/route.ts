@@ -3,7 +3,7 @@ import { assignmentService } from '@/features/assignments/assignment.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { updateAssignmentSchema } from '@/lib/validations/assignment';
 import { extractAssignmentRequest } from '@/lib/validations/assignment-request';
@@ -13,7 +13,7 @@ export async function GET(
   context: { params: Promise<{ assignmentId: string }> }
 ) {
   try {
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { assignmentId } = await context.params;
     const assignment = await assignmentService.getAssignmentById(
       parsePositiveIntId(assignmentId, 'assignment ID'),
@@ -31,7 +31,7 @@ export async function PATCH(
 ) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { assignmentId } = await context.params;
     const id = parsePositiveIntId(assignmentId, 'assignment ID');
 
@@ -58,7 +58,7 @@ export async function DELETE(
 ) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { assignmentId } = await context.params;
     const deleted = await assignmentService.deleteAssignment(
       parsePositiveIntId(assignmentId, 'assignment ID'),

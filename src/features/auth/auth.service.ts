@@ -203,7 +203,7 @@ export const authService = {
     full_name: string;
     email: string;
     password: string;
-    role: UserRole;
+    role?: UserRole;
     verification_token?: string;
     otp?: string;
   }): Promise<{ user: User; token: string }> {
@@ -238,13 +238,16 @@ export const authService = {
       );
     }
 
+    // Security invariant: public registration ALWAYS creates an ACTIVE student account.
+    // Any client-supplied role (e.g. teacher/admin) is completely ignored.
     const hashedPassword = await hashPassword(userData.password);
     const user = await authRepository.create({
       full_name: userData.full_name,
       email: userData.email,
       password: hashedPassword,
-      role: userData.role,
+      role: 'student',
       is_email_verified: true,
+      account_status: 'ACTIVE',
     });
 
     await otpRepository.markUsed(otpRecord.id);
@@ -252,7 +255,8 @@ export const authService = {
     const token = generateToken({
       id: user.id,
       email: user.email,
-      role: user.role,
+      role: 'student',
+      token_version: user.token_version ?? 1,
     });
     return { user, token };
   },
@@ -271,10 +275,35 @@ export const authService = {
       throw new AppError('Invalid email or password', 401);
     }
 
+    const accountStatus = user.account_status ?? 'ACTIVE';
+    if (accountStatus === 'PENDING') {
+      throw new AppError(
+        'Your teacher account is pending administrator approval.',
+        403
+      );
+    }
+    if (accountStatus === 'SUSPENDED') {
+      throw new AppError(
+        user.status_reason
+          ? `Your account has been suspended: ${user.status_reason}`
+          : 'Your account has been suspended. Please contact an administrator.',
+        403
+      );
+    }
+    if (accountStatus === 'REJECTED') {
+      throw new AppError(
+        user.status_reason
+          ? `Your account application was rejected: ${user.status_reason}`
+          : 'Your account application was rejected. Please contact an administrator.',
+        403
+      );
+    }
+
     const token = generateToken({
       id: user.id,
       email: user.email,
       role: user.role,
+      token_version: user.token_version ?? 1,
     });
     const { password: _removed, ...userWithoutPassword } = user;
     void _removed;

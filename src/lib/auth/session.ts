@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { AUTH_COOKIE_NAME } from './cookies';
 import { verifyToken } from './jwt';
 import { AppError } from '@/lib/api/error-handler';
+import { authRepository } from '@/features/auth/auth.repository';
 import { JwtUserPayload, UserRole } from '@/types';
 
 export function extractTokenFromRequest(req: NextRequest): {
@@ -55,6 +56,80 @@ export function requireRole(req: NextRequest, ...roles: UserRole[]): JwtUserPayl
     throw new AppError('Access denied. Insufficient permissions.', 403);
   }
   return user;
+}
+
+/**
+ * Verifies JWT signature AND validates the user's current database identity, role,
+ * account_status (must be ACTIVE), and token_version (session revocation).
+ */
+export async function requireAuthenticatedUser(
+  req: NextRequest,
+  ...allowedRoles: UserRole[]
+): Promise<JwtUserPayload> {
+  const { user: decoded } = authenticateRequest(req);
+
+  // Fast fail on mismatched JWT role before hitting DB
+  if (allowedRoles.length > 0 && !allowedRoles.includes(decoded.role)) {
+    throw new AppError('Access denied. Insufficient permissions.', 403);
+  }
+
+  const dbUser = await authRepository.findById(decoded.id);
+  if (!dbUser) {
+    throw new AppError('User account no longer exists. Please sign in again.', 401);
+  }
+
+  const status = dbUser.account_status ?? 'ACTIVE';
+  if (status === 'PENDING') {
+    throw new AppError(
+      'Your teacher account is pending administrator approval.',
+      403
+    );
+  }
+  if (status === 'SUSPENDED') {
+    throw new AppError(
+      'Your account has been suspended. Access has been revoked.',
+      403
+    );
+  }
+  if (status === 'REJECTED') {
+    throw new AppError(
+      'Your teacher application was rejected. Access denied.',
+      403
+    );
+  }
+
+  const dbTokenVersion = Number(dbUser.token_version ?? 1);
+  const jwtTokenVersion = Number(decoded.token_version ?? 1);
+  if (jwtTokenVersion !== dbTokenVersion) {
+    throw new AppError(
+      'Session has been invalidated. Please sign in again.',
+      401
+    );
+  }
+
+  // Trust database role as source of truth
+  if (allowedRoles.length > 0 && !allowedRoles.includes(dbUser.role)) {
+    throw new AppError('Access denied. Insufficient permissions.', 403);
+  }
+
+  return {
+    id: dbUser.id,
+    email: dbUser.email,
+    role: dbUser.role,
+    token_version: dbTokenVersion,
+  };
+}
+
+export function requireStudent(req: NextRequest): Promise<JwtUserPayload> {
+  return requireAuthenticatedUser(req, 'student');
+}
+
+export function requireTeacher(req: NextRequest): Promise<JwtUserPayload> {
+  return requireAuthenticatedUser(req, 'teacher');
+}
+
+export function requireAdmin(req: NextRequest): Promise<JwtUserPayload> {
+  return requireAuthenticatedUser(req, 'admin');
 }
 
 export async function getServerSessionUser(): Promise<JwtUserPayload | null> {

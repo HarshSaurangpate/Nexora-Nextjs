@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       full_name: data.full_name,
       email: data.email,
       password: data.password,
-      role: data.role,
+      role: 'student',
       verification_token: data.verification_token,
       otp: data.otp,
     });

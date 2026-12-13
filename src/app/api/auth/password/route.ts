@@ -3,14 +3,14 @@ import { authService } from '@/features/auth/auth.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parseJsonBody } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { authenticateRequest } from '@/lib/auth/session';
+import { requireAuthenticatedUser } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { changePasswordSchema } from '@/lib/validations/auth';
 
 export async function PUT(req: NextRequest) {
   try {
     verifyCsrfOrigin(req);
-    const { user } = authenticateRequest(req);
+    const user = await requireAuthenticatedUser(req);
     const { current_password, new_password, otp } = await parseJsonBody(
       req,
       changePasswordSchema

@@ -3,7 +3,7 @@ import { assignmentService } from '@/features/assignments/assignment.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parsePositiveIntId } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { requireRole } from '@/lib/auth/session';
+import { requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 
 export async function POST(
@@ -12,7 +12,7 @@ export async function POST(
 ) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { assignmentId } = await context.params;
     const updated = await assignmentService.archiveAssignment(
       parsePositiveIntId(assignmentId, 'assignment ID'),

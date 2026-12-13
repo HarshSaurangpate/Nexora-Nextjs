@@ -3,13 +3,13 @@ import { attendanceService } from '@/features/attendance/attendance.service';
 import { handleApiError } from '@/lib/api/error-handler';
 import { parseJsonBody } from '@/lib/api/parse-body';
 import { successResponse } from '@/lib/api/response';
-import { authenticateRequest, requireRole } from '@/lib/auth/session';
+import { requireAuthenticatedUser, requireTeacher } from '@/lib/auth/session';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { markAttendanceSchema } from '@/lib/validations/other';
 
 export async function GET(req: NextRequest) {
   try {
-    const { user } = authenticateRequest(req);
+    const user = await requireAuthenticatedUser(req);
     const { searchParams } = req.nextUrl;
     const attendance = await attendanceService.getAttendance(
       {
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     verifyCsrfOrigin(req);
-    const user = requireRole(req, 'teacher');
+    const user = await requireTeacher(req);
     const { course_id, date, records } = await parseJsonBody(
       req,
       markAttendanceSchema
