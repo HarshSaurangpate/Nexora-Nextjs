@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
-  GraduationCap,
   Mail,
   KeyRound,
   Lock,
@@ -17,6 +16,7 @@ import {
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
 import { validatePasswordStrength } from '@/lib/auth/password';
 import PasswordRequirements from '@/components/common/PasswordRequirements';
+import NexoraLogo from '@/components/common/NexoraLogo';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -120,14 +120,20 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-4 py-8 pb-safe">
-      <div className="w-full max-w-md">
+    <div className="min-h-dvh bg-[var(--nx-bg-primary)] text-[var(--nx-text-primary)] relative flex items-center justify-center p-4 py-8 pb-safe overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(34,211,238,0.08),transparent_50%)]"
+      />
+      <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-7">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600 text-white shadow-sm mb-3">
-            <GraduationCap className="w-7 h-7" />
+          <div className="flex justify-center mb-3">
+            <NexoraLogo size="md" showTagline />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Reset Password</h1>
-          <p className="text-sm text-slate-500 mt-1 break-words">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
+            Reset Password
+          </h1>
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-1 break-words">
             {step === 1 &&
               'Enter your registered email to receive a verification code'}
             {step === 2 && `Enter the 6-digit OTP sent to ${email.trim()}`}
@@ -135,7 +141,7 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+        <div className="bg-[var(--nx-card)] rounded-2xl shadow-2xl border border-[var(--nx-border)] p-5 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-6 text-xs font-semibold">
             {[
               { n: 1, label: 'Email' },
@@ -145,16 +151,16 @@ export default function ForgotPasswordPage() {
               <div
                 key={item.n}
                 className={`flex items-center gap-1.5 ${
-                  step >= item.n ? 'text-indigo-600' : 'text-slate-400'
+                  step >= item.n ? 'text-[#A78BFA]' : 'text-[var(--nx-text-secondary)]'
                 }`}
               >
                 <span
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] ${
                     step > item.n
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[#10B981] text-white'
                       : step === item.n
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-500'
+                        ? 'bg-[#8B5CF6] text-white'
+                        : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)]'
                   }`}
                 >
                   {step > item.n ? '✓' : item.n}
@@ -167,25 +173,25 @@ export default function ForgotPasswordPage() {
           {step === 1 && (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full pl-10 pr-4 py-2.5 nx-input text-sm"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
               >
                 {loading ? 'Sending Code...' : 'Send Verification Code'}
               </button>
@@ -196,20 +202,20 @@ export default function ForgotPasswordPage() {
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-[var(--nx-text-secondary)]">
                     6-Digit Verification Code
                   </label>
                   <button
                     type="button"
                     onClick={() => handleSendOtp()}
                     disabled={loading || cooldown > 0}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 disabled:text-slate-400"
+                    className="text-xs font-semibold text-[#22D3EE] hover:underline disabled:text-[var(--nx-text-secondary)]"
                   >
                     {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
                   </button>
                 </div>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <KeyRound className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     inputMode="numeric"
@@ -218,7 +224,7 @@ export default function ForgotPasswordPage() {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                     placeholder="123456"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full pl-10 pr-4 py-2.5 nx-input text-sm tracking-widest font-semibold"
                   />
                 </div>
               </div>
@@ -229,14 +235,14 @@ export default function ForgotPasswordPage() {
                     setStep(1);
                     setOtp('');
                   }}
-                  className="px-4 min-h-11 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="px-4 min-h-11 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-sm font-medium text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/50"
                 >
                   Change Email
                 </button>
                 <button
                   type="submit"
                   disabled={loading || otp.length !== 6}
-                  className="flex-1 min-h-11 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                  className="flex-1 min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
                 >
                   {loading ? 'Verifying...' : 'Verify Code'}
                 </button>
@@ -246,17 +252,17 @@ export default function ForgotPasswordPage() {
 
           {step === 3 && (
             <form onSubmit={handleResetPassword} className="space-y-4">
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-medium">
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[#10B981] text-xs font-medium">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 Email verified: {email.trim()}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
                   New Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
@@ -268,12 +274,12 @@ export default function ForgotPasswordPage() {
                       })
                     }
                     placeholder="Min 8 chars, number & special char"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full pl-10 pr-10 py-2.5 nx-input text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)] p-1"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -286,11 +292,11 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1.5">
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
@@ -302,7 +308,7 @@ export default function ForgotPasswordPage() {
                       })
                     }
                     placeholder="Repeat new password"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full pl-10 pr-4 py-2.5 nx-input text-sm"
                   />
                 </div>
               </div>
@@ -310,7 +316,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
               >
                 {loading ? 'Resetting Password...' : 'Reset Password'}
               </button>
@@ -320,7 +326,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-6 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#A78BFA]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Sign In

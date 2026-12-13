@@ -88,10 +88,14 @@ export const OFFICIAL_CATEGORY_ORDER: readonly string[] = [
 ];
 
 export const OFFICIAL_CATEGORY_BAR_STYLES: Record<string, string> = {
-  'Software Development': 'bg-[#f2bdb6] text-slate-900',
-  'Electronics & Software': 'bg-[#c6dfcb] text-slate-900',
-  'Artificial Intelligence & Data Science': 'bg-[#f2dcd3] text-slate-900',
-  'Security & Blockchain': 'bg-[#efc2b8] text-slate-900',
+  'Software Development':
+    'bg-[var(--nx-elevated)] border border-[var(--nx-border)] border-l-4 border-l-[#8B5CF6] text-[var(--nx-text-primary)]',
+  'Electronics & Software':
+    'bg-[var(--nx-elevated)] border border-[var(--nx-border)] border-l-4 border-l-[#10B981] text-[var(--nx-text-primary)]',
+  'Artificial Intelligence & Data Science':
+    'bg-[var(--nx-elevated)] border border-[var(--nx-border)] border-l-4 border-l-[#22D3EE] text-[var(--nx-text-primary)]',
+  'Security & Blockchain':
+    'bg-[var(--nx-elevated)] border border-[var(--nx-border)] border-l-4 border-l-[#F59E0B] text-[var(--nx-text-primary)]',
 };
 
 export function isOfficialCourseCode(code: string | null | undefined): boolean {

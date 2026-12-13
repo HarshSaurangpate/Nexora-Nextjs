@@ -72,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearSelectedCourse = useCallback(() => {
     if (user?.id && typeof window !== 'undefined') {
       window.localStorage.removeItem(getCourseStorageKey(user.id));
+      window.localStorage.removeItem(getLegacyCourseStorageKey(user.id));
     }
     setSelectedCourse(null);
   }, [user]);
