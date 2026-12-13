@@ -354,7 +354,7 @@ export default function ChatMessageItem({
                         <Smile className="w-3.5 h-3.5" />
                       </button>
                       {emojiOpen && (
-                        <div className="absolute right-0 bottom-8 z-30">
+                        <div className="absolute right-0 bottom-9 z-30 max-w-[calc(100vw-3rem)]">
                           <EmojiPicker
                             onSelect={(emoji) => {
                               const existing = message.reactions.find(

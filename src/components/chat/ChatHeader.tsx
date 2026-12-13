@@ -88,11 +88,11 @@ export default function ChatHeader({
   return (
     <div className="bg-white border-b border-slate-200 px-4 py-3 space-y-2.5 shrink-0">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBackMobile}
-            className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0"
+            className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"
             aria-label="Back to course list"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -159,7 +159,7 @@ export default function ChatHeader({
               }
               onToggleSearch();
             }}
-            className={`p-2 rounded-xl border text-slate-600 transition-colors ${
+            className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border text-slate-600 transition-colors ${
               searchActive
                 ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
                 : 'border-slate-200 hover:bg-slate-50'
@@ -177,7 +177,7 @@ export default function ChatHeader({
           <button
             type="button"
             onClick={onToggleInfo}
-            className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+            className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
             title="Course chat info"
             aria-label="Course chat info"
           >

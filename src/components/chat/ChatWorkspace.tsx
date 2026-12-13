@@ -577,7 +577,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
   const displayedMessages = searchResults !== null ? searchResults : messages;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs h-[calc(100dvh-8.5rem)] min-h-[500px] flex">
+    <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs h-[calc(100dvh-7.5rem)] sm:h-[calc(100dvh-8.5rem)] min-h-[440px] flex relative">
       {/* 1. Course Chat List */}
       <div
         className={`w-full lg:w-80 shrink-0 h-full ${
@@ -610,7 +610,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
             <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-sm">
               {courses.length === 0
                 ? role === 'teacher'
-                  ? 'Create a course first to start a course community chat.'
+                  ? 'Your assigned course communities will appear here.'
                   : 'Enroll in a course first to join its community chat.'
                 : 'Select a course on the left to open its live community chat.'}
             </p>
@@ -760,22 +760,28 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
         )}
       </div>
 
-      {/* 3. Optional Chat Information Panel */}
+      {/* 3. Optional Chat Information Panel (Overlay Drawer on <lg, Inline Sidebar on lg+) */}
       {infoOpen && roomInfo && (
-        <aside className="w-72 sm:w-80 border-l border-slate-200 bg-white h-full flex flex-col shrink-0">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">
-              Course Community Info
-            </h3>
-            <button
-              type="button"
-              onClick={() => setInfoOpen(false)}
-              className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
-              aria-label="Close info panel"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
+            onClick={() => setInfoOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="fixed inset-y-0 right-0 z-50 w-80 max-w-[88vw] lg:static lg:z-auto lg:w-80 border-l border-slate-200 bg-white h-dvh lg:h-full flex flex-col shrink-0 shadow-xl lg:shadow-none pt-safe pb-safe lg:pt-0 lg:pb-0">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">
+                Course Community Info
+              </h3>
+              <button
+                type="button"
+                onClick={() => setInfoOpen(false)}
+                className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                aria-label="Close info panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
             <div className="space-y-2">
@@ -842,6 +848,7 @@ export default function ChatWorkspace({ role }: { role: UserRole }) {
             </div>
           </div>
         </aside>
+        </>
       )}
 
       {/* Dialogs & Moderation */}

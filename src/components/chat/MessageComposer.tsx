@@ -319,7 +319,7 @@ export default function MessageComposer({
             <Smile className="w-4 h-4" />
           </button>
           {emojiOpen && (
-            <div className="absolute right-0 bottom-9 z-30">
+            <div className="absolute right-0 bottom-10 z-30 max-w-[calc(100vw-2.5rem)]">
               <EmojiPicker
                 onSelect={(emoji) => {
                   handleContentChange(content + emoji);
@@ -400,13 +400,14 @@ export default function MessageComposer({
           onChange={(e) => handleContentChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Message your course community... (Enter to send, Shift+Enter for new line)"
-          className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          className="flex-1 min-w-0 px-3 sm:px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
         />
         <button
           type="button"
           disabled={!canSubmit}
           onClick={submitForm}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50 transition-colors"
+          className="px-3.5 sm:px-4 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 transition-colors"
+          aria-label={sending ? 'Sending' : editingMessage ? 'Save edit' : 'Send message'}
         >
           <Send className="w-4 h-4" />
           <span className="hidden sm:inline">
