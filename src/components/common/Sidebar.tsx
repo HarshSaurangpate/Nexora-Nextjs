@@ -159,7 +159,7 @@ export default function Sidebar({
                 }}
                 className={`flex items-center justify-between gap-3 px-3.5 min-h-11 rounded-xl text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30'
+                    ? 'nx-nav-active'
                     : 'text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)] border border-transparent'
                 }`}
               >

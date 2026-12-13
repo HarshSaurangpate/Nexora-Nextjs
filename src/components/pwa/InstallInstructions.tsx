@@ -21,7 +21,7 @@ export default function InstallInstructions() {
       maxWidth="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30">
+        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#123044]/70 border border-[#164E63]">
           <img
             src="/icons/icon-192x192.png"
             alt="NEXORA Icon"
@@ -43,7 +43,7 @@ export default function InstallInstructions() {
             <button
               type="button"
               onClick={() => triggerInstall()}
-              className="w-full min-h-11 px-4 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full nx-btn nx-btn-primary min-h-11 px-4 text-sm"
             >
               <Download className="w-4 h-4" />
               Install NEXORA Now
@@ -52,12 +52,12 @@ export default function InstallInstructions() {
         ) : platform === 'ios' ? (
           <div className="space-y-3 text-sm text-[var(--nx-text-secondary)]">
             <div className="flex items-center gap-2 font-semibold text-[var(--nx-text-primary)]">
-              <Smartphone className="w-4 h-4 text-[#8B5CF6]" />
+              <Smartphone className="w-4 h-4 text-[#22D3EE]" />
               <span>Install on iPhone or iPad (Safari)</span>
             </div>
             <ol className="space-y-2.5 text-xs sm:text-sm text-[var(--nx-text-secondary)] bg-[var(--nx-bg-secondary)] p-4 rounded-xl border border-[var(--nx-border)]">
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#8B5CF6] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#0891B2] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </span>
                 <span>
@@ -69,7 +69,7 @@ export default function InstallInstructions() {
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#8B5CF6] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#0891B2] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </span>
                 <span>
@@ -81,7 +81,7 @@ export default function InstallInstructions() {
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#8B5CF6] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#0891B2] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   3
                 </span>
                 <span>
@@ -94,7 +94,7 @@ export default function InstallInstructions() {
         ) : platform === 'android' ? (
           <div className="space-y-3 text-sm text-[var(--nx-text-secondary)]">
             <div className="flex items-center gap-2 font-semibold text-[var(--nx-text-primary)]">
-              <Smartphone className="w-4 h-4 text-[#8B5CF6]" />
+              <Smartphone className="w-4 h-4 text-[#22D3EE]" />
               <span>Install on Android</span>
             </div>
             <ol className="space-y-2 text-xs sm:text-sm text-[var(--nx-text-secondary)] bg-[var(--nx-bg-secondary)] p-4 rounded-xl border border-[var(--nx-border)] list-decimal list-inside">
@@ -109,7 +109,7 @@ export default function InstallInstructions() {
         ) : (
           <div className="space-y-3 text-sm text-[var(--nx-text-secondary)]">
             <div className="flex items-center gap-2 font-semibold text-[var(--nx-text-primary)]">
-              <Monitor className="w-4 h-4 text-[#8B5CF6]" />
+              <Monitor className="w-4 h-4 text-[#22D3EE]" />
               <span>Install on Desktop ({platform === 'macos' ? 'macOS' : platform === 'linux' ? 'Linux' : 'Windows'})</span>
             </div>
             <ol className="space-y-2 text-xs sm:text-sm text-[var(--nx-text-secondary)] bg-[var(--nx-bg-secondary)] p-4 rounded-xl border border-[var(--nx-border)] list-decimal list-inside">
@@ -132,7 +132,7 @@ export default function InstallInstructions() {
           <button
             type="button"
             onClick={closeInstructions}
-            className="px-4 min-h-10 rounded-xl bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/50 border border-[var(--nx-border)] text-[var(--nx-text-primary)] text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+            className="nx-btn nx-btn-secondary px-4 min-h-10 text-sm font-medium"
           >
             <X className="w-4 h-4" />
             Close

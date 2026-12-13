@@ -21,7 +21,7 @@ export default function InstallButton({
       aria-label="Install NEXORA app"
       className={
         className ||
-        'inline-flex items-center gap-1.5 px-3 min-h-9 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold transition-colors'
+        'nx-btn nx-btn-primary px-3 min-h-9 text-xs'
       }
     >
       <Download className="w-3.5 h-3.5 shrink-0" />

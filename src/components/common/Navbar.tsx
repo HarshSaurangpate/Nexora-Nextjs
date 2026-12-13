@@ -151,7 +151,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#8B5CF6] text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0891B2] text-white text-[10px] font-bold flex items-center justify-center">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -187,7 +187,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
                       className={`px-4 py-3 cursor-pointer transition-colors ${
                         n.is_read
                           ? 'bg-[var(--nx-card)] hover:bg-[var(--nx-elevated)]/60'
-                          : 'bg-[#8B5CF6]/10 hover:bg-[#8B5CF6]/15'
+                          : 'bg-[#123044]/60 hover:bg-[#123044]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -225,7 +225,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
             className="flex items-center gap-2 sm:gap-2.5 pl-1.5 pr-2 sm:pr-3 min-h-11 rounded-xl hover:bg-[var(--nx-elevated)] transition-colors"
             aria-label="User menu"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0891B2] text-white text-xs font-semibold flex items-center justify-center shrink-0">
               {initials}
             </div>
             <div className="hidden md:block text-left">

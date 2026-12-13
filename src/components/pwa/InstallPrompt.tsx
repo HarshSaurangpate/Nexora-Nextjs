@@ -70,7 +70,7 @@ export default function InstallPrompt() {
                   openInstructions();
                 }
               }}
-              className="flex-1 min-h-10 px-3 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="flex-1 nx-btn nx-btn-primary min-h-10 px-3 text-xs"
             >
               <Download className="w-3.5 h-3.5" />
               Install App
@@ -78,7 +78,7 @@ export default function InstallPrompt() {
             <button
               type="button"
               onClick={dismissPrompt}
-              className="min-h-10 px-3 bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/50 border border-[var(--nx-border)] text-[var(--nx-text-secondary)] text-xs font-medium rounded-xl transition-colors"
+              className="nx-btn nx-btn-secondary min-h-10 px-3 text-xs font-medium"
             >
               Maybe Later
             </button>

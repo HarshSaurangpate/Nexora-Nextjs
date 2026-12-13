@@ -26,7 +26,7 @@ export default function UpdateAvailable() {
         <button
           type="button"
           onClick={applyUpdate}
-          className="px-3 min-h-10 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+          className="nx-btn nx-btn-primary px-3 min-h-10 text-xs"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Refresh
