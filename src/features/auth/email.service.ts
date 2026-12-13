@@ -7,20 +7,20 @@ const PURPOSE_META: Record<
   { subject: string; heading: string; description: string }
 > = {
   register: {
-    subject: 'EduSphere AI — Verify Your Email Address',
+    subject: 'NEXORA — Verify Your Email Address',
     heading: 'Verify your email to complete registration',
     description:
-      'Use the one-time verification code below to verify your email address and create your EduSphere AI account.',
+      'Use the one-time verification code below to verify your email address and create your NEXORA account.',
   },
   update_password: {
-    subject: 'EduSphere AI — Password Update Verification Code',
+    subject: 'NEXORA — Password Update Verification Code',
     heading: 'Confirm your password update',
     description:
-      'Use the one-time verification code below to authorize changing your EduSphere AI account password.',
+      'Use the one-time verification code below to authorize changing your NEXORA account password.',
   },
   forgot_password: {
-    subject: 'EduSphere AI — Password Reset Verification Code',
-    heading: 'Reset your EduSphere AI password',
+    subject: 'NEXORA — Password Reset Verification Code',
+    heading: 'Reset your NEXORA password',
     description:
       'Use the one-time verification code below to verify your identity and reset your password.',
   },
@@ -75,19 +75,25 @@ export const emailService = {
     const meta = PURPOSE_META[purpose] || PURPOSE_META.register;
     const transporter = this.createTransporter();
     const from =
-      process.env.SMTP_FROM || `"EduSphere AI" <${process.env.SMTP_USER}>`;
+      process.env.SMTP_FROM || `"NEXORA" <${process.env.SMTP_USER}>`;
 
     const html = `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #f8fafc; border-radius: 12px;">
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px;">
-          <h2 style="margin: 0 0 8px; color: #1e293b; font-size: 20px;">EduSphere <span style="color: #4f46e5;">AI</span></h2>
-          <p style="margin: 0 0 18px; color: #475569; font-size: 14px; font-weight: 600;">${meta.heading}</p>
-          <p style="margin: 0 0 20px; color: #475569; font-size: 14px; line-height: 1.6;">${meta.description}</p>
-          <div style="background: #eef2ff; border: 1px dashed #6366f1; border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 20px;">
-            <span style="font-size: 30px; font-weight: 700; letter-spacing: 8px; color: #312e81;">${otp}</span>
+      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #0B1020; border-radius: 16px;">
+        <div style="background: #151D32; border: 1px solid #26324A; border-radius: 14px; padding: 28px;">
+          <div style="margin: 0 0 14px;">
+            <span style="display: inline-block; font-size: 20px; font-weight: 800; letter-spacing: 0.08em; color: #F8FAFC;">NEXORA</span>
+            <span style="display: block; font-size: 11px; color: #22D3EE; margin-top: 2px;">Learn Beyond Boundaries.</span>
           </div>
-          <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.5;">
-            This code expires in <strong>${expiresMinutes} minutes</strong>. If you did not request this, you can safely ignore this email.
+          <p style="margin: 0 0 12px; color: #F8FAFC; font-size: 15px; font-weight: 600;">${meta.heading}</p>
+          <p style="margin: 0 0 20px; color: #94A3B8; font-size: 14px; line-height: 1.6;">${meta.description}</p>
+          <div style="background: #1B2740; border: 1px dashed #8B5CF6; border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 20px;">
+            <span style="font-size: 30px; font-weight: 700; letter-spacing: 8px; color: #F8FAFC;">${otp}</span>
+          </div>
+          <p style="margin: 0 0 14px; color: #94A3B8; font-size: 12px; line-height: 1.5;">
+            This code expires in <strong style="color: #22D3EE;">${expiresMinutes} minutes</strong>. If you did not request this, you can safely ignore this email.
+          </p>
+          <p style="margin: 0; border-top: 1px solid #26324A; padding-top: 12px; color: #64748B; font-size: 11px;">
+            NEXORA — An intelligent learning ecosystem powered by AI.
           </p>
         </div>
       </div>

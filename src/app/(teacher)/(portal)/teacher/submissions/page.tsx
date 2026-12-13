@@ -400,11 +400,11 @@ function TeacherSubmissionsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">
+      <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5">
+        <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
           Student Submissions & Evaluation
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-[var(--nx-text-secondary)] mt-1">
           Select an assignment to inspect the complete enrolled student roster, download submissions, and record marks & feedback.
         </p>
 
@@ -423,7 +423,7 @@ function TeacherSubmissionsContent() {
                 assignment_id: '',
               });
             }}
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter by course"
           >
             <option value="">All Assigned Courses</option>
@@ -443,7 +443,7 @@ function TeacherSubmissionsContent() {
                 assignment_id: '',
               }))
             }
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter by subject"
           >
             <option value="">All Subjects</option>
@@ -463,7 +463,7 @@ function TeacherSubmissionsContent() {
                 assignment_id: e.target.value,
               }));
             }}
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter by assignment"
           >
             <option value="">All Assignments (Submitted Only)</option>
@@ -475,13 +475,13 @@ function TeacherSubmissionsContent() {
           </select>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search student name or email..."
-              className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="nx-input w-full pl-9 pr-3 py-2.5 rounded-xl text-sm"
             />
           </div>
         </div>
@@ -491,45 +491,45 @@ function TeacherSubmissionsContent() {
       {rosterData ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Enrolled Students</p>
-              <p className="text-xl font-bold text-slate-900">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Enrolled Students</p>
+              <p className="text-xl font-bold text-[var(--nx-text-primary)]">
                 {rosterData.stats.total_students}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Submitted</p>
-              <p className="text-xl font-bold text-indigo-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Submitted</p>
+              <p className="text-xl font-bold text-[#A78BFA]">
                 {rosterData.stats.submitted_count}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Not Submitted</p>
-              <p className="text-xl font-bold text-slate-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Not Submitted</p>
+              <p className="text-xl font-bold text-[var(--nx-text-secondary)]">
                 {rosterData.stats.not_submitted_count}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Pending Review</p>
-              <p className="text-xl font-bold text-amber-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Pending Review</p>
+              <p className="text-xl font-bold text-[#F59E0B]">
                 {rosterData.stats.pending_evaluation_count}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Evaluated</p>
-              <p className="text-xl font-bold text-emerald-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Evaluated</p>
+              <p className="text-xl font-bold text-[#10B981]">
                 {rosterData.stats.evaluated_count}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Incomplete / Late</p>
-              <p className="text-xl font-bold text-rose-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Incomplete / Late</p>
+              <p className="text-xl font-bold text-[#F43F5E]">
                 {rosterData.stats.incomplete_count} / {rosterData.stats.late_count}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 bg-white border border-slate-200 rounded-2xl p-3.5">
+          <div className="flex flex-wrap gap-2 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
             {(
               [
                 ['all', `All Students (${rosterData.stats.total_students})`],
@@ -553,8 +553,8 @@ function TeacherSubmissionsContent() {
                 onClick={() => setRosterFilter(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   rosterFilter === key
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#8B5CF6] text-white'
+                    : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
                 {label}
@@ -571,18 +571,18 @@ function TeacherSubmissionsContent() {
               description="No enrolled students match the selected status or search query."
             />
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="md:hidden divide-y divide-slate-100">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl overflow-hidden">
+              <div className="md:hidden divide-y divide-[var(--nx-border)]">
                 {filteredRoster.map((entry) => {
                   const sub = entry.submission;
                   return (
                     <div key={entry.student_id} className="p-4 space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm text-slate-900 truncate">
+                          <p className="font-semibold text-sm text-[var(--nx-text-primary)] truncate">
                             {entry.student_name}
                           </p>
-                          <p className="text-xs text-slate-500 truncate">
+                          <p className="text-xs text-[var(--nx-text-secondary)] truncate">
                             ID #{entry.student_id} • {entry.student_email}
                           </p>
                         </div>
@@ -592,19 +592,19 @@ function TeacherSubmissionsContent() {
                         />
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
                         {sub ? (
                           <span>
                             v{sub.current_version ?? 1} •{' '}
                             {sub.original_filename || 'Text Notes'}
                           </span>
                         ) : (
-                          <span className="text-slate-400">Not Submitted</span>
+                          <span>Not Submitted</span>
                         )}
                         {sub &&
                           sub.marks !== null &&
                           sub.marks !== undefined && (
-                            <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 font-bold text-[#10B981]">
                               <Award className="w-3.5 h-3.5" />
                               {sub.marks}/{rosterData.assignment.max_marks}
                             </span>
@@ -616,7 +616,7 @@ function TeacherSubmissionsContent() {
                           {sub.file_url && (
                             <a
                               href={`/api/teacher/submissions/${sub.id}/download`}
-                              className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                              className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                             >
                               <Download className="w-3.5 h-3.5" /> File
                             </a>
@@ -624,7 +624,7 @@ function TeacherSubmissionsContent() {
                           <button
                             type="button"
                             onClick={() => openReviewModal(sub.id)}
-                            className="flex-1 min-h-10 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                            className="flex-1 min-h-10 px-3.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                           >
                             Review Submission
                           </button>
@@ -638,7 +638,7 @@ function TeacherSubmissionsContent() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <tr className="bg-[var(--nx-elevated)] border-b border-[var(--nx-border)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase tracking-wider">
                       <th className="py-3.5 px-4">Student</th>
                       <th className="py-3.5 px-4">Submission</th>
                       <th className="py-3.5 px-4">Status</th>
@@ -646,32 +646,32 @@ function TeacherSubmissionsContent() {
                       <th className="py-3.5 px-4 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                     {filteredRoster.map((entry) => {
                       const sub = entry.submission;
                       return (
-                        <tr key={entry.student_id} className="hover:bg-slate-50">
+                        <tr key={entry.student_id} className="hover:bg-[var(--nx-elevated)]/60">
                           <td className="py-3.5 px-4">
-                            <p className="font-semibold text-slate-900">
+                            <p className="font-semibold text-[var(--nx-text-primary)]">
                               {entry.student_name}
                             </p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-[var(--nx-text-secondary)]">
                               ID #{entry.student_id} • {entry.student_email}
                             </p>
                           </td>
                           <td className="py-3.5 px-4">
                             {sub ? (
                               <div>
-                                <p className="text-xs font-semibold text-slate-800">
+                                <p className="text-xs font-semibold text-[var(--nx-text-primary)]">
                                   v{sub.current_version ?? 1} •{' '}
                                   {sub.original_filename || 'Text Notes'}
                                 </p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-[var(--nx-text-secondary)]">
                                   {new Date(sub.submitted_at).toLocaleString()}
                                 </p>
                               </div>
                             ) : (
-                              <span className="text-xs text-slate-400">
+                              <span className="text-xs text-[var(--nx-text-secondary)]">
                                 Not Submitted
                               </span>
                             )}
@@ -686,12 +686,12 @@ function TeacherSubmissionsContent() {
                             {sub &&
                             sub.marks !== null &&
                             sub.marks !== undefined ? (
-                              <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                              <span className="inline-flex items-center gap-1 font-bold text-[#10B981]">
                                 <Award className="w-3.5 h-3.5" />
                                 {sub.marks}/{rosterData.assignment.max_marks}
                               </span>
                             ) : (
-                              <span className="text-slate-400">—</span>
+                              <span className="text-[var(--nx-text-secondary)]">—</span>
                             )}
                           </td>
                           <td className="py-3.5 px-4 text-right">
@@ -700,7 +700,7 @@ function TeacherSubmissionsContent() {
                                 {sub.file_url && (
                                   <a
                                     href={`/api/teacher/submissions/${sub.id}/download`}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                                     title="Download student file"
                                   >
                                     <Download className="w-3.5 h-3.5" /> File
@@ -709,13 +709,13 @@ function TeacherSubmissionsContent() {
                                 <button
                                   type="button"
                                   onClick={() => openReviewModal(sub.id)}
-                                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                                  className="px-3.5 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                                 >
                                   Review
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-xs text-slate-400">
+                              <span className="text-xs text-[var(--nx-text-secondary)]">
                                 Awaiting student
                               </span>
                             )}
@@ -733,21 +733,21 @@ function TeacherSubmissionsContent() {
         /* Cross-assignment queue when no single assignment is picked */
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Total Submissions</p>
-              <p className="text-xl font-bold text-slate-900">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Total Submissions</p>
+              <p className="text-xl font-bold text-[var(--nx-text-primary)]">
                 {allSubmissions.length}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Students Submitted</p>
-              <p className="text-xl font-bold text-indigo-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Students Submitted</p>
+              <p className="text-xl font-bold text-[#A78BFA]">
                 {new Set(allSubmissions.map((s) => s.student_id)).size}
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Pending Review</p>
-              <p className="text-xl font-bold text-amber-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Pending Review</p>
+              <p className="text-xl font-bold text-[#F59E0B]">
                 {
                   allSubmissions.filter(
                     (s) =>
@@ -757,9 +757,9 @@ function TeacherSubmissionsContent() {
                 }
               </p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-              <p className="text-xs text-slate-500">Evaluated</p>
-              <p className="text-xl font-bold text-emerald-600">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
+              <p className="text-xs text-[var(--nx-text-secondary)]">Evaluated</p>
+              <p className="text-xl font-bold text-[#10B981]">
                 {
                   allSubmissions.filter((s) => s.status === 'evaluated')
                     .length
@@ -768,7 +768,7 @@ function TeacherSubmissionsContent() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 bg-white border border-slate-200 rounded-2xl p-3.5">
+          <div className="flex flex-wrap gap-2 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
             {(
               [
                 ['all', 'All Submissions'],
@@ -784,8 +784,8 @@ function TeacherSubmissionsContent() {
                 onClick={() => setRosterFilter(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   rosterFilter === key
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#8B5CF6] text-white'
+                    : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
                 {label}
@@ -802,16 +802,16 @@ function TeacherSubmissionsContent() {
               description="Student submissions matching your filters will appear here. Pick a specific assignment above to view the full enrolled student roster."
             />
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="md:hidden divide-y divide-slate-100">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl overflow-hidden">
+              <div className="md:hidden divide-y divide-[var(--nx-border)]">
                 {filteredAllSubmissions.map((s) => (
                   <div key={s.id} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-semibold text-sm text-slate-900 truncate">
+                        <p className="font-semibold text-sm text-[var(--nx-text-primary)] truncate">
                           {s.student_name}
                         </p>
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-[var(--nx-text-secondary)] truncate">
                           ID #{s.student_id} • {s.student_email}
                         </p>
                       </div>
@@ -822,24 +822,24 @@ function TeacherSubmissionsContent() {
                     </div>
 
                     <div className="text-xs">
-                      <p className="font-semibold text-slate-800">
+                      <p className="font-semibold text-[var(--nx-text-primary)]">
                         {s.assignment_title}
                       </p>
-                      <p className="text-slate-500">
+                      <p className="text-[var(--nx-text-secondary)]">
                         {s.subject_name ? `${s.subject_name} • ` : ''}
                         {s.course_code ? `${s.course_code} — ` : ''}
                         {s.course_title}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
                       <span>
                         v{s.current_version ?? 1} •{' '}
                         {s.original_filename || 'Text Notes'}
                         {s.file_size ? ` (${formatFileSize(s.file_size)})` : ''}
                       </span>
                       {s.marks !== null && s.marks !== undefined && (
-                        <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 font-bold text-[#10B981]">
                           <Award className="w-3.5 h-3.5" />
                           {s.marks}/{s.max_marks ?? 100}
                         </span>
@@ -850,7 +850,7 @@ function TeacherSubmissionsContent() {
                       {s.file_url && (
                         <a
                           href={`/api/teacher/submissions/${s.id}/download`}
-                          className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                          className="min-h-10 inline-flex items-center justify-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                         >
                           <Download className="w-3.5 h-3.5" /> File
                         </a>
@@ -858,7 +858,7 @@ function TeacherSubmissionsContent() {
                       <button
                         type="button"
                         onClick={() => openReviewModal(s.id)}
-                        className="flex-1 min-h-10 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                        className="flex-1 min-h-10 px-3.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                       >
                         Review
                       </button>
@@ -870,7 +870,7 @@ function TeacherSubmissionsContent() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <tr className="bg-[var(--nx-elevated)] border-b border-[var(--nx-border)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase tracking-wider">
                       <th className="py-3.5 px-4">Student</th>
                       <th className="py-3.5 px-4">Assignment & Subject</th>
                       <th className="py-3.5 px-4">Uploaded Work</th>
@@ -879,22 +879,22 @@ function TeacherSubmissionsContent() {
                       <th className="py-3.5 px-4 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                     {filteredAllSubmissions.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50">
+                      <tr key={s.id} className="hover:bg-[var(--nx-elevated)]/60">
                         <td className="py-3.5 px-4">
-                          <p className="font-semibold text-slate-900">
+                          <p className="font-semibold text-[var(--nx-text-primary)]">
                             {s.student_name}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-[var(--nx-text-secondary)]">
                             ID #{s.student_id} • {s.student_email}
                           </p>
                         </td>
                         <td className="py-3.5 px-4">
-                          <p className="font-medium text-slate-800">
+                          <p className="font-medium text-[var(--nx-text-primary)]">
                             {s.assignment_title}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-[var(--nx-text-secondary)]">
                             {s.subject_name
                               ? `${s.subject_name} • `
                               : ''}
@@ -902,15 +902,15 @@ function TeacherSubmissionsContent() {
                             {s.course_title}
                           </p>
                         </td>
-                        <td className="py-3.5 px-4 text-xs text-slate-600">
-                          <div className="font-semibold text-slate-800">
+                        <td className="py-3.5 px-4 text-xs text-[var(--nx-text-secondary)]">
+                          <div className="font-semibold text-[var(--nx-text-primary)]">
                             v{s.current_version ?? 1} •{' '}
                             {s.original_filename || 'Text Notes'}
                             {s.file_size
                               ? ` (${formatFileSize(s.file_size)})`
                               : ''}
                           </div>
-                          <div className="text-slate-400">
+                          <div>
                             {new Date(s.submitted_at).toLocaleString()}
                           </div>
                         </td>
@@ -922,12 +922,12 @@ function TeacherSubmissionsContent() {
                         </td>
                         <td className="py-3.5 px-4">
                           {s.marks !== null && s.marks !== undefined ? (
-                            <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 font-bold text-[#10B981]">
                               <Award className="w-3.5 h-3.5" />
                               {s.marks}/{s.max_marks ?? 100}
                             </span>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-[var(--nx-text-secondary)]">—</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4 text-right">
@@ -935,7 +935,7 @@ function TeacherSubmissionsContent() {
                             {s.file_url && (
                               <a
                                 href={`/api/teacher/submissions/${s.id}/download`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                                 title="Download student file"
                               >
                                 <Download className="w-3.5 h-3.5" /> File
@@ -944,7 +944,7 @@ function TeacherSubmissionsContent() {
                             <button
                               type="button"
                               onClick={() => openReviewModal(s.id)}
-                              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                              className="px-3.5 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                             >
                               Review
                             </button>
@@ -975,29 +975,29 @@ function TeacherSubmissionsContent() {
         ) : reviewTarget ? (
           <div className="space-y-4 max-h-[78vh] overflow-y-auto pr-1">
             {/* Student & Assignment Context */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-xs">
               <div>
-                <p className="text-slate-400 font-medium">Student</p>
-                <p className="font-bold text-slate-900 text-sm">
+                <p className="text-[var(--nx-text-secondary)] font-medium">Student</p>
+                <p className="font-bold text-[var(--nx-text-primary)] text-sm">
                   {reviewTarget.student_name} (ID #{reviewTarget.student_id})
                 </p>
-                <p className="text-slate-600">{reviewTarget.student_email}</p>
+                <p className="text-[var(--nx-text-secondary)]">{reviewTarget.student_email}</p>
               </div>
               <div>
-                <p className="text-slate-400 font-medium">Assignment</p>
-                <p className="font-bold text-slate-900">
+                <p className="text-[var(--nx-text-secondary)] font-medium">Assignment</p>
+                <p className="font-bold text-[var(--nx-text-primary)]">
                   {reviewTarget.assignment_title}
                 </p>
-                <p className="text-slate-600">
+                <p className="text-[var(--nx-text-secondary)]">
                   {reviewTarget.subject_name
                     ? `${reviewTarget.subject_name} • `
                     : ''}
                   {reviewTarget.course_code || reviewTarget.course_title}
                 </p>
               </div>
-              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-                <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <Clock className="w-3.5 h-3.5" />
+              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--nx-border)]">
+                <span className="inline-flex items-center gap-1.5 text-[var(--nx-text-secondary)]">
+                  <Clock className="w-3.5 h-3.5 text-[#22D3EE]" />
                   Submitted{' '}
                   {new Date(reviewTarget.submitted_at).toLocaleString()} (v
                   {reviewTarget.current_version ?? 1})
@@ -1011,15 +1011,15 @@ function TeacherSubmissionsContent() {
 
             {/* Uploaded File Download */}
             {reviewTarget.file_url ? (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 rounded-xl">
                 <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-indigo-700 shrink-0" />
+                  <FileText className="w-4 h-4 text-[#A78BFA] shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-indigo-900 truncate">
+                    <p className="text-xs font-bold text-[var(--nx-text-primary)] truncate">
                       {reviewTarget.original_filename || 'Submitted File'}
                     </p>
                     {reviewTarget.file_size && (
-                      <p className="text-[11px] text-indigo-700">
+                      <p className="text-[11px] text-[#A78BFA]">
                         {formatFileSize(reviewTarget.file_size)}
                       </p>
                     )}
@@ -1027,7 +1027,7 @@ function TeacherSubmissionsContent() {
                 </div>
                 <a
                   href={`/api/teacher/submissions/${reviewTarget.id}/download`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> Download Submission
                 </a>
@@ -1037,10 +1037,10 @@ function TeacherSubmissionsContent() {
             {/* Student Comments */}
             {reviewTarget.submission_text && (
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--nx-text-secondary)] mb-1">
                   Student Comments
                 </h4>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 whitespace-pre-wrap">
+                <div className="p-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm text-[var(--nx-text-primary)] whitespace-pre-wrap">
                   {reviewTarget.submission_text}
                 </div>
               </div>
@@ -1049,7 +1049,7 @@ function TeacherSubmissionsContent() {
             {/* Version History */}
             {reviewTarget.versions && reviewTarget.versions.length > 0 && (
               <div className="space-y-1.5">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--nx-text-secondary)] flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5" /> Submission Versions (
                   {reviewTarget.versions.length})
                 </h4>
@@ -1057,20 +1057,20 @@ function TeacherSubmissionsContent() {
                   {reviewTarget.versions.map((ver) => (
                     <div
                       key={ver.id}
-                      className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                      className="flex items-center justify-between px-3 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-xs"
                     >
                       <div>
-                        <span className="font-semibold text-slate-800">
+                        <span className="font-semibold text-[var(--nx-text-primary)]">
                           Version {ver.version_number}
                         </span>{' '}
-                        <span className="text-slate-500">
+                        <span className="text-[var(--nx-text-secondary)]">
                           • {new Date(ver.submitted_at).toLocaleString()}
                         </span>
                       </div>
                       {ver.file_url && (
                         <a
                           href={`/api/teacher/submissions/${reviewTarget.id}/download?version=${ver.version_number}`}
-                          className="inline-flex items-center gap-1 text-indigo-600 font-semibold hover:underline"
+                          className="inline-flex items-center gap-1 text-[#22D3EE] font-semibold hover:underline"
                         >
                           <Download className="w-3 h-3" />{' '}
                           {ver.original_filename || `v${ver.version_number}`}
@@ -1085,10 +1085,10 @@ function TeacherSubmissionsContent() {
             {/* Evaluation Form */}
             <form
               onSubmit={handleEvaluateSubmit}
-              className="space-y-3 border-t border-slate-200 pt-4"
+              className="space-y-3 border-t border-[var(--nx-border)] pt-4"
             >
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-bold text-[var(--nx-text-primary)]">
                   Teacher Evaluation
                 </h4>
                 {reviewTarget.status === 'evaluated' && (
@@ -1096,7 +1096,7 @@ function TeacherSubmissionsContent() {
                     type="button"
                     onClick={handleReopenForResubmission}
                     disabled={savingEval}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded-xl"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-[#F59E0B] border border-amber-500/30 text-xs font-semibold rounded-xl"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Reopen Resubmission
                   </button>
@@ -1105,7 +1105,7 @@ function TeacherSubmissionsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
                     Evaluation Status *
                   </label>
                   <select
@@ -1122,7 +1122,7 @@ function TeacherSubmissionsContent() {
                             : prev.allow_resubmit,
                       }));
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="nx-input w-full px-3 py-2 rounded-xl text-sm"
                   >
                     <option value="evaluated">Evaluated (Final Grade)</option>
                     <option value="incomplete">
@@ -1135,7 +1135,7 @@ function TeacherSubmissionsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
                     Obtained Marks (Max: {reviewTarget.max_marks ?? 100}){' '}
                     {evalForm.evaluation_status === 'evaluated' ? '*' : ''}
                   </label>
@@ -1149,7 +1149,7 @@ function TeacherSubmissionsContent() {
                       setEvalForm({ ...evalForm, marks: e.target.value })
                     }
                     placeholder="e.g., 85"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="nx-input w-full px-3 py-2 rounded-xl text-sm"
                   />
                 </div>
               </div>
@@ -1157,7 +1157,7 @@ function TeacherSubmissionsContent() {
               {(evalForm.evaluation_status === 'incomplete' ||
                 evalForm.evaluation_status === 'needs_resubmission') && (
                 <div>
-                  <label className="block text-xs font-semibold text-amber-800 mb-1">
+                  <label className="block text-xs font-semibold text-[#F59E0B] mb-1">
                     Reason / Missing Requirements *
                   </label>
                   <input
@@ -1170,13 +1170,13 @@ function TeacherSubmissionsContent() {
                       })
                     }
                     placeholder="e.g., Missing database connection module. Please complete and resubmit."
-                    className="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="nx-input w-full px-3 py-2 rounded-xl border-amber-500/40 bg-amber-500/10 text-sm"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
                   Teacher Feedback
                 </label>
                 <textarea
@@ -1186,11 +1186,11 @@ function TeacherSubmissionsContent() {
                     setEvalForm({ ...evalForm, feedback: e.target.value })
                   }
                   placeholder="Provide constructive feedback, code review comments, or next steps..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="nx-input w-full px-3 py-2 rounded-xl text-sm"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-medium text-[var(--nx-text-primary)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={evalForm.allow_resubmit}
@@ -1209,14 +1209,14 @@ function TeacherSubmissionsContent() {
                 <button
                   type="button"
                   onClick={() => setReviewTarget(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl"
+                  className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] text-sm font-medium rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEval}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl disabled:opacity-60"
+                  className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl disabled:opacity-60 transition-colors"
                 >
                   {savingEval ? 'Saving...' : 'Save Evaluation'}
                 </button>
@@ -1226,17 +1226,17 @@ function TeacherSubmissionsContent() {
             {/* Evaluation Audit History */}
             {reviewTarget.evaluation_history &&
               reviewTarget.evaluation_history.length > 0 && (
-                <div className="border-t border-slate-200 pt-3 space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <div className="border-t border-[var(--nx-border)] pt-3 space-y-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--nx-text-secondary)]">
                     Evaluation Audit Trail
                   </h4>
                   <div className="space-y-1.5">
                     {reviewTarget.evaluation_history.map((eh) => (
                       <div
                         key={eh.id}
-                        className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"
+                        className="p-2.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-xs space-y-1"
                       >
-                        <div className="flex items-center justify-between font-semibold text-slate-800">
+                        <div className="flex items-center justify-between font-semibold text-[var(--nx-text-primary)]">
                           <span className="capitalize">
                             {eh.status.replace('_', ' ')} • v{eh.version_number}
                           </span>
@@ -1247,11 +1247,11 @@ function TeacherSubmissionsContent() {
                           </span>
                         </div>
                         {(eh.incomplete_reason || eh.feedback) && (
-                          <p className="text-slate-600">
+                          <p className="text-[var(--nx-text-secondary)]">
                             {eh.incomplete_reason || eh.feedback}
                           </p>
                         )}
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px] text-[var(--nx-text-secondary)]">
                           {eh.evaluator_name || 'Teacher'} •{' '}
                           {new Date(eh.evaluated_at).toLocaleString()}
                         </p>

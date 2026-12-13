@@ -64,17 +64,17 @@ export default function TeacherCoursesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
             Assigned Courses
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Access courses assigned to you, manage enrolled students and
             modules, or switch your teaching dashboard
           </p>
         </div>
         <Link
           href="/teacher/select-course"
-          className="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold rounded-xl inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="px-4 py-2.5 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-sm font-semibold rounded-xl inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <LayoutDashboard className="w-4 h-4" />
           Choose Course View
@@ -82,13 +82,13 @@ export default function TeacherCoursesPage() {
       </div>
 
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search assigned courses by title, code, or category..."
-          className="w-full pl-10 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          className="nx-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm"
         />
       </div>
 
@@ -109,13 +109,13 @@ export default function TeacherCoursesPage() {
             return (
               <div
                 key={course.id}
-                className={`bg-white rounded-2xl border overflow-hidden flex flex-col hover:shadow-sm transition-shadow ${
+                className={`bg-[var(--nx-card)] rounded-2xl border overflow-hidden flex flex-col transition-colors ${
                   isActive
-                    ? 'border-indigo-400 ring-2 ring-indigo-500/15'
-                    : 'border-slate-200/80'
+                    ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20'
+                    : 'border-[var(--nx-border)] hover:border-[#8B5CF6]/40'
                 }`}
               >
-                <div className="h-36 bg-white border-b border-slate-100 relative overflow-hidden flex items-center justify-center p-3">
+                <div className="h-36 bg-white/95 border-b border-[var(--nx-border)] relative overflow-hidden flex items-center justify-center p-3">
                   {course.thumbnail_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -124,13 +124,13 @@ export default function TeacherCoursesPage() {
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <BookOpen className="w-10 h-10 text-indigo-300" />
+                    <BookOpen className="w-10 h-10 text-[#8B5CF6]" />
                   )}
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/95 text-indigo-700 text-xs font-semibold shadow-2xs">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/90 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold shadow-2xs">
                     {course.course_code}
                   </span>
                   {course.category && (
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-medium">
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/85 text-[#F8FAFC] text-[11px] font-medium">
                       {course.category}
                     </span>
                   )}
@@ -138,27 +138,27 @@ export default function TeacherCoursesPage() {
 
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-[11px] font-semibold">
                       <CheckCircle2 className="w-3 h-3" />
                       Assigned
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                      <Users className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--nx-text-secondary)]">
+                      <Users className="w-3.5 h-3.5 text-[#22D3EE]" />
                       {course.student_count || 0} students
                     </span>
                   </div>
 
-                  <h3 className="text-base font-semibold text-slate-900 line-clamp-2">
+                  <h3 className="text-base font-semibold text-[var(--nx-text-primary)] line-clamp-2">
                     {course.title}
                   </h3>
-                  <p className="text-sm text-slate-500 mt-1.5 line-clamp-2 flex-1">
+                  <p className="text-sm text-[var(--nx-text-secondary)] mt-1.5 line-clamp-2 flex-1">
                     {course.description || 'No description provided.'}
                   </p>
 
-                  <div className="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-slate-100">
+                  <div className="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-[var(--nx-border)]">
                     <Link
                       href={`/teacher/courses/${course.id}`}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                      className="px-3 py-1.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                     >
                       Details <ArrowUpRight className="w-3.5 h-3.5" />
                     </Link>
@@ -166,7 +166,7 @@ export default function TeacherCoursesPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenDashboard(course)}
-                      className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#8B5CF6] text-white hover:bg-[#7C3AED] text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                     >
                       {isActive ? 'Current Dashboard' : 'Open Dashboard'}
                       <ArrowRight className="w-3.5 h-3.5" />

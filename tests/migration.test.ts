@@ -728,8 +728,8 @@ test('PWA manifest, icons, and service worker satisfy required security and bran
     icons: Array<{ src: string; sizes: string; purpose?: string }>;
   };
 
-  assert.equal(manifest.name, 'EduSphere');
-  assert.equal(manifest.short_name, 'EduSphere');
+  assert.equal(manifest.name, 'NEXORA');
+  assert.equal(manifest.short_name, 'NEXORA');
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');

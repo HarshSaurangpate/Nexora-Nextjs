@@ -165,8 +165,8 @@ export default function TeacherStudyMaterialsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Study Materials</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">Study Materials</h1>
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Upload PDFs, lecture notes, and share external learning resources
           </p>
         </div>
@@ -174,7 +174,7 @@ export default function TeacherStudyMaterialsPage() {
           type="button"
           onClick={openCreate}
           disabled={courses.length === 0}
-          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto"
+          className="px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto transition-colors"
         >
           <Plus className="w-4 h-4" />
           Upload Material
@@ -185,7 +185,7 @@ export default function TeacherStudyMaterialsPage() {
         <select
           value={courseFilter}
           onChange={(e) => setCourseFilter(e.target.value)}
-          className="px-3.5 py-2 bg-white rounded-xl border border-slate-200 text-sm"
+          className="nx-input px-3.5 py-2 rounded-xl text-sm"
         >
           <option value="">All Courses</option>
           {courses.map((c) => (
@@ -207,25 +207,25 @@ export default function TeacherStudyMaterialsPage() {
           {filtered.map((m) => (
             <div
               key={m.id}
-              className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 p-5 flex flex-col justify-between transition-colors"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                     {m.course_title}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => openEdit(m)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#A78BFA] hover:bg-[#8B5CF6]/15 transition-colors"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(m)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#F43F5E] hover:bg-rose-500/15 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -234,27 +234,27 @@ export default function TeacherStudyMaterialsPage() {
 
                 <div className="flex items-center gap-2 mt-3">
                   {m.material_type === 'link' || m.material_type === 'video' ? (
-                    <LinkIcon className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <LinkIcon className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   ) : (
-                    <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <FileText className="w-4 h-4 text-[#A78BFA] shrink-0" />
                   )}
-                  <h3 className="text-base font-semibold text-slate-900 line-clamp-1">
+                  <h3 className="text-base font-semibold text-[var(--nx-text-primary)] line-clamp-1">
                     {m.title}
                   </h3>
                 </div>
 
                 {m.topic && (
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[var(--nx-text-secondary)] mt-1">
                     Topic: {m.topic}
                   </p>
                 )}
-                <p className="text-sm text-slate-600 mt-2 line-clamp-2">
+                <p className="text-sm text-[var(--nx-text-secondary)] mt-2 line-clamp-2">
                   {m.description || 'No description'}
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="uppercase font-medium text-slate-400">
+              <div className="pt-4 mt-4 border-t border-[var(--nx-border)] flex items-center justify-between text-xs">
+                <span className="uppercase font-medium text-[var(--nx-text-secondary)]">
                   {m.material_type}
                 </span>
                 <div className="flex gap-3">
@@ -263,7 +263,7 @@ export default function TeacherStudyMaterialsPage() {
                       href={getFileUrl(m.file_url) || '#'}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1"
+                      className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       Open File <ExternalLink className="w-3 h-3" />
                     </a>
@@ -273,7 +273,7 @@ export default function TeacherStudyMaterialsPage() {
                       href={m.external_link}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1"
+                      className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       Visit Link <ExternalLink className="w-3 h-3" />
                     </a>
@@ -292,14 +292,14 @@ export default function TeacherStudyMaterialsPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Course *
             </label>
             <select
               required
               value={form.course_id}
               onChange={(e) => setForm({ ...form, course_id: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
             >
               {courses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -310,7 +310,7 @@ export default function TeacherStudyMaterialsPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Title *
             </label>
             <input
@@ -318,13 +318,13 @@ export default function TeacherStudyMaterialsPage() {
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Type
               </label>
               <select
@@ -335,7 +335,7 @@ export default function TeacherStudyMaterialsPage() {
                     material_type: e.target.value as MaterialType,
                   })
                 }
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2.5 rounded-xl text-sm"
               >
                 <option value="pdf">PDF</option>
                 <option value="document">Document</option>
@@ -345,7 +345,7 @@ export default function TeacherStudyMaterialsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Topic
               </label>
               <input
@@ -353,13 +353,13 @@ export default function TeacherStudyMaterialsPage() {
                 value={form.topic}
                 onChange={(e) => setForm({ ...form, topic: e.target.value })}
                 placeholder="e.g., Week 1"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2.5 rounded-xl text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Description
             </label>
             <textarea
@@ -368,12 +368,12 @@ export default function TeacherStudyMaterialsPage() {
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Upload File (PDF, Doc, PPT, Image, MP4, ZIP)
             </label>
             <input
@@ -381,12 +381,12 @@ export default function TeacherStudyMaterialsPage() {
               onChange={(e) =>
                 setForm({ ...form, file: e.target.files?.[0] || null })
               }
-              className="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700"
+              className="w-full text-sm text-[var(--nx-text-secondary)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#8B5CF6]/15 file:text-[#A78BFA]"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               External Resource Link (optional)
             </label>
             <input
@@ -396,7 +396,7 @@ export default function TeacherStudyMaterialsPage() {
                 setForm({ ...form, external_link: e.target.value })
               }
               placeholder="https://..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
             />
           </div>
 
@@ -404,14 +404,14 @@ export default function TeacherStudyMaterialsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
+              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
             >
               {saving
                 ? 'Saving...'

@@ -41,19 +41,19 @@ function StatusBadge({ status }: { status: AccountStatus }) {
   const map: Record<AccountStatus, { label: string; cls: string }> = {
     ACTIVE: {
       label: 'Active',
-      cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      cls: 'bg-emerald-500/15 text-[#10B981] border-emerald-500/30',
     },
     PENDING: {
       label: 'Pending Approval',
-      cls: 'bg-amber-50 text-amber-800 border-amber-200',
+      cls: 'bg-amber-500/15 text-[#F59E0B] border-amber-500/30',
     },
     SUSPENDED: {
       label: 'Suspended',
-      cls: 'bg-rose-50 text-rose-700 border-rose-200',
+      cls: 'bg-rose-500/15 text-[#F43F5E] border-rose-500/30',
     },
     REJECTED: {
       label: 'Rejected',
-      cls: 'bg-slate-100 text-slate-600 border-slate-300',
+      cls: 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border-[var(--nx-border)]',
     },
   };
   const cfg = map[status] ?? map.ACTIVE;
@@ -300,16 +300,16 @@ function AdminTeachersContent() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Admin RBAC Control</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
             Teacher Account Management
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Provision, invite, approve, suspend, and assign courses to instructors securely.
           </p>
         </div>
@@ -317,7 +317,7 @@ function AdminTeachersContent() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-xs shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl shrink-0 transition-colors"
         >
           <UserPlus className="w-4 h-4" /> Create / Invite Teacher
         </button>
@@ -325,13 +325,13 @@ function AdminTeachersContent() {
 
       {/* One-time generated temporary password notice */}
       {generatedPassword && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-sm text-emerald-900">
+        <div className="bg-emerald-500/15 border border-emerald-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-sm text-[var(--nx-text-primary)]">
             <strong>Temporary credentials generated for {generatedPassword.email}:</strong>{' '}
-            <code className="px-2 py-0.5 rounded bg-white border border-emerald-200 font-mono font-bold">
+            <code className="px-2 py-0.5 rounded bg-[var(--nx-card)] border border-emerald-500/40 font-mono font-bold text-[#10B981]">
               {generatedPassword.password}
             </code>
-            <p className="text-xs text-emerald-700 mt-0.5">
+            <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5">
               Share this password securely; the instructor should update it after signing in.
             </p>
           </div>
@@ -342,14 +342,14 @@ function AdminTeachersContent() {
                 navigator.clipboard.writeText(generatedPassword.password);
                 toast.success('Copied password');
               }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-emerald-300 rounded-xl text-xs font-semibold text-emerald-800"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-emerald-500/40 rounded-xl text-xs font-semibold text-[#10B981]"
             >
               <Copy className="w-3.5 h-3.5" /> Copy
             </button>
             <button
               type="button"
               onClick={() => setGeneratedPassword(null)}
-              className="text-xs font-semibold text-emerald-700 hover:underline"
+              className="text-xs font-semibold text-[#10B981] hover:underline"
             >
               Dismiss
             </button>
@@ -359,40 +359,40 @@ function AdminTeachersContent() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex justify-between items-center">
-            <p className="text-xs font-medium text-slate-500 uppercase">Total Teachers</p>
-            <Users className="w-4 h-4 text-indigo-600" />
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">Total Teachers</p>
+            <Users className="w-4 h-4 text-[#A78BFA]" />
           </div>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{counts.ALL}</p>
+          <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">{counts.ALL}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex justify-between items-center">
-            <p className="text-xs font-medium text-slate-500 uppercase">Active</p>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">Active</p>
+            <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
           </div>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">{counts.ACTIVE}</p>
+          <p className="text-2xl font-bold text-[#10B981] mt-1">{counts.ACTIVE}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex justify-between items-center">
-            <p className="text-xs font-medium text-slate-500 uppercase">Pending Approval</p>
-            <Clock className="w-4 h-4 text-amber-600" />
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">Pending Approval</p>
+            <Clock className="w-4 h-4 text-[#F59E0B]" />
           </div>
-          <p className="text-2xl font-bold text-amber-600 mt-1">{counts.PENDING}</p>
+          <p className="text-2xl font-bold text-[#F59E0B] mt-1">{counts.PENDING}</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex justify-between items-center">
-            <p className="text-xs font-medium text-slate-500 uppercase">Suspended / Rejected</p>
-            <Ban className="w-4 h-4 text-rose-600" />
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">Suspended / Rejected</p>
+            <Ban className="w-4 h-4 text-[#F43F5E]" />
           </div>
-          <p className="text-2xl font-bold text-rose-600 mt-1">
+          <p className="text-2xl font-bold text-[#F43F5E] mt-1">
             {counts.SUSPENDED + counts.REJECTED}
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {(['ALL', 'PENDING', 'ACTIVE', 'SUSPENDED', 'REJECTED'] as const).map(
             (st) => (
@@ -402,8 +402,8 @@ function AdminTeachersContent() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   statusFilter === st
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#8B5CF6] text-white'
+                    : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
                 {st} ({counts[st]})
@@ -413,13 +413,13 @@ function AdminTeachersContent() {
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search teacher name, email, or ID..."
-            className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="nx-input w-full pl-9 pr-3 py-2 rounded-xl text-sm"
           />
         </div>
       </div>
@@ -432,39 +432,39 @@ function AdminTeachersContent() {
           description="No teacher accounts match the selected status filter."
         />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-          <div className="md:hidden divide-y divide-slate-100">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl overflow-hidden">
+          <div className="md:hidden divide-y divide-[var(--nx-border)]">
             {filteredTeachers.map((t) => (
               <div key={t.id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-slate-900">
+                    <p className="font-bold text-sm text-[var(--nx-text-primary)]">
                       {t.full_name}{' '}
-                      <span className="font-mono text-xs text-slate-400">
+                      <span className="font-mono text-xs text-[var(--nx-text-secondary)]">
                         #{t.id}
                       </span>
                     </p>
-                    <p className="text-xs text-slate-500 break-all">{t.email}</p>
+                    <p className="text-xs text-[var(--nx-text-secondary)] break-all">{t.email}</p>
                   </div>
                   <StatusBadge status={t.account_status} />
                 </div>
 
                 {t.status_reason && (
-                  <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5">
+                  <p className="text-xs text-[var(--nx-text-secondary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-lg px-2.5 py-1.5">
                     {t.status_reason}
                   </p>
                 )}
 
                 <div className="flex flex-wrap gap-1.5">
                   {t.assigned_courses.length === 0 ? (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-[var(--nx-text-secondary)]">
                       No courses assigned
                     </span>
                   ) : (
                     t.assigned_courses.map((c) => (
                       <span
                         key={c.course_id}
-                        className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold"
+                        className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold"
                       >
                         {c.course_code}
                       </span>
@@ -472,7 +472,7 @@ function AdminTeachersContent() {
                   )}
                 </div>
 
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-[var(--nx-text-secondary)]">
                   Created {new Date(t.created_at).toLocaleDateString()}
                   {t.created_by_name ? ` by ${t.created_by_name}` : ''}
                   {t.approved_by_name ? ` • Approved by ${t.approved_by_name}` : ''}
@@ -485,7 +485,7 @@ function AdminTeachersContent() {
                         type="button"
                         disabled={actingId === t.id}
                         onClick={() => handleDirectAction(t, 'approve')}
-                        className="min-h-10 inline-flex items-center gap-1 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl"
+                        className="min-h-10 inline-flex items-center gap-1 px-3 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                       </button>
@@ -496,7 +496,7 @@ function AdminTeachersContent() {
                           setReasonTarget({ teacher: t, action: 'reject' });
                           setReasonText('');
                         }}
-                        className="min-h-10 inline-flex items-center gap-1 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl"
+                        className="min-h-10 inline-flex items-center gap-1 px-3 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[#F43F5E] text-xs font-semibold rounded-xl"
                       >
                         <XCircle className="w-3.5 h-3.5" /> Reject
                       </button>
@@ -510,7 +510,7 @@ function AdminTeachersContent() {
                         setReasonTarget({ teacher: t, action: 'suspend' });
                         setReasonText('');
                       }}
-                      className="min-h-10 inline-flex items-center gap-1 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl"
+                      className="min-h-10 inline-flex items-center gap-1 px-3 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[#F43F5E] text-xs font-semibold rounded-xl"
                     >
                       <Ban className="w-3.5 h-3.5" /> Suspend
                     </button>
@@ -521,7 +521,7 @@ function AdminTeachersContent() {
                       type="button"
                       disabled={actingId === t.id}
                       onClick={() => handleDirectAction(t, 'activate')}
-                      className="min-h-10 inline-flex items-center gap-1 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-xl"
+                      className="min-h-10 inline-flex items-center gap-1 px-3 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[#10B981] text-xs font-semibold rounded-xl"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" /> Activate
                     </button>
@@ -534,14 +534,14 @@ function AdminTeachersContent() {
                         t.assigned_courses.map((c) => c.course_id)
                       );
                     }}
-                    className="min-h-10 inline-flex items-center gap-1 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                    className="min-h-10 inline-flex items-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                   >
                     <BookOpen className="w-3.5 h-3.5" /> Courses
                   </button>
                   <button
                     type="button"
                     onClick={() => openLogs(t)}
-                    className="min-h-10 inline-flex items-center gap-1 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                    className="min-h-10 inline-flex items-center gap-1 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                   >
                     <History className="w-3.5 h-3.5" /> Logs
                   </button>
@@ -553,7 +553,7 @@ function AdminTeachersContent() {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                <tr className="bg-[var(--nx-elevated)] border-b border-[var(--nx-border)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase">
                   <th className="py-3.5 px-4">Instructor</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4">Assigned Courses</th>
@@ -561,22 +561,22 @@ function AdminTeachersContent() {
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                 {filteredTeachers.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/70">
+                  <tr key={t.id} className="hover:bg-[var(--nx-elevated)]/60">
                     <td className="py-3.5 px-4">
-                      <p className="font-bold text-slate-900">
+                      <p className="font-bold text-[var(--nx-text-primary)]">
                         {t.full_name}{' '}
-                        <span className="font-mono text-xs text-slate-400">
+                        <span className="font-mono text-xs text-[var(--nx-text-secondary)]">
                           #{t.id}
                         </span>
                       </p>
-                      <p className="text-xs text-slate-500">{t.email}</p>
+                      <p className="text-xs text-[var(--nx-text-secondary)]">{t.email}</p>
                     </td>
                     <td className="py-3.5 px-4">
                       <StatusBadge status={t.account_status} />
                       {t.status_reason && (
-                        <p className="text-[11px] text-slate-500 mt-1 max-w-xs">
+                        <p className="text-[11px] text-[var(--nx-text-secondary)] mt-1 max-w-xs">
                           {t.status_reason}
                         </p>
                       )}
@@ -584,14 +584,14 @@ function AdminTeachersContent() {
                     <td className="py-3.5 px-4">
                       <div className="flex flex-wrap gap-1">
                         {t.assigned_courses.length === 0 ? (
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-[var(--nx-text-secondary)]">
                             No courses assigned
                           </span>
                         ) : (
                           t.assigned_courses.map((c) => (
                             <span
                               key={c.course_id}
-                              className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold"
+                              className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold"
                             >
                               {c.course_code}
                             </span>
@@ -599,13 +599,13 @@ function AdminTeachersContent() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-500">
+                    <td className="py-3.5 px-4 text-xs text-[var(--nx-text-secondary)]">
                       <div>
                         Created {new Date(t.created_at).toLocaleDateString()}
                         {t.created_by_name ? ` by ${t.created_by_name}` : ''}
                       </div>
                       {t.approved_by_name && (
-                        <div className="text-emerald-700">
+                        <div className="text-[#10B981]">
                           Approved by {t.approved_by_name}
                         </div>
                       )}
@@ -618,7 +618,7 @@ function AdminTeachersContent() {
                               type="button"
                               disabled={actingId === t.id}
                               onClick={() => handleDirectAction(t, 'approve')}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                             </button>
@@ -629,7 +629,7 @@ function AdminTeachersContent() {
                                 setReasonTarget({ teacher: t, action: 'reject' });
                                 setReasonText('');
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[#F43F5E] text-xs font-semibold rounded-xl"
                             >
                               <XCircle className="w-3.5 h-3.5" /> Reject
                             </button>
@@ -644,7 +644,7 @@ function AdminTeachersContent() {
                               setReasonTarget({ teacher: t, action: 'suspend' });
                               setReasonText('');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[#F43F5E] text-xs font-semibold rounded-xl"
                           >
                             <Ban className="w-3.5 h-3.5" /> Suspend
                           </button>
@@ -656,7 +656,7 @@ function AdminTeachersContent() {
                             type="button"
                             disabled={actingId === t.id}
                             onClick={() => handleDirectAction(t, 'activate')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-xl"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[#10B981] text-xs font-semibold rounded-xl"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Activate
                           </button>
@@ -670,7 +670,7 @@ function AdminTeachersContent() {
                               t.assigned_courses.map((c) => c.course_id)
                             );
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                         >
                           <BookOpen className="w-3.5 h-3.5" /> Courses
                         </button>
@@ -678,7 +678,7 @@ function AdminTeachersContent() {
                         <button
                           type="button"
                           onClick={() => openLogs(t)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl"
                         >
                           <History className="w-3.5 h-3.5" /> Logs
                         </button>
@@ -716,10 +716,10 @@ function AdminTeachersContent() {
                     account_status: m === 'invite' ? 'PENDING' : 'ACTIVE',
                   }))
                 }
-                className={`py-2 px-3 rounded-xl border text-xs font-semibold ${
+                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors ${
                   createForm.mode === m
-                    ? 'bg-indigo-50 border-indigo-600 text-indigo-700'
-                    : 'border-slate-200 text-slate-600'
+                    ? 'bg-[#8B5CF6]/15 border-[#8B5CF6] text-[#A78BFA]'
+                    : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
                 }`}
               >
                 {label}
@@ -728,7 +728,7 @@ function AdminTeachersContent() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
               Full Name *
             </label>
             <input
@@ -738,12 +738,12 @@ function AdminTeachersContent() {
               onChange={(e) =>
                 setCreateForm({ ...createForm, full_name: e.target.value })
               }
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2 rounded-xl text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
               Email Address *
             </label>
             <input
@@ -753,12 +753,12 @@ function AdminTeachersContent() {
               onChange={(e) =>
                 setCreateForm({ ...createForm, email: e.target.value })
               }
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2 rounded-xl text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
               Password (optional — leave blank to auto-generate securely)
             </label>
             <input
@@ -768,12 +768,12 @@ function AdminTeachersContent() {
                 setCreateForm({ ...createForm, password: e.target.value })
               }
               placeholder="Min 8 chars, uppercase, number, special char"
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2 rounded-xl text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
               Initial Account Status
             </label>
             <select
@@ -784,7 +784,7 @@ function AdminTeachersContent() {
                   account_status: e.target.value as 'ACTIVE' | 'PENDING',
                 })
               }
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2 rounded-xl text-sm"
             >
               <option value="ACTIVE">ACTIVE (Can log into Teacher Portal immediately)</option>
               <option value="PENDING">PENDING (Requires Admin approval before login)</option>
@@ -792,16 +792,16 @@ function AdminTeachersContent() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1.5">
               Assign Official Courses
             </label>
-            <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+            <div className="max-h-40 overflow-y-auto bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl p-2.5 space-y-1.5">
               {availableCourses.map((c) => {
                 const checked = createForm.course_ids.includes(c.id);
                 return (
                   <label
                     key={c.id}
-                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"
+                    className="flex items-center gap-2 text-xs text-[var(--nx-text-primary)] cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -816,7 +816,7 @@ function AdminTeachersContent() {
                       }
                       className="checkbox checkbox-xs checkbox-primary"
                     />
-                    <span className="font-semibold">{c.course_code}</span> —{' '}
+                    <span className="font-semibold text-[#A78BFA]">{c.course_code}</span> —{' '}
                     <span className="truncate">{c.title}</span>
                   </label>
                 );
@@ -828,14 +828,14 @@ function AdminTeachersContent() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="px-4 py-2 bg-slate-100 rounded-xl text-sm font-medium text-slate-700"
+              className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm font-medium text-[var(--nx-text-primary)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold disabled:opacity-60"
+              className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-xl text-sm font-semibold disabled:opacity-60 transition-colors"
             >
               {creating ? 'Provisioning...' : 'Create Teacher'}
             </button>
@@ -854,7 +854,7 @@ function AdminTeachersContent() {
         }
       >
         <form onSubmit={handleReasonSubmit} className="space-y-4">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-[var(--nx-text-secondary)]">
             {reasonTarget?.action === 'suspend'
               ? 'Suspending revokes all active sessions immediately and prevents login until reactivated.'
               : 'Rejecting marks the instructor application as rejected and blocks login.'}
@@ -864,20 +864,20 @@ function AdminTeachersContent() {
             value={reasonText}
             onChange={(e) => setReasonText(e.target.value)}
             placeholder="Reason (optional but recommended for audit history)..."
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm"
+            className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setReasonTarget(null)}
-              className="px-4 py-2 bg-slate-100 rounded-xl text-sm font-medium text-slate-700"
+              className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm font-medium text-[var(--nx-text-primary)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={actingId !== null}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold"
+              className="px-4 py-2 bg-[#F43F5E] hover:bg-rose-600 text-white rounded-xl text-sm font-semibold"
             >
               Confirm {reasonTarget?.action === 'suspend' ? 'Suspend' : 'Reject'}
             </button>
@@ -892,13 +892,13 @@ function AdminTeachersContent() {
         title={`Assign Courses — ${coursesTarget?.full_name || ''}`}
       >
         <form onSubmit={handleSaveCourses} className="space-y-4">
-          <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl p-3 space-y-2">
+          <div className="max-h-60 overflow-y-auto bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl p-3 space-y-2">
             {availableCourses.map((c) => {
               const checked = selectedCourseIds.includes(c.id);
               return (
                 <label
                   key={c.id}
-                  className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"
+                  className="flex items-center gap-2 text-xs text-[var(--nx-text-primary)] cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -912,7 +912,7 @@ function AdminTeachersContent() {
                     }
                     className="checkbox checkbox-xs checkbox-primary"
                   />
-                  <strong>{c.course_code}</strong> — {c.title}
+                  <strong className="text-[#A78BFA]">{c.course_code}</strong> — {c.title}
                 </label>
               );
             })}
@@ -921,14 +921,14 @@ function AdminTeachersContent() {
             <button
               type="button"
               onClick={() => setCoursesTarget(null)}
-              className="px-4 py-2 bg-slate-100 rounded-xl text-sm font-medium text-slate-700"
+              className="px-4 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-sm font-medium text-[var(--nx-text-primary)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingCourses}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold"
+              className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-xl text-sm font-semibold transition-colors"
             >
               {savingCourses ? 'Saving...' : 'Save Courses'}
             </button>
@@ -945,7 +945,7 @@ function AdminTeachersContent() {
         {loadingLogs ? (
           <Loader text="Loading audit logs..." />
         ) : logs.length === 0 ? (
-          <p className="text-xs text-slate-500 py-4 text-center">
+          <p className="text-xs text-[var(--nx-text-secondary)] py-4 text-center">
             No audit events recorded yet.
           </p>
         ) : (
@@ -953,17 +953,17 @@ function AdminTeachersContent() {
             {logs.map((l) => (
               <div
                 key={l.id}
-                className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1"
+                className="p-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl text-xs space-y-1"
               >
-                <div className="flex justify-between font-bold text-slate-800">
+                <div className="flex justify-between font-bold text-[var(--nx-text-primary)]">
                   <span>{l.action}</span>
-                  <span className="text-slate-400 font-normal">
+                  <span className="text-[var(--nx-text-secondary)] font-normal">
                     {new Date(l.created_at).toLocaleString()}
                   </span>
                 </div>
-                {l.reason && <p className="text-slate-600">{l.reason}</p>}
+                {l.reason && <p className="text-[var(--nx-text-secondary)]">{l.reason}</p>}
                 {l.actor_name && (
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[var(--nx-text-secondary)]">
                     By {l.actor_name}
                   </p>
                 )}

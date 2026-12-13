@@ -162,17 +162,17 @@ export default function TeacherQuestionsPage() {
   };
 
   const diffBadge = (d: string) => {
-    if (d === 'easy') return 'bg-emerald-50 text-emerald-700';
-    if (d === 'hard') return 'bg-red-50 text-red-700';
-    return 'bg-amber-50 text-amber-700';
+    if (d === 'easy') return 'bg-emerald-500/15 text-[#10B981] border border-emerald-500/30';
+    if (d === 'hard') return 'bg-rose-500/15 text-[#F43F5E] border border-rose-500/30';
+    return 'bg-amber-500/15 text-[#F59E0B] border border-amber-500/30';
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Question Bank</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">Question Bank</h1>
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Build reusable multiple-choice questions organized by course, topic,
             and difficulty
           </p>
@@ -181,20 +181,20 @@ export default function TeacherQuestionsPage() {
           type="button"
           onClick={openCreate}
           disabled={courses.length === 0}
-          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto"
+          className="px-4 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto transition-colors"
         >
           <Plus className="w-4 h-4" />
           Add Question
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-wrap gap-3">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-4 flex flex-wrap gap-3">
         <select
           value={filters.course_id}
           onChange={(e) =>
             setFilters({ ...filters, course_id: e.target.value })
           }
-          className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+          className="nx-input px-3.5 py-2 rounded-xl text-sm"
         >
           <option value="">All Courses</option>
           {courses.map((c) => (
@@ -209,7 +209,7 @@ export default function TeacherQuestionsPage() {
           onChange={(e) =>
             setFilters({ ...filters, difficulty: e.target.value })
           }
-          className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+          className="nx-input px-3.5 py-2 rounded-xl text-sm"
         >
           <option value="">All Difficulties</option>
           <option value="easy">Easy</option>
@@ -222,7 +222,7 @@ export default function TeacherQuestionsPage() {
           value={filters.topic}
           onChange={(e) => setFilters({ ...filters, topic: e.target.value })}
           placeholder="Filter by topic..."
-          className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+          className="nx-input px-3.5 py-2 rounded-xl text-sm"
         />
       </div>
 
@@ -239,12 +239,12 @@ export default function TeacherQuestionsPage() {
           {questions.map((q) => (
             <div
               key={q.id}
-              className="bg-white rounded-2xl border border-slate-200/80 p-5"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                       {q.course_title}
                     </span>
                     <span
@@ -255,12 +255,12 @@ export default function TeacherQuestionsPage() {
                       {q.difficulty}
                     </span>
                     {q.topic && (
-                      <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs">
+                      <span className="px-2 py-0.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] text-xs">
                         {q.topic}
                       </span>
                     )}
                   </div>
-                  <p className="text-base font-medium text-slate-900">
+                  <p className="text-base font-medium text-[var(--nx-text-primary)]">
                     {q.question_text}
                   </p>
 
@@ -279,11 +279,11 @@ export default function TeacherQuestionsPage() {
                           key={opt}
                           className={`px-3 py-1.5 rounded-lg border text-xs ${
                             isCorrect
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold'
-                              : 'border-slate-200 text-slate-600'
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-[#10B981] font-semibold'
+                              : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
                           }`}
                         >
-                          <span className="font-bold mr-1.5">{opt}.</span>
+                          <span className="font-bold mr-1.5 text-[var(--nx-text-primary)]">{opt}.</span>
                           {val}
                         </div>
                       );
@@ -295,14 +295,14 @@ export default function TeacherQuestionsPage() {
                   <button
                     type="button"
                     onClick={() => openEdit(q)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                    className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#A78BFA] hover:bg-[#8B5CF6]/15 transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(q)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                    className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#F43F5E] hover:bg-rose-500/15 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -322,7 +322,7 @@ export default function TeacherQuestionsPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Course *
               </label>
               <select
@@ -331,7 +331,7 @@ export default function TeacherQuestionsPage() {
                 onChange={(e) =>
                   setForm({ ...form, course_id: e.target.value })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -341,7 +341,7 @@ export default function TeacherQuestionsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Topic
               </label>
               <input
@@ -349,13 +349,13 @@ export default function TeacherQuestionsPage() {
                 value={form.topic}
                 onChange={(e) => setForm({ ...form, topic: e.target.value })}
                 placeholder="e.g., Sorting Algorithms"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Question *
             </label>
             <textarea
@@ -365,13 +365,13 @@ export default function TeacherQuestionsPage() {
               onChange={(e) =>
                 setForm({ ...form, question_text: e.target.value })
               }
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3 py-2 rounded-xl text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[var(--nx-text-secondary)] mb-1">
                 Option A *
               </label>
               <input
@@ -379,11 +379,11 @@ export default function TeacherQuestionsPage() {
                 required
                 value={form.option_a}
                 onChange={(e) => setForm({ ...form, option_a: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[var(--nx-text-secondary)] mb-1">
                 Option B *
               </label>
               <input
@@ -391,36 +391,36 @@ export default function TeacherQuestionsPage() {
                 required
                 value={form.option_b}
                 onChange={(e) => setForm({ ...form, option_b: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[var(--nx-text-secondary)] mb-1">
                 Option C
               </label>
               <input
                 type="text"
                 value={form.option_c}
                 onChange={(e) => setForm({ ...form, option_c: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[var(--nx-text-secondary)] mb-1">
                 Option D
               </label>
               <input
                 type="text"
                 value={form.option_d}
                 onChange={(e) => setForm({ ...form, option_d: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Correct Answer *
               </label>
               <select
@@ -431,7 +431,7 @@ export default function TeacherQuestionsPage() {
                     correct_answer: e.target.value as QuestionOption,
                   })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               >
                 <option value="A">Option A</option>
                 <option value="B">Option B</option>
@@ -440,7 +440,7 @@ export default function TeacherQuestionsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Difficulty
               </label>
               <select
@@ -451,7 +451,7 @@ export default function TeacherQuestionsPage() {
                     difficulty: e.target.value as QuestionDifficulty,
                   })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -461,7 +461,7 @@ export default function TeacherQuestionsPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Explanation
             </label>
             <textarea
@@ -471,7 +471,7 @@ export default function TeacherQuestionsPage() {
                 setForm({ ...form, explanation: e.target.value })
               }
               placeholder="Optional explanation shown when results are viewed"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3 py-2 rounded-xl text-sm"
             />
           </div>
 
@@ -479,14 +479,14 @@ export default function TeacherQuestionsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
+              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
             >
               {saving
                 ? 'Saving...'

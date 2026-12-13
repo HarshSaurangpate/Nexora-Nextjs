@@ -145,21 +145,21 @@ export default function TeacherStudentManagementPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
             <Users className="w-3.5 h-3.5" />
             <span>Student Management</span>
             {activeCourseObj?.course_code && (
-              <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
                 {activeCourseObj.course_code}
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
             Student Directory
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             {activeCourseObj
               ? `Viewing students enrolled in ${activeCourseObj.course_code} — ${activeCourseObj.title}`
               : 'View registered students, enrollment relationships, and academic performance across your assigned courses.'}
@@ -175,7 +175,7 @@ export default function TeacherStudentManagementPage() {
               setCourseFilter(e.target.value);
               setPage(1);
             }}
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter directory by assigned course"
           >
             <option value="">All Assigned Courses</option>
@@ -191,77 +191,77 @@ export default function TeacherStudentManagementPage() {
 
       {/* Dashboard Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 uppercase">
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Total Students
             </p>
-            <Users className="w-4 h-4 text-indigo-600" />
+            <Users className="w-4 h-4 text-[#A78BFA]" />
           </div>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
+          <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
             {stats.total_students}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
             Deduplicated across selected scope
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 uppercase">
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Active Students
             </p>
-            <UserCheck className="w-4 h-4 text-emerald-600" />
+            <UserCheck className="w-4 h-4 text-[#10B981]" />
           </div>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">
+          <p className="text-2xl font-bold text-[#10B981] mt-1">
             {stats.active_students}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
             Email verified accounts
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 uppercase">
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Assigned Courses
             </p>
-            <BookOpen className="w-4 h-4 text-purple-600" />
+            <BookOpen className="w-4 h-4 text-[#22D3EE]" />
           </div>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
+          <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
             {stats.total_assigned_courses}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
             Official courses you teach
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 uppercase">
+            <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Course Enrollments
             </p>
-            <Layers className="w-4 h-4 text-amber-600" />
+            <Layers className="w-4 h-4 text-[#F59E0B]" />
           </div>
-          <p className="text-2xl font-bold text-indigo-600 mt-1">
+          <p className="text-2xl font-bold text-[#A78BFA] mt-1">
             {stats.total_enrollments}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
             Active enrollments in scope
           </p>
         </div>
       </div>
 
       {/* Search, Status & Sort Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by student name, ID, or email..."
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="nx-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm"
           />
         </div>
 
@@ -275,7 +275,7 @@ export default function TeacherStudentManagementPage() {
               );
               setPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700"
+            className="nx-input px-3 py-2 rounded-xl text-xs font-semibold"
             aria-label="Filter by account status"
           >
             <option value="all">All Account Statuses</option>
@@ -292,7 +292,7 @@ export default function TeacherStudentManagementPage() {
               );
               setPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700"
+            className="nx-input px-3 py-2 rounded-xl text-xs font-semibold"
             aria-label="Sort students"
           >
             <option value="newest">Newest Enrolled</option>
@@ -307,7 +307,7 @@ export default function TeacherStudentManagementPage() {
       {loading ? (
         <Loader text="Loading enrolled students..." />
       ) : errorMsg ? (
-        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">
+        <div className="bg-rose-500/15 border border-rose-500/30 rounded-2xl p-6 text-center text-sm text-[#F43F5E]">
           {errorMsg}
         </div>
       ) : students.length === 0 ? (
@@ -321,8 +321,8 @@ export default function TeacherStudentManagementPage() {
           }
         />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-          <div className="md:hidden divide-y divide-slate-100">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl overflow-hidden">
+          <div className="md:hidden divide-y divide-[var(--nx-border)]">
             {students.map((st) => {
               const avatarSrc = getFileUrl(st.avatar_url);
               const enrollDate = st.latest_enrolled_at || st.first_enrolled_at;
@@ -335,28 +335,28 @@ export default function TeacherStudentManagementPage() {
                         <img
                           src={avatarSrc}
                           alt={st.full_name}
-                          className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                          className="w-10 h-10 rounded-full object-cover border border-[var(--nx-border)] shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/20 text-[#A78BFA] border border-[#8B5CF6]/30 font-bold text-xs flex items-center justify-center shrink-0">
                           {getInitials(st.full_name)}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-slate-900 truncate">
+                        <p className="font-bold text-sm text-[var(--nx-text-primary)] truncate">
                           {st.full_name}
                         </p>
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-[var(--nx-text-secondary)] truncate">
                           #{st.id} • {st.email}
                         </p>
                       </div>
                     </div>
                     {st.is_email_verified ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold shrink-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-[11px] font-semibold shrink-0">
                         Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold shrink-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-[#F59E0B] border border-amber-500/30 text-[11px] font-semibold shrink-0">
                         Pending
                       </span>
                     )}
@@ -366,16 +366,16 @@ export default function TeacherStudentManagementPage() {
                     {st.enrolled_courses.map((c) => (
                       <span
                         key={c.course_id}
-                        className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold"
+                        className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-[11px] font-semibold"
                       >
                         {c.course_code}
                       </span>
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
                     <span>
-                      Assignments: <strong>{st.submitted_assignments}/{st.total_assignments}</strong> • Quizzes: {st.completed_quizzes} • Att: {st.attendance_percentage !== null ? `${st.attendance_percentage}%` : 'N/A'}
+                      Assignments: <strong className="text-[var(--nx-text-primary)]">{st.submitted_assignments}/{st.total_assignments}</strong> • Quizzes: {st.completed_quizzes} • Att: {st.attendance_percentage !== null ? `${st.attendance_percentage}%` : 'N/A'}
                     </span>
                     <span>
                       {enrollDate
@@ -387,13 +387,13 @@ export default function TeacherStudentManagementPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href={`/teacher/students/${st.id}${courseFilter ? `?course_id=${courseFilter}` : ''}`}
-                      className="min-h-10 inline-flex items-center justify-center gap-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                      className="min-h-10 inline-flex items-center justify-center gap-1.5 px-3 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" /> Profile
                     </Link>
                     <Link
                       href={`/teacher/students/${st.id}?tab=assignments${courseFilter ? `&course_id=${courseFilter}` : ''}`}
-                      className="min-h-10 inline-flex items-center justify-center gap-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                      className="min-h-10 inline-flex items-center justify-center gap-1.5 px-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
                     >
                       <GraduationCap className="w-3.5 h-3.5" /> Records
                     </Link>
@@ -406,7 +406,7 @@ export default function TeacherStudentManagementPage() {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <tr className="bg-[var(--nx-elevated)] border-b border-[var(--nx-border)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase tracking-wider">
                   <th className="py-3.5 px-4">Student</th>
                   <th className="py-3.5 px-4">Student ID</th>
                   <th className="py-3.5 px-4">Enrolled Courses</th>
@@ -416,12 +416,12 @@ export default function TeacherStudentManagementPage() {
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                 {students.map((st) => {
                   const avatarSrc = getFileUrl(st.avatar_url);
                   const enrollDate = st.latest_enrolled_at || st.first_enrolled_at;
                   return (
-                    <tr key={st.id} className="hover:bg-slate-50/70">
+                    <tr key={st.id} className="hover:bg-[var(--nx-elevated)]/60">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
                           {avatarSrc ? (
@@ -429,25 +429,25 @@ export default function TeacherStudentManagementPage() {
                             <img
                               src={avatarSrc}
                               alt={st.full_name}
-                              className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                              className="w-10 h-10 rounded-full object-cover border border-[var(--nx-border)] shrink-0"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/20 text-[#A78BFA] border border-[#8B5CF6]/30 font-bold text-xs flex items-center justify-center shrink-0">
                               {getInitials(st.full_name)}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900 truncate">
+                            <p className="font-bold text-[var(--nx-text-primary)] truncate">
                               {st.full_name}
                             </p>
-                            <p className="text-xs text-slate-500 truncate">
+                            <p className="text-xs text-[var(--nx-text-secondary)] truncate">
                               {st.email}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">
+                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[var(--nx-text-primary)]">
                         #{st.id}
                       </td>
 
@@ -457,7 +457,7 @@ export default function TeacherStudentManagementPage() {
                             <span
                               key={c.course_id}
                               title={c.title}
-                              className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold"
+                              className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold"
                             >
                               {c.course_code}
                             </span>
@@ -465,20 +465,20 @@ export default function TeacherStudentManagementPage() {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-xs text-[var(--nx-text-secondary)] whitespace-nowrap">
                         {enrollDate
                           ? new Date(enrollDate).toLocaleDateString()
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-slate-600">
+                      <td className="py-3.5 px-4 text-xs text-[var(--nx-text-secondary)]">
                         <div>
                           Assignments:{' '}
-                          <strong>
+                          <strong className="text-[var(--nx-text-primary)]">
                             {st.submitted_assignments}/{st.total_assignments}
                           </strong>
                         </div>
-                        <div className="text-slate-400">
+                        <div className="text-[var(--nx-text-secondary)]">
                           Quizzes: {st.completed_quizzes} • Att:{' '}
                           {st.attendance_percentage !== null
                             ? `${st.attendance_percentage}%`
@@ -488,11 +488,11 @@ export default function TeacherStudentManagementPage() {
 
                       <td className="py-3.5 px-4">
                         {st.is_email_verified ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-xs font-semibold">
                             <ShieldCheck className="w-3.5 h-3.5" /> Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-[#F59E0B] border border-amber-500/30 text-xs font-semibold">
                             <Clock className="w-3.5 h-3.5" /> Pending
                           </span>
                         )}
@@ -502,13 +502,13 @@ export default function TeacherStudentManagementPage() {
                         <div className="inline-flex items-center gap-2 justify-end">
                           <Link
                             href={`/teacher/students/${st.id}${courseFilter ? `?course_id=${courseFilter}` : ''}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" /> Profile
                           </Link>
                           <Link
                             href={`/teacher/students/${st.id}?tab=assignments${courseFilter ? `&course_id=${courseFilter}` : ''}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
                           >
                             <GraduationCap className="w-3.5 h-3.5" /> Records
                           </Link>
@@ -522,11 +522,11 @@ export default function TeacherStudentManagementPage() {
           </div>
 
           {/* Server-Side Pagination */}
-          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="px-4 py-3 border-t border-[var(--nx-border)] bg-[var(--nx-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
             <span>
-              Page <strong>{pagination.page}</strong> of{' '}
-              <strong>{pagination.total_pages}</strong> •{' '}
-              <strong>{pagination.total}</strong> student
+              Page <strong className="text-[var(--nx-text-primary)]">{pagination.page}</strong> of{' '}
+              <strong className="text-[var(--nx-text-primary)]">{pagination.total_pages}</strong> •{' '}
+              <strong className="text-[var(--nx-text-primary)]">{pagination.total}</strong> student
               {pagination.total === 1 ? '' : 's'}
             </span>
             <div className="inline-flex items-center gap-2">
@@ -537,7 +537,7 @@ export default function TeacherStudentManagementPage() {
                   setLoading(true);
                   setPage((p) => Math.max(1, p - 1));
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-semibold hover:bg-slate-100 disabled:opacity-40"
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-xl font-semibold text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 disabled:opacity-40"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Previous
               </button>
@@ -548,7 +548,7 @@ export default function TeacherStudentManagementPage() {
                   setLoading(true);
                   setPage((p) => Math.min(pagination.total_pages, p + 1));
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-semibold hover:bg-slate-100 disabled:opacity-40"
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-xl font-semibold text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 disabled:opacity-40"
               >
                 Next <ChevronRight className="w-3.5 h-3.5" />
               </button>

@@ -206,11 +206,11 @@ export default function TeacherCourseDetailsPage() {
   if (loading) return <Loader text="Loading course details..." />;
   if (!course) {
     return (
-      <div className="text-center py-12">
-        <p className="text-slate-600">Course not found.</p>
+      <div className="text-center py-12 bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)]">
+        <p className="text-[var(--nx-text-secondary)]">Course not found.</p>
         <Link
           href="/teacher/courses"
-          className="text-indigo-600 text-sm font-medium mt-2 inline-block"
+          className="text-[#22D3EE] text-sm font-medium mt-2 inline-block hover:underline"
         >
           Back to Courses
         </Link>
@@ -224,51 +224,51 @@ export default function TeacherCourseDetailsPage() {
     <div className="space-y-6">
       <Link
         href="/teacher/courses"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Courses
       </Link>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden">
         <div className="p-6 sm:p-8 flex flex-col md:flex-row gap-6">
-          <div className="w-full md:w-56 h-36 rounded-xl bg-indigo-50 overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-full md:w-56 h-36 rounded-xl bg-white/95 border border-[var(--nx-border)] p-3 overflow-hidden flex items-center justify-center shrink-0">
             {course.thumbnail_url ? (
               <img
                 src={getFileUrl(course.thumbnail_url) || ''}
                 alt={course.title}
-                className="w-full h-full object-cover"
+                className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-12 h-12 text-indigo-300" />
+              <BookOpen className="w-12 h-12 text-[#8B5CF6]" />
             )}
           </div>
 
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                 {course.course_code}
               </span>
               {course.category && (
-                <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
+                <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)] text-xs font-medium">
                   {course.category}
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
               {course.title}
             </h1>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+            <p className="text-sm text-[var(--nx-text-secondary)] mt-2 leading-relaxed">
               {course.description || 'No description provided.'}
             </p>
-            <div className="flex flex-wrap items-center gap-5 mt-4 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-5 mt-4 text-xs text-[var(--nx-text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-slate-400" />
+                <Users className="w-4 h-4 text-[#22D3EE]" />
                 {students.length} Enrolled Students
               </span>
               {course.created_at && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-slate-400" />
+                  <Calendar className="w-4 h-4 text-[var(--nx-text-secondary)]" />
                   Created {new Date(course.created_at).toLocaleDateString()}
                 </span>
               )}
@@ -278,21 +278,21 @@ export default function TeacherCourseDetailsPage() {
       </div>
 
       {/* Course Modules & Syllabus */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-indigo-600" />
+            <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#A78BFA]" />
               Course Modules & Syllabus ({modules.length})
             </h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--nx-text-secondary)]">
               Define structured modules and syllabus topics for students
             </p>
           </div>
           <button
             type="button"
             onClick={openCreateMod}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 self-start sm:self-auto"
+            className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 self-start sm:self-auto transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add Module
@@ -300,7 +300,7 @@ export default function TeacherCourseDetailsPage() {
         </div>
 
         {modules.length === 0 ? (
-          <div className="text-center py-8 text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">
+          <div className="text-center py-8 text-sm text-[var(--nx-text-secondary)] border border-dashed border-[var(--nx-border)] rounded-xl">
             No modules added yet. Click &ldquo;Add Module&rdquo; to add the
             syllabus.
           </div>
@@ -309,20 +309,20 @@ export default function TeacherCourseDetailsPage() {
             {modules.map((mod) => (
               <div
                 key={mod.id}
-                className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/40 space-y-2"
+                className="p-4 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] space-y-2"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {mod.module_number}
                     </span>
                     <div>
-                      <h3 className="text-sm font-semibold text-slate-900">
+                      <h3 className="text-sm font-semibold text-[var(--nx-text-primary)]">
                         {mod.title}
                       </h3>
                       {mod.duration_hours && (
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                          <Clock className="w-3 h-3 text-indigo-500" />
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--nx-text-secondary)]">
+                          <Clock className="w-3 h-3 text-[#22D3EE]" />
                           {mod.duration_hours}
                         </span>
                       )}
@@ -332,7 +332,7 @@ export default function TeacherCourseDetailsPage() {
                     <button
                       type="button"
                       onClick={() => openEditMod(mod)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#A78BFA] hover:bg-[#8B5CF6]/15 transition-colors"
                       title="Edit module"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -340,14 +340,14 @@ export default function TeacherCourseDetailsPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteModTarget(mod)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#F43F5E] hover:bg-rose-500/15 transition-colors"
                       title="Delete module"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-slate-600 whitespace-pre-line pl-11 leading-relaxed">
+                <p className="text-xs text-[var(--nx-text-secondary)] whitespace-pre-line pl-11 leading-relaxed">
                   {mod.syllabus_content}
                 </p>
               </div>
@@ -357,13 +357,13 @@ export default function TeacherCourseDetailsPage() {
       </div>
 
       {/* Add Student + Enrolled Students */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-[var(--nx-text-primary)]">
               Enrolled Students
             </h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--nx-text-secondary)]">
               Add students by email or manage current roster
             </p>
           </div>
@@ -373,20 +373,20 @@ export default function TeacherCourseDetailsPage() {
             className="flex flex-col sm:flex-row gap-2 w-full md:w-auto"
           >
             <div className="relative flex-1 min-w-0 md:w-64">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-[var(--nx-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 value={studentEmail}
                 onChange={(e) => setStudentEmail(e.target.value)}
-                placeholder="student@edusphere.com"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                placeholder="student@nexora.edu"
+                className="nx-input w-full pl-9 pr-3 py-2.5 rounded-xl text-sm"
               />
             </div>
             <button
               type="submit"
               disabled={adding}
-              className="px-4 min-h-11 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+              className="px-4 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60 transition-colors"
             >
               <UserPlus className="w-4 h-4" />
               {adding ? 'Adding...' : 'Add Student'}
@@ -395,30 +395,30 @@ export default function TeacherCourseDetailsPage() {
         </div>
 
         {students.length === 0 ? (
-          <div className="text-center py-10 text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">
+          <div className="text-center py-10 text-sm text-[var(--nx-text-secondary)] border border-dashed border-[var(--nx-border)] rounded-xl">
             No students enrolled in this course yet.
           </div>
         ) : (
           <>
-            <div className="md:hidden divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+            <div className="md:hidden divide-y divide-[var(--nx-border)] border border-[var(--nx-border)] rounded-xl overflow-hidden">
               {students.map((st) => (
                 <div
                   key={st.id}
-                  className="p-3.5 flex items-center justify-between gap-3 bg-white"
+                  className="p-3.5 flex items-center justify-between gap-3 bg-[var(--nx-elevated)]"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-slate-900 truncate">
+                    <p className="font-semibold text-sm text-[var(--nx-text-primary)] truncate">
                       {st.full_name}
                     </p>
-                    <p className="text-xs text-slate-500 truncate">{st.email}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-xs text-[var(--nx-text-secondary)] truncate">{st.email}</p>
+                    <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
                       Enrolled {new Date(st.enrolled_at).toLocaleDateString()}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setRemoveTarget(st)}
-                    className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
+                    className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-[var(--nx-text-secondary)] hover:text-[#F43F5E] hover:bg-rose-500/15 transition-colors shrink-0"
                     title="Remove student"
                     aria-label={`Remove ${st.full_name}`}
                   >
@@ -431,28 +431,28 @@ export default function TeacherCourseDetailsPage() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                <tr className="border-b border-[var(--nx-border)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase">
                   <th className="py-3 px-4">Student</th>
                   <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Enrolled Date</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                 {students.map((st) => (
-                  <tr key={st.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-medium text-slate-800">
+                  <tr key={st.id} className="hover:bg-[var(--nx-elevated)]/60">
+                    <td className="py-3 px-4 font-medium text-[var(--nx-text-primary)]">
                       {st.full_name}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">{st.email}</td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3 px-4 text-[var(--nx-text-secondary)]">{st.email}</td>
+                    <td className="py-3 px-4 text-[var(--nx-text-secondary)]">
                       {new Date(st.enrolled_at).toLocaleDateString()}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => setRemoveTarget(st)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#F43F5E] hover:bg-rose-500/15 transition-colors"
                         title="Remove student"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -486,7 +486,7 @@ export default function TeacherCourseDetailsPage() {
         <form onSubmit={handleSaveMod} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Module # *
               </label>
               <input
@@ -497,11 +497,11 @@ export default function TeacherCourseDetailsPage() {
                 onChange={(e) =>
                   setModForm({ ...modForm, module_number: e.target.value })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
                 Duration (optional)
               </label>
               <input
@@ -511,13 +511,13 @@ export default function TeacherCourseDetailsPage() {
                   setModForm({ ...modForm, duration_hours: e.target.value })
                 }
                 placeholder="e.g., 60 Hours"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="nx-input w-full px-3 py-2 rounded-xl text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Module Title *
             </label>
             <input
@@ -528,12 +528,12 @@ export default function TeacherCourseDetailsPage() {
                 setModForm({ ...modForm, title: e.target.value })
               }
               placeholder="e.g., Android Programming"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Syllabus Topics *
             </label>
             <textarea
@@ -544,7 +544,7 @@ export default function TeacherCourseDetailsPage() {
                 setModForm({ ...modForm, syllabus_content: e.target.value })
               }
               placeholder="Enter topics and subtopics covered in this module..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
             />
           </div>
 
@@ -552,14 +552,14 @@ export default function TeacherCourseDetailsPage() {
             <button
               type="button"
               onClick={() => setModModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl"
+              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingMod}
-              className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
             >
               {savingMod
                 ? 'Saving...'
