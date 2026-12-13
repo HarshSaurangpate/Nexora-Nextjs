@@ -94,7 +94,7 @@ export const adminCreateTeacherSchema = z.object({
   email: emailSchema,
   password: strongPasswordSchema.optional(),
   mode: z.enum(['create', 'invite']).optional().default('create'),
-  account_status: z.enum(['ACTIVE', 'PENDING']).optional().default('ACTIVE'),
+  account_status: z.enum(['ACTIVE', 'PENDING']).optional(),
   course_ids: z.array(z.coerce.number().int().positive()).optional().default([]),
 });
 

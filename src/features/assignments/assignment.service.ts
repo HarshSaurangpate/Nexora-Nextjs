@@ -52,12 +52,14 @@ export const assignmentService = {
           403
         );
       }
+    } else {
+      throw new AppError('Access denied', 403);
     }
 
-    const subjects = await assignmentRepository.getSubjectsWithStats(
-      courseId,
-      user
-    );
+    const subjects = await assignmentRepository.getSubjectsWithStats(courseId, {
+      id: user.id,
+      role: user.role,
+    });
     return {
       course: {
         id: course.id,

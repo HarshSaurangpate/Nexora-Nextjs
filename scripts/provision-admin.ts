@@ -1,3 +1,4 @@
+import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool } from '../src/lib/db/pool';
 import { hashPassword, validatePasswordStrength } from '../src/lib/auth/password';
 import { ensureAuthRbacSchema } from '../src/features/auth/rbac.schema';
@@ -20,7 +21,7 @@ async function main() {
     process.exit(1);
   }
 
-  const [existingRows] = await pool.query<Array<{ id: number; email: string }>>(
+  const [existingRows] = await pool.query<RowDataPacket[]>(
     'SELECT id, email FROM users WHERE email = ? LIMIT 1',
     [email]
   );
@@ -43,13 +44,13 @@ async function main() {
   }
 
   const hashed = await hashPassword(password);
-  const [res] = await pool.query<{ insertId: number }>(
+  const [res] = await pool.query<ResultSetHeader>(
     `INSERT INTO users (full_name, email, password, role, is_email_verified, account_status, token_version)
      VALUES (?, ?, ?, 'admin', 1, 'ACTIVE', 1)`,
     [fullName, email, hashed]
   );
 
-  console.log(`Created admin user ${email} (id=${(res as { insertId: number }).insertId}).`);
+  console.log(`Created admin user ${email} (id=${res.insertId}).`);
   await pool.end();
 }
 

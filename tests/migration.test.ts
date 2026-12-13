@@ -3379,6 +3379,8 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
   const origFindCourse = courseRepository.findById;
   const origFindAllCourses = courseRepository.findAll;
   const origCourseDash = dashboardRepository.getTeacherCourseDashboardData;
+  const origFindVerifiedByToken = otpRepository.findVerifiedByToken;
+  const origMarkOtpUsed = otpRepository.markUsed;
 
   const users = new Map<
     number,
@@ -3490,11 +3492,24 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
         total_students: 5,
         total_assignments: 2,
         pending_submissions: 1,
+        evaluated_submissions: 4,
         upcoming_quizzes: 1,
-        attendance_percentage: 90,
-        total_attendance_records: 10,
-        present_attendance_records: 9,
+        total_quizzes: 2,
+        total_modules: 6,
         total_materials: 2,
+        attendance_rate: 90,
+        attendance_records: 10,
+        course_progress: 50,
+      },
+      attendance_stats: { total: 10, present: 9, late: 0, absent: 1, rate: 90 },
+      attendance_chart: [
+        { name: 'Present', value: 9 },
+        { name: 'Late', value: 0 },
+        { name: 'Absent', value: 1 },
+      ],
+      course_progress: {
+        total_modules: 6,
+        total_assignments: 2,
         evaluated_submissions: 4,
         total_submitted: 5,
         total_expected_submissions: 10,
@@ -3570,11 +3585,49 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
       return (await adminTeachersRepository.findTeacherById(teacherId))!;
     };
 
-    // TEST 1: Register a new student -> role is automatically 'student' & status 'ACTIVE'
     const vToken1 = signShortLivedToken(
-      { purpose: 'signup_email_verification', email: 'new.student@edusphere.com' },
+      { email: 'new.student@edusphere.com', purpose: 'register', otpId: 1 },
       '10m'
     );
+    const vToken2 = signShortLivedToken(
+      { email: 'escalate@edusphere.com', purpose: 'register', otpId: 2 },
+      '10m'
+    );
+    otpRepository.findVerifiedByToken = async (email, purpose, token) => {
+      if (purpose !== 'register') return null;
+      if (email === 'new.student@edusphere.com' && token === vToken1) {
+        return {
+          id: 1,
+          email,
+          purpose,
+          otp_hash: 'mock',
+          expires_at: new Date(Date.now() + 60000),
+          attempts: 0,
+          verified_at: new Date(),
+          used_at: null,
+          verification_token: vToken1,
+          created_at: new Date(),
+        };
+      }
+      if (email === 'escalate@edusphere.com' && token === vToken2) {
+        return {
+          id: 2,
+          email,
+          purpose,
+          otp_hash: 'mock',
+          expires_at: new Date(Date.now() + 60000),
+          attempts: 0,
+          verified_at: new Date(),
+          used_at: null,
+          verification_token: vToken2,
+          created_at: new Date(),
+        };
+      }
+      return null;
+    };
+    otpRepository.markUsed = async () => {};
+
+    // TEST 1: Register a new student -> role is automatically 'student' & status 'ACTIVE'
     const regRes1 = await registerRoute(
       new NextRequest('http://localhost:3000/api/auth/register', {
         method: 'POST',
@@ -3583,6 +3636,7 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
           full_name: 'New Student',
           email: 'new.student@edusphere.com',
           password: 'Password@123',
+          confirm_password: 'Password@123',
           verification_token: vToken1,
         }),
       })
@@ -3595,10 +3649,6 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
     assert.equal(regBody1.data.user.account_status, 'ACTIVE');
 
     // TEST 2: Send a registration request containing role='teacher' or role='admin' -> user MUST still be created as 'student'
-    const vToken2 = signShortLivedToken(
-      { purpose: 'signup_email_verification', email: 'escalate@edusphere.com' },
-      '10m'
-    );
     const regRes2 = await registerRoute(
       new NextRequest('http://localhost:3000/api/auth/register', {
         method: 'POST',
@@ -3607,6 +3657,7 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
           full_name: 'Attacker Student',
           email: 'escalate@edusphere.com',
           password: 'Password@123',
+          confirm_password: 'Password@123',
           role: 'teacher',
           verification_token: vToken2,
         }),
@@ -3630,7 +3681,7 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
       })
     );
     assert.equal(mwTeacherRes.status, 307);
-    assert.ok(mwTeacherRes.headers.get('location')?.endsWith('/student/dashboard'));
+    assert.ok(mwTeacherRes.headers.get('location')?.endsWith('/student/select-course'));
 
     const mwAdminRes = await middleware(
       new NextRequest('http://localhost:3000/admin/teachers', {
@@ -3638,7 +3689,7 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
       })
     );
     assert.equal(mwAdminRes.status, 307);
-    assert.ok(mwAdminRes.headers.get('location')?.endsWith('/student/dashboard'));
+    assert.ok(mwAdminRes.headers.get('location')?.endsWith('/student/select-course'));
 
     // TEST 4: Student calling Teacher API (/api/teacher/courses) -> HTTP 403 Forbidden
     const teacherApiAsStudent = await getTeacherAssignedCourses(
@@ -3655,6 +3706,8 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
         method: 'PUT',
         headers: {
           cookie: `edusphere_token=${studentJwt}`,
+          host: 'localhost:3000',
+          Origin: 'http://localhost:3000',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ full_name: 'Hack', role: 'teacher' }),
@@ -3721,6 +3774,8 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
         method: 'POST',
         headers: {
           cookie: `edusphere_token=${adminJwt}`,
+          host: 'localhost:3000',
+          Origin: 'http://localhost:3000',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -3759,6 +3814,8 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
         method: 'POST',
         headers: {
           cookie: `edusphere_token=${adminJwt}`,
+          host: 'localhost:3000',
+          Origin: 'http://localhost:3000',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ reason: 'Verified faculty' }),
@@ -3779,6 +3836,8 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
         method: 'POST',
         headers: {
           cookie: `edusphere_token=${adminJwt}`,
+          host: 'localhost:3000',
+          Origin: 'http://localhost:3000',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ reason: 'Policy violation' }),
@@ -3806,5 +3865,7 @@ test('Phase 9 RBAC Security Suite: enforces student-only signup, role escalation
     courseRepository.findById = origFindCourse;
     courseRepository.findAll = origFindAllCourses;
     dashboardRepository.getTeacherCourseDashboardData = origCourseDash;
+    otpRepository.findVerifiedByToken = origFindVerifiedByToken;
+    otpRepository.markUsed = origMarkOtpUsed;
   }
 });
