@@ -338,7 +338,7 @@ test('Quiz grading calculates marks strictly on backend inside a transaction', a
   const origFindQuiz = quizRepository.findById;
   const origGetAttempt = quizRepository.getAttempt;
   const origGetQuizQuestions = quizRepository.getQuizQuestions;
-  const origGetConn = pool.getConnection;
+  const origConnect = pool.connect;
 
   const queries: Array<{ sql: string; params: unknown }> = [];
   let committed = false;
@@ -394,18 +394,20 @@ test('Quiz grading calculates marks strictly on backend inside a transaction', a
         marks: 5,
       },
     ];
-    pool.getConnection = (async () => ({
-      beginTransaction: async () => {},
-      query: async (sql: string, params: unknown) => {
+    pool.connect = (async () => ({
+      query: async (sql: string, params?: unknown) => {
+        if (sql === 'BEGIN' || sql === 'ROLLBACK') {
+          return { rows: [], rowCount: 0 };
+        }
+        if (sql === 'COMMIT') {
+          committed = true;
+          return { rows: [], rowCount: 0 };
+        }
         queries.push({ sql, params });
-        return [{}];
+        return { rows: [], rowCount: 1 };
       },
-      commit: async () => {
-        committed = true;
-      },
-      rollback: async () => {},
       release: () => {},
-    })) as unknown as typeof pool.getConnection;
+    })) as unknown as typeof pool.connect;
 
     const result = await quizService.submitQuiz(7, 3, [
       { question_id: 101, selected_answer: 'B' },
@@ -420,7 +422,7 @@ test('Quiz grading calculates marks strictly on backend inside a transaction', a
     quizRepository.findById = origFindQuiz;
     quizRepository.getAttempt = origGetAttempt;
     quizRepository.getQuizQuestions = origGetQuizQuestions;
-    pool.getConnection = origGetConn;
+    pool.connect = origConnect;
   }
 });
 

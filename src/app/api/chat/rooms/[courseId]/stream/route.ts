@@ -59,6 +59,7 @@ export async function GET(
 
         const unsubscribe = subscribeCourseChatEvents(parsedCourseId, safeSend);
 
+        const pollIntervalMs = process.env.VERCEL ? 4000 : 12000;
         const heartbeatTimer = setInterval(async () => {
           sendKeepAlive();
           if (closed) return;
@@ -82,7 +83,7 @@ export async function GET(
           } catch {
             // ignore transient heartbeat failure
           }
-        }, 20000);
+        }, pollIntervalMs);
 
         cleanup = () => {
           if (closed) return;

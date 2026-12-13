@@ -13,7 +13,10 @@ export function getSupabaseUrl(): string | null {
 }
 
 export function getSupabaseServiceRoleKey(): string | null {
-  const raw = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+  const raw =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    '';
   return raw || null;
 }
 
