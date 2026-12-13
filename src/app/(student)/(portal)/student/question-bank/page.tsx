@@ -364,20 +364,20 @@ function QuestionBankPageContent() {
       />
 
       {accessError ? (
-        <div className="bg-white rounded-2xl border border-red-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[var(--nx-card)] rounded-2xl border border-rose-500/30 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-[#F43F5E] shrink-0 mt-0.5" />
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-[var(--nx-text-primary)]">
                 Course Access Restricted
               </h2>
-              <p className="text-sm text-slate-600 mt-0.5">{accessError}</p>
+              <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">{accessError}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => handleSelectCourse(String(courses[0].id))}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto"
+            className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto transition-colors"
           >
             Open My Enrolled Course
           </button>
@@ -386,23 +386,23 @@ function QuestionBankPageContent() {
         <>
           {/* Subject Picker from Course Module Syllabus */}
           {subjects.length > 0 && !showHistory && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-3">
+            <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-indigo-600" />
+                  <h2 className="text-sm font-bold text-[var(--nx-text-primary)] flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-[#22D3EE]" />
                     Select Subject (Course Syllabus Modules)
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5">
                     Choose a subject below to view questions or insert a{' '}
-                    <code>.txt</code> question set into that subject.
+                    <code className="text-[#22D3EE]">.txt</code> question set into that subject.
                   </p>
                 </div>
                 {activeSubjectObj && (
                   <button
                     type="button"
                     onClick={() => setUploadOpen(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Insert into {activeSubjectObj.title.split(':')[0]}
@@ -416,14 +416,14 @@ function QuestionBankPageContent() {
                   onClick={() => handleSelectSubject('')}
                   className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                     !selectedModuleId
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-500/20'
-                      : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-50'
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[var(--nx-text-primary)] ring-1 ring-[#8B5CF6]/30'
+                      : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#8B5CF6]/40 hover:text-[var(--nx-text-primary)]'
                   }`}
                 >
                   <span className="text-xs font-semibold">
                     All Syllabus Subjects
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-700">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--nx-card)] border border-[var(--nx-border)] text-[11px] font-bold text-[var(--nx-text-primary)]">
                     {subjects.reduce(
                       (sum, s) => sum + Number(s.question_count || 0),
                       0
@@ -441,8 +441,8 @@ function QuestionBankPageContent() {
                       onClick={() => handleSelectSubject(String(subj.id))}
                       className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-500/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[var(--nx-text-primary)] ring-1 ring-[#8B5CF6]/30'
+                          : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#8B5CF6]/40 hover:text-[var(--nx-text-primary)]'
                       }`}
                     >
                       <span className="text-xs font-semibold truncate">
@@ -451,8 +451,8 @@ function QuestionBankPageContent() {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
                           subj.question_count > 0
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-500'
+                            ? 'bg-emerald-500/15 text-[#10B981] border border-emerald-500/30'
+                            : 'bg-[var(--nx-card)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)]'
                         }`}
                       >
                         {subj.question_count} Qs
@@ -467,12 +467,12 @@ function QuestionBankPageContent() {
           <QuestionBankStats stats={stats} />
 
           {showHistory ? (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+            <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 space-y-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-[var(--nx-text-primary)]">
                   My Quiz Attempts ({attempts.length})
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--nx-text-secondary)]">
                   Click &ldquo;View Review&rdquo; on any attempt to inspect your
                   answers and explanations.
                 </p>
@@ -492,26 +492,26 @@ function QuestionBankPageContent() {
                     {attempts.map((att) => (
                       <div
                         key={att.id}
-                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
+                        className="p-4 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] space-y-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="font-semibold text-sm text-slate-900 capitalize block">
+                            <span className="font-semibold text-sm text-[var(--nx-text-primary)] capitalize block">
                               {att.quiz_mode} Quiz
                             </span>
                             {(att.subject_title || att.set_title) && (
-                              <span className="block text-xs text-slate-500 mt-0.5 break-words">
+                              <span className="block text-xs text-[var(--nx-text-secondary)] mt-0.5 break-words">
                                 {att.subject_title || att.set_title}
                               </span>
                             )}
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold shrink-0">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-xs font-semibold shrink-0">
                             {Number(att.percentage).toFixed(0)}%
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                          <span className="font-semibold text-indigo-600">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
+                          <span className="font-semibold text-[#A78BFA]">
                             Score: {att.score} / {att.total_questions}
                           </span>
                           <span className="inline-flex items-center gap-1">
@@ -527,7 +527,7 @@ function QuestionBankPageContent() {
 
                         <Link
                           href={`/student/question-bank/attempts/${att.id}`}
-                          className="w-full min-h-10 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                          className="w-full min-h-10 px-3 rounded-xl bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           View Review
@@ -539,7 +539,7 @@ function QuestionBankPageContent() {
                   <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                      <tr className="border-b border-[var(--nx-border)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase">
                         <th className="py-3 px-4">Mode / Subject</th>
                         <th className="py-3 px-4">Score</th>
                         <th className="py-3 px-4">Percentage</th>
@@ -548,34 +548,34 @@ function QuestionBankPageContent() {
                         <th className="py-3 px-4 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-sm">
+                    <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                       {attempts.map((att) => (
-                        <tr key={att.id} className="hover:bg-slate-50/70">
+                        <tr key={att.id} className="hover:bg-[var(--nx-elevated)]/60">
                           <td className="py-3 px-4">
-                            <span className="font-semibold text-slate-800 capitalize">
+                            <span className="font-semibold text-[var(--nx-text-primary)] capitalize">
                               {att.quiz_mode} Quiz
                             </span>
                             {(att.subject_title || att.set_title) && (
-                              <span className="block text-xs text-slate-500">
+                              <span className="block text-xs text-[var(--nx-text-secondary)]">
                                 {att.subject_title || att.set_title}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 font-semibold text-indigo-600">
+                          <td className="py-3 px-4 font-semibold text-[#A78BFA]">
                             {att.score} / {att.total_questions}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-xs font-semibold">
                               {Number(att.percentage).toFixed(0)}%
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-500 text-xs">
+                          <td className="py-3 px-4 text-[var(--nx-text-secondary)] text-xs">
                             <span className="inline-flex items-center gap-1">
                               <Clock className="w-3.5 h-3.5" />
                               {att.time_taken}s
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-500 text-xs">
+                          <td className="py-3 px-4 text-[var(--nx-text-secondary)] text-xs">
                             {att.submitted_at
                               ? new Date(att.submitted_at).toLocaleString()
                               : '-'}
@@ -583,7 +583,7 @@ function QuestionBankPageContent() {
                           <td className="py-3 px-4 text-right">
                             <Link
                               href={`/student/question-bank/attempts/${att.id}`}
-                              className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               View Review
@@ -600,13 +600,13 @@ function QuestionBankPageContent() {
           ) : (
             <>
               {questionSets.length > 0 && (
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-3">
+                <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                      <Zap className="w-4 h-4 text-emerald-600" />
+                    <h2 className="text-sm font-bold text-[var(--nx-text-primary)] flex items-center gap-1.5">
+                      <Zap className="w-4 h-4 text-[#10B981]" />
                       Quick Quiz Sets ({questionSets.length})
                     </h2>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-[var(--nx-text-secondary)]">
                       Launch a 4-question uploaded set directly
                     </span>
                   </div>
@@ -624,12 +624,12 @@ function QuestionBankPageContent() {
                             instantFeedback: false,
                           })
                         }
-                        className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-200 text-left transition-colors"
+                        className="px-3 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-emerald-500/40 hover:bg-emerald-500/10 text-left transition-colors"
                       >
-                        <p className="text-xs font-semibold text-slate-800">
+                        <p className="text-xs font-semibold text-[var(--nx-text-primary)]">
                           {qs.title}
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-[var(--nx-text-secondary)]">
                           {qs.question_count} Qs
                           {qs.subject_title ? ` • ${qs.subject_title}` : ''} •
                           by {qs.uploader_name}
@@ -660,15 +660,15 @@ function QuestionBankPageContent() {
                   {[1, 2, 3, 4].map((skeleton) => (
                     <div
                       key={skeleton}
-                      className="bg-white rounded-2xl border border-slate-200/80 p-5 h-52 animate-pulse space-y-3"
+                      className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 h-52 animate-pulse space-y-3"
                     >
-                      <div className="h-4 w-24 bg-slate-200 rounded" />
-                      <div className="h-5 w-3/4 bg-slate-200 rounded" />
+                      <div className="h-4 w-24 bg-[var(--nx-elevated)] rounded" />
+                      <div className="h-5 w-3/4 bg-[var(--nx-elevated)] rounded" />
                       <div className="grid grid-cols-2 gap-2 pt-2">
-                        <div className="h-9 bg-slate-100 rounded-xl" />
-                        <div className="h-9 bg-slate-100 rounded-xl" />
-                        <div className="h-9 bg-slate-100 rounded-xl" />
-                        <div className="h-9 bg-slate-100 rounded-xl" />
+                        <div className="h-9 bg-[var(--nx-elevated)] rounded-xl" />
+                        <div className="h-9 bg-[var(--nx-elevated)] rounded-xl" />
+                        <div className="h-9 bg-[var(--nx-elevated)] rounded-xl" />
+                        <div className="h-9 bg-[var(--nx-elevated)] rounded-xl" />
                       </div>
                     </div>
                   ))}
@@ -690,7 +690,7 @@ function QuestionBankPageContent() {
                     <button
                       type="button"
                       onClick={() => setUploadOpen(true)}
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+                      className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold transition-colors"
                     >
                       Insert Questions (.TXT)
                     </button>
@@ -711,7 +711,7 @@ function QuestionBankPageContent() {
 
                   {pagination.totalPages > 1 && (
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[var(--nx-text-secondary)]">
                         Page {pagination.page} of {pagination.totalPages} (
                         {pagination.total} total)
                       </p>
@@ -720,7 +720,7 @@ function QuestionBankPageContent() {
                           type="button"
                           disabled={pagination.page <= 1}
                           onClick={() => setPage((p) => Math.max(1, p - 1))}
-                          className="px-3.5 min-h-10 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
+                          className="px-3.5 min-h-10 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] disabled:opacity-40 inline-flex items-center gap-1"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                           Previous
@@ -733,7 +733,7 @@ function QuestionBankPageContent() {
                               Math.min(pagination.totalPages, p + 1)
                             )
                           }
-                          className="px-3.5 min-h-10 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
+                          className="px-3.5 min-h-10 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] disabled:opacity-40 inline-flex items-center gap-1"
                         >
                           Next
                           <ChevronRight className="w-3.5 h-3.5" />

@@ -30,7 +30,7 @@ export default function QuestionFilters({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="inline-flex flex-wrap bg-white p-1 rounded-xl border border-slate-200 self-start">
+      <div className="inline-flex flex-wrap bg-[var(--nx-card)] p-1 rounded-xl border border-[var(--nx-border)] self-start">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -38,8 +38,8 @@ export default function QuestionFilters({
             onClick={() => onFilterTabChange(tab.id)}
             className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
               filterTab === tab.id
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
             {tab.label}
@@ -49,13 +49,13 @@ export default function QuestionFilters({
 
       <div className="flex flex-wrap items-center gap-3">
         {topics.length > 0 && (
-          <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-            <Tag className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-1.5 bg-[var(--nx-card)] px-3 py-1.5 rounded-xl border border-[var(--nx-border)]">
+            <Tag className="w-3.5 h-3.5 text-[#22D3EE]" />
             <select
               value={selectedTopic}
               onChange={(e) => onTopicChange(e.target.value)}
               aria-label="Filter by topic"
-              className="text-xs sm:text-sm text-slate-700 bg-transparent focus:outline-none"
+              className="text-xs sm:text-sm text-[var(--nx-text-primary)] bg-transparent focus:outline-none"
             >
               <option value="">All Topics</option>
               {topics.map((t) => (
@@ -67,7 +67,7 @@ export default function QuestionFilters({
           </div>
         )}
 
-        <span className="text-xs font-medium text-slate-500">
+        <span className="text-xs font-medium text-[var(--nx-text-secondary)]">
           {totalMatching} question{totalMatching === 1 ? '' : 's'}
         </span>
       </div>

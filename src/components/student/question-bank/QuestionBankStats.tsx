@@ -19,25 +19,25 @@ export default function QuestionBankStats({
       label: 'Total Questions',
       value: stats.total_questions,
       icon: HelpCircle,
-      color: 'bg-indigo-50 text-indigo-600',
+      color: 'bg-[#8B5CF6]/15 text-[#A78BFA]',
     },
     {
       label: 'Total Contributors',
       value: stats.total_contributors,
       icon: Users,
-      color: 'bg-emerald-50 text-emerald-600',
+      color: 'bg-emerald-500/15 text-[#10B981]',
     },
     {
       label: 'Total Quizzes Available',
       value: stats.total_quizzes_available,
       icon: ClipboardList,
-      color: 'bg-blue-50 text-blue-600',
+      color: 'bg-[#22D3EE]/15 text-[#22D3EE]',
     },
     {
       label: 'Questions Added by Me',
       value: stats.my_questions,
       icon: Sparkles,
-      color: 'bg-amber-50 text-amber-600',
+      color: 'bg-amber-500/15 text-[#F59E0B]',
     },
   ];
 
@@ -48,11 +48,11 @@ export default function QuestionBankStats({
         return (
           <div
             key={card.label}
-            className="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center justify-between gap-3"
+            className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex items-center justify-between gap-3"
           >
             <div>
-              <p className="text-xs font-medium text-slate-500">{card.label}</p>
-              <p className="text-2xl font-bold text-slate-900 mt-1">
+              <p className="text-xs font-medium text-[var(--nx-text-secondary)]">{card.label}</p>
+              <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
                 {card.value}
               </p>
             </div>

@@ -81,13 +81,13 @@ export default function StudentCourseDetailsPage() {
   if (loading) return <Loader text="Loading course..." />;
   if (!course) {
     return (
-      <div className="text-center py-12">
-        <p className="text-slate-600">
+      <div className="text-center py-12 bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)]">
+        <p className="text-[var(--nx-text-secondary)]">
           Course not found or you are not authorized.
         </p>
         <Link
           href="/student/courses"
-          className="text-indigo-600 text-sm font-medium mt-2 inline-block"
+          className="text-[#22D3EE] text-sm font-medium mt-2 inline-block hover:underline"
         >
           Back to Courses
         </Link>
@@ -113,14 +113,14 @@ export default function StudentCourseDetailsPage() {
     <div className="space-y-6">
       <Link
         href="/student/courses"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Courses
       </Link>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 flex flex-col md:flex-row gap-6">
-        <div className="w-full md:w-56 h-36 rounded-xl bg-slate-50 border border-slate-200/70 p-3 overflow-hidden flex items-center justify-center shrink-0">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6 sm:p-8 flex flex-col md:flex-row gap-6">
+        <div className="w-full md:w-56 h-36 rounded-xl bg-white/95 border border-[var(--nx-border)] p-3 overflow-hidden flex items-center justify-center shrink-0">
           {course.thumbnail_url ? (
             <img
               src={getFileUrl(course.thumbnail_url) || ''}
@@ -128,55 +128,55 @@ export default function StudentCourseDetailsPage() {
               className="max-h-full max-w-full object-contain"
             />
           ) : (
-            <BookOpen className="w-12 h-12 text-indigo-300" />
+            <BookOpen className="w-12 h-12 text-[#8B5CF6]" />
           )}
         </div>
 
         <div className="flex-1">
           <div className="flex flex-wrap gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
               {course.course_code}
             </span>
             {course.category && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)] text-xs font-medium">
                 {course.category}
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">{course.title}</h1>
-          <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">{course.title}</h1>
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-2 leading-relaxed">
             {course.description || 'No description provided.'}
           </p>
 
           <div className="mt-4 max-w-md">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-600 mb-1">
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--nx-text-secondary)] mb-1">
               <span>Course Progress</span>
-              <span>{progressPct}%</span>
+              <span className="text-[var(--nx-text-primary)]">{progressPct}%</span>
             </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-[var(--nx-elevated)] rounded-full overflow-hidden">
               <div
-                className="h-full bg-indigo-600 rounded-full transition-all"
+                className="h-full bg-[#8B5CF6] rounded-full transition-all"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-[var(--nx-border)] text-xs text-[var(--nx-text-secondary)]">
             <div className="flex flex-wrap items-center gap-5">
               <span className="inline-flex items-center gap-1.5">
-                <User className="w-4 h-4 text-indigo-500" />
-                Instructor: <strong>{course.teacher_name}</strong>
+                <User className="w-4 h-4 text-[#A78BFA]" />
+                Instructor: <strong className="text-[var(--nx-text-primary)]">{course.teacher_name}</strong>
               </span>
               {course.teacher_email && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Mail className="w-4 h-4 text-slate-400" />
+                  <Mail className="w-4 h-4 text-[var(--nx-text-secondary)]" />
                   {course.teacher_email}
                 </span>
               )}
             </div>
             <Link
               href={`/student/question-bank?courseId=${course.id}`}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[#10B981] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <HelpCircle className="w-3.5 h-3.5" />
               Course Question Bank
@@ -186,21 +186,21 @@ export default function StudentCourseDetailsPage() {
       </div>
 
       {/* Course Modules & Syllabus */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <Layers className="w-5 h-5 text-indigo-600" />
+          <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
+            <Layers className="w-5 h-5 text-[#A78BFA]" />
             Modules & Syllabus ({modules.length})
           </h2>
           <Link
             href="/student/modules"
-            className="text-xs font-medium text-indigo-600 hover:underline"
+            className="text-xs font-medium text-[#22D3EE] hover:underline"
           >
             Open Full View
           </Link>
         </div>
         {modules.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-xl">
+          <p className="text-sm text-[var(--nx-text-secondary)] py-6 text-center border border-dashed border-[var(--nx-border)] rounded-xl">
             No syllabus modules added for this course yet.
           </p>
         ) : (
@@ -210,37 +210,37 @@ export default function StudentCourseDetailsPage() {
               return (
                 <div
                   key={mod.id}
-                  className="rounded-xl border border-slate-200 overflow-hidden"
+                  className="rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] overflow-hidden"
                 >
                   <button
                     type="button"
                     onClick={() => setOpenModuleId(isOpen ? null : mod.id)}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50"
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--nx-card)]/50 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-[#8B5CF6] text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {mod.module_number}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-[var(--nx-text-primary)] truncate">
                           {mod.title}
                         </p>
                         {mod.duration_hours && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                            <Clock className="w-3 h-3 text-indigo-500" />
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--nx-text-secondary)]">
+                            <Clock className="w-3 h-3 text-[#22D3EE]" />
                             {mod.duration_hours}
                           </span>
                         )}
                       </div>
                     </div>
                     {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronUp className="w-4 h-4 text-[var(--nx-text-secondary)] shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-[var(--nx-text-secondary)] shrink-0" />
                     )}
                   </button>
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/50 text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+                    <div className="px-4 pb-4 pt-2 border-t border-[var(--nx-border)] bg-[var(--nx-card)] text-sm text-[var(--nx-text-secondary)] whitespace-pre-line leading-relaxed">
                       {mod.syllabus_content}
                     </div>
                   )}
@@ -253,21 +253,21 @@ export default function StudentCourseDetailsPage() {
 
       {/* Course Assignments & Quizzes Summary */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
+        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
               Assignments ({completedAssignments}/{courseAssignments.length})
             </h2>
             <Link
               href="/student/assignments"
-              className="text-xs font-medium text-indigo-600 hover:underline"
+              className="text-xs font-medium text-[#22D3EE] hover:underline"
             >
               View All
             </Link>
           </div>
           {courseAssignments.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">
+            <p className="text-xs text-[var(--nx-text-secondary)] py-4">
               No assignments for this course.
             </p>
           ) : (
@@ -275,16 +275,16 @@ export default function StudentCourseDetailsPage() {
               {courseAssignments.map((a) => (
                 <div
                   key={a.id}
-                  className="p-3 rounded-xl bg-slate-50 flex items-center justify-between text-sm"
+                  className="p-3 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] flex items-center justify-between text-sm"
                 >
-                  <span className="font-medium text-slate-800 truncate pr-2">
+                  <span className="font-medium text-[var(--nx-text-primary)] truncate pr-2">
                     {a.title}
                   </span>
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${
                       a.submission_id
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-amber-100 text-amber-700'
+                        ? 'bg-emerald-500/15 text-[#10B981]'
+                        : 'bg-amber-500/15 text-[#F59E0B]'
                     }`}
                   >
                     {a.submission_id ? 'Submitted' : 'Pending'}
@@ -295,21 +295,21 @@ export default function StudentCourseDetailsPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
+        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-indigo-600" />
+            <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-[#A78BFA]" />
               Quizzes ({completedQuizzes}/{courseQuizzes.length})
             </h2>
             <Link
               href="/student/quizzes"
-              className="text-xs font-medium text-indigo-600 hover:underline"
+              className="text-xs font-medium text-[#22D3EE] hover:underline"
             >
               View All
             </Link>
           </div>
           {courseQuizzes.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">
+            <p className="text-xs text-[var(--nx-text-secondary)] py-4">
               No published quizzes for this course.
             </p>
           ) : (
@@ -317,16 +317,16 @@ export default function StudentCourseDetailsPage() {
               {courseQuizzes.map((q) => (
                 <div
                   key={q.id}
-                  className="p-3 rounded-xl bg-slate-50 flex items-center justify-between text-sm"
+                  className="p-3 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] flex items-center justify-between text-sm"
                 >
-                  <span className="font-medium text-slate-800 truncate pr-2">
+                  <span className="font-medium text-[var(--nx-text-primary)] truncate pr-2">
                     {q.title}
                   </span>
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${
                       q.is_completed
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-blue-100 text-blue-700'
+                        ? 'bg-emerald-500/15 text-[#10B981]'
+                        : 'bg-[#22D3EE]/15 text-[#22D3EE]'
                     }`}
                   >
                     {q.is_completed
@@ -341,12 +341,12 @@ export default function StudentCourseDetailsPage() {
       </div>
 
       {/* Study Materials */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
+        <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] mb-4">
           Course Study Materials
         </h2>
         {materials.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center border border-dashed border-slate-200 rounded-xl">
+          <p className="text-sm text-[var(--nx-text-secondary)] py-6 text-center border border-dashed border-[var(--nx-border)] rounded-xl">
             No study materials uploaded for this course yet.
           </p>
         ) : (
@@ -354,34 +354,34 @@ export default function StudentCourseDetailsPage() {
             {materials.map((m) => (
               <div
                 key={m.id}
-                className="p-4 rounded-xl border border-slate-200 hover:bg-slate-50/70 transition-colors flex flex-col justify-between"
+                className="p-4 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 transition-colors flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2">
                     {m.material_type === 'link' ||
                     m.material_type === 'video' ? (
-                      <LinkIcon className="w-4 h-4 text-indigo-600" />
+                      <LinkIcon className="w-4 h-4 text-[#22D3EE]" />
                     ) : (
-                      <FileText className="w-4 h-4 text-indigo-600" />
+                      <FileText className="w-4 h-4 text-[#A78BFA]" />
                     )}
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 className="text-sm font-semibold text-[var(--nx-text-primary)]">
                       {m.title}
                     </h3>
                   </div>
                   {m.topic && (
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-[var(--nx-text-secondary)] mt-1">
                       Topic: {m.topic}
                     </p>
                   )}
                   {m.description && (
-                    <p className="text-xs text-slate-600 mt-1.5">
+                    <p className="text-xs text-[var(--nx-text-secondary)] mt-1.5">
                       {m.description}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs">
-                  <span className="uppercase text-slate-400 font-medium">
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--nx-border)] text-xs">
+                  <span className="uppercase text-[var(--nx-text-secondary)] font-medium">
                     {m.material_type}
                   </span>
                   <div className="flex gap-3">
@@ -390,7 +390,7 @@ export default function StudentCourseDetailsPage() {
                         href={getFileUrl(m.file_url) || '#'}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1"
+                        className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
                       >
                         Download / Open <ExternalLink className="w-3 h-3" />
                       </a>
@@ -400,7 +400,7 @@ export default function StudentCourseDetailsPage() {
                         href={m.external_link}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1"
+                        className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
                       >
                         Open Link <ExternalLink className="w-3 h-3" />
                       </a>

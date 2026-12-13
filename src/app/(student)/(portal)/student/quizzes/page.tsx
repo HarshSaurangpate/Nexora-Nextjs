@@ -66,8 +66,8 @@ export default function StudentQuizzesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Quizzes</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">Quizzes</h1>
+        <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
           Attempt published quizzes for your enrolled courses and review your
           performance
         </p>
@@ -91,39 +91,39 @@ export default function StudentQuizzesPage() {
             return (
               <div
                 key={q.id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between"
+                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                       {q.course_title}
                     </span>
                     {completed ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-xs font-medium">
                         Completed: {q.obtained_marks}/{q.max_marks}
                       </span>
                     ) : expired ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 text-xs font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-[#F43F5E] border border-rose-500/30 text-xs font-medium">
                         Expired
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#22D3EE]/15 text-[#22D3EE] border border-[#22D3EE]/30 text-xs font-medium">
                         Available
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-base font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-[var(--nx-text-primary)]">
                     {q.title}
                   </h3>
-                  <p className="text-sm text-slate-500 mt-1.5">
+                  <p className="text-sm text-[var(--nx-text-secondary)] mt-1.5">
                     {q.description ||
                       'Answer all multiple-choice questions within the time limit.'}
                   </p>
 
-                  <div className="flex flex-wrap gap-4 text-xs text-slate-500 mt-4">
+                  <div className="flex flex-wrap gap-4 text-xs text-[var(--nx-text-secondary)] mt-4">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> {q.duration_minutes}{' '}
+                      <Clock className="w-3.5 h-3.5 text-[#22D3EE]" /> {q.duration_minutes}{' '}
                       minutes
                     </span>
                     <span>{q.question_count || 0} questions</span>
@@ -133,8 +133,8 @@ export default function StudentQuizzesPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
-                  <span className="text-xs text-slate-400">
+                <div className="flex items-center justify-between pt-4 mt-4 border-t border-[var(--nx-border)]">
+                  <span className="text-xs text-[var(--nx-text-secondary)]">
                     {q.end_time
                       ? `Due ${new Date(q.end_time).toLocaleDateString()}`
                       : 'No deadline'}
@@ -146,13 +146,13 @@ export default function StudentQuizzesPage() {
                         type="button"
                         disabled={loadingResults}
                         onClick={() => handleViewResults(q)}
-                        className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold inline-flex items-center gap-1.5"
+                        className="px-3.5 py-1.5 rounded-xl bg-[#8B5CF6]/15 text-[#A78BFA] hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                       >
                         <Award className="w-3.5 h-3.5" />
                         View Results
                       </button>
                     ) : (
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-[var(--nx-text-secondary)]">
                         Results hidden
                       </span>
                     )
@@ -163,7 +163,7 @@ export default function StudentQuizzesPage() {
                         onClick={() =>
                           router.push(`/student/quizzes/${q.id}/attempt`)
                         }
-                        className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                        className="px-4 py-1.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                       >
                         <Play className="w-3.5 h-3.5" />
                         {q.attempt_id ? 'Resume Quiz' : 'Start Quiz'}
@@ -185,12 +185,12 @@ export default function StudentQuizzesPage() {
       >
         {resultModal && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-between">
               <div>
-                <p className="text-xs text-indigo-600 font-semibold uppercase">
+                <p className="text-xs text-[#A78BFA] font-semibold uppercase">
                   Your Score
                 </p>
-                <p className="text-2xl font-bold text-slate-900">
+                <p className="text-2xl font-bold text-[var(--nx-text-primary)]">
                   {resultModal.attempt?.total_marks} /{' '}
                   {resultModal.quiz?.max_marks}
                 </p>
@@ -199,8 +199,8 @@ export default function StudentQuizzesPage() {
                 className={`px-3 py-1 rounded-full text-xs font-semibold ${
                   resultModal.attempt?.total_marks >=
                   resultModal.quiz?.passing_marks
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-red-600 text-white'
+                    ? 'bg-[#10B981] text-white'
+                    : 'bg-[#F43F5E] text-white'
                 }`}
               >
                 {resultModal.attempt?.total_marks >=
@@ -214,36 +214,36 @@ export default function StudentQuizzesPage() {
               {(resultModal.answers || []).map((ans, idx) => (
                 <div
                   key={ans.id || idx}
-                  className="p-4 rounded-xl border border-slate-200 space-y-2 text-sm"
+                  className="p-4 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] space-y-2 text-sm"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-slate-900">
+                    <p className="font-medium text-[var(--nx-text-primary)]">
                       {idx + 1}. {ans.question_text}
                     </p>
                     {ans.is_correct ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
                     ) : (
-                      <XCircle className="w-5 h-5 text-red-500 shrink-0" />
+                      <XCircle className="w-5 h-5 text-[#F43F5E] shrink-0" />
                     )}
                   </div>
                   <div className="text-xs space-y-1">
-                    <p className="text-slate-600">
+                    <p className="text-[var(--nx-text-secondary)]">
                       Your answer:{' '}
                       <strong
                         className={
-                          ans.is_correct ? 'text-emerald-700' : 'text-red-600'
+                          ans.is_correct ? 'text-[#10B981]' : 'text-[#F43F5E]'
                         }
                       >
                         {ans.selected_answer || 'Not answered'}
                       </strong>
                     </p>
                     {!ans.is_correct && (
-                      <p className="text-emerald-700">
+                      <p className="text-[#10B981]">
                         Correct answer: <strong>{ans.correct_answer}</strong>
                       </p>
                     )}
                     {ans.explanation && (
-                      <p className="text-slate-500 bg-slate-50 p-2 rounded-lg mt-1">
+                      <p className="text-[var(--nx-text-secondary)] bg-[var(--nx-card)] border border-[var(--nx-border)] p-2 rounded-lg mt-1">
                         {ans.explanation}
                       </p>
                     )}

@@ -24,27 +24,27 @@ export default function QuestionCard({
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between gap-4 hover:shadow-xs transition-shadow">
+    <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 p-5 flex flex-col justify-between gap-4 transition-colors">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {question.course_code && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                 {question.course_code}
               </span>
             )}
             {question.subject_title && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-violet-50 text-violet-700 text-xs font-medium">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#22D3EE]/15 text-[#22D3EE] border border-[#22D3EE]/30 text-xs font-medium">
                 {question.subject_title}
               </span>
             )}
             {question.topic && question.topic !== question.subject_title && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] text-xs font-medium">
                 {question.topic}
               </span>
             )}
             {isOwner && (
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-[#10B981] border border-emerald-500/30 text-[11px] font-semibold">
                 Added by You
               </span>
             )}
@@ -54,7 +54,7 @@ export default function QuestionCard({
             <button
               type="button"
               onClick={() => onDelete(question)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#F43F5E] hover:bg-rose-500/15 transition-colors shrink-0"
               title="Delete your question"
               aria-label="Delete your question"
             >
@@ -63,7 +63,7 @@ export default function QuestionCard({
           )}
         </div>
 
-        <h3 className="text-sm sm:text-base font-semibold text-slate-900 leading-snug">
+        <h3 className="text-sm sm:text-base font-semibold text-[var(--nx-text-primary)] leading-snug">
           {question.question_text}
         </h3>
 
@@ -71,9 +71,9 @@ export default function QuestionCard({
           {options.map((opt) => (
             <div
               key={opt.key}
-              className="px-3 py-2 rounded-xl border border-slate-200/80 bg-slate-50/60 text-xs sm:text-sm text-slate-700 flex items-start gap-2"
+              className="px-3 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs sm:text-sm text-[var(--nx-text-primary)] flex items-start gap-2"
             >
-              <span className="font-bold text-indigo-600 shrink-0">
+              <span className="font-bold text-[#A78BFA] shrink-0">
                 {opt.key}.
               </span>
               <span className="break-words">{opt.text}</span>
@@ -82,20 +82,20 @@ export default function QuestionCard({
         </div>
       </div>
 
-      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <div className="pt-3 border-t border-[var(--nx-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1 font-medium text-slate-600">
-            <User className="w-3.5 h-3.5 text-slate-400" />
+          <span className="inline-flex items-center gap-1 font-medium text-[var(--nx-text-primary)]">
+            <User className="w-3.5 h-3.5 text-[var(--nx-text-secondary)]" />
             {question.uploader_name || 'Student'}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+            <Calendar className="w-3.5 h-3.5 text-[var(--nx-text-secondary)]" />
             {new Date(question.created_at).toLocaleDateString()}
           </span>
         </div>
 
-        <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
-          <Activity className="w-3.5 h-3.5 text-indigo-500" />
+        <span className="inline-flex items-center gap-1 text-[var(--nx-text-secondary)] font-medium">
+          <Activity className="w-3.5 h-3.5 text-[#22D3EE]" />
           {question.attempt_count ?? 0} quiz attempt
           {(question.attempt_count ?? 0) === 1 ? '' : 's'}
         </span>

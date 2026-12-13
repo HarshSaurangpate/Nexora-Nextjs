@@ -158,16 +158,16 @@ export default function ChatMessageItem({
     currentUserRole === 'teacher';
 
   const cardSurface = message.is_deleted
-    ? 'bg-slate-100/70 border-slate-200 text-slate-400 italic'
+    ? 'bg-[var(--nx-bg-secondary)]/70 border-[var(--nx-border)] text-[var(--nx-text-secondary)] italic'
     : message.is_accepted_solution
-    ? 'bg-emerald-50/75 border-emerald-300 shadow-2xs'
+    ? 'bg-emerald-500/10 border-emerald-500/40'
     : message.is_verified_solution
-    ? 'bg-indigo-50/60 border-indigo-300 shadow-2xs'
+    ? 'bg-[#22D3EE]/10 border-[#22D3EE]/40'
     : message.is_pinned || isAnnouncement
-    ? 'bg-indigo-50/70 border-indigo-200 shadow-2xs'
+    ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40'
     : isMine
-    ? 'bg-indigo-50/40 border-indigo-200/80'
-    : 'bg-white border-slate-200/90';
+    ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30'
+    : 'bg-[var(--nx-card)] border-[var(--nx-border)]';
 
   return (
     <div
@@ -175,7 +175,7 @@ export default function ChatMessageItem({
       className={`group rounded-2xl border p-3.5 sm:p-4 transition-colors ${cardSurface}`}
     >
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+        <div className="w-9 h-9 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#A78BFA] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
           {message.sender_avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -192,16 +192,16 @@ export default function ChatMessageItem({
           {/* Sender Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-sm font-bold text-[var(--nx-text-primary)]">
                 {message.sender_name}
               </span>
               {isTeacherMsg && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[#10B981] text-[10px] font-bold uppercase tracking-wider">
                   Teacher
                 </span>
               )}
               {isMine && (
-                <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded-md bg-[#8B5CF6]/20 text-[#A78BFA] text-[10px] font-semibold">
                   You
                 </span>
               )}
@@ -214,32 +214,32 @@ export default function ChatMessageItem({
                 </span>
               )}
               {message.is_pinned && !message.is_deleted && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[#F59E0B] text-[10px] font-semibold">
                   <Pin className="w-3 h-3" />
                   Pinned
                 </span>
               )}
               {isQuestionResolved && !message.is_deleted && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[#10B981] text-[10px] font-semibold">
                   <CheckCircle2 className="w-3 h-3" />
                   Doubt Resolved
                 </span>
               )}
               {message.is_accepted_solution && !message.is_deleted && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#10B981] text-white text-[10px] font-semibold">
                   <CheckCircle2 className="w-3 h-3" />
                   Accepted Solution
                 </span>
               )}
               {message.is_verified_solution && !message.is_deleted && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-semibold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#22D3EE] text-[#0B1020] text-[10px] font-bold">
                   <ShieldCheck className="w-3 h-3" />
                   Verified by Teacher
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-1 text-[11px] text-slate-400">
+            <div className="flex items-center gap-1 text-[11px] text-[var(--nx-text-secondary)]">
               <span>
                 {new Date(message.created_at).toLocaleTimeString([], {
                   hour: '2-digit',
@@ -259,8 +259,8 @@ export default function ChatMessageItem({
 
           {/* Reply Reference */}
           {message.reply_preview && !message.is_deleted && (
-            <div className="px-3 py-1.5 rounded-xl bg-slate-100/90 border-l-2 border-indigo-400 text-xs text-slate-600">
-              <span className="font-semibold text-slate-800">
+            <div className="px-3 py-1.5 rounded-xl bg-[var(--nx-bg-secondary)] border-l-2 border-[#8B5CF6] text-xs text-[var(--nx-text-secondary)]">
+              <span className="font-semibold text-[var(--nx-text-primary)]">
                 Replying to {message.reply_preview.sender_name}:
               </span>{' '}
               <span className="line-clamp-1">
@@ -271,9 +271,9 @@ export default function ChatMessageItem({
 
           {/* Message Body */}
           {message.content && (
-            <div className="text-sm text-slate-800 leading-relaxed">
+            <div className="text-sm text-[var(--nx-text-primary)] leading-relaxed">
               {message.is_deleted ? (
-                <span>{message.content}</span>
+                <span className="text-[var(--nx-text-secondary)]">{message.content}</span>
               ) : (
                 <SafeTextWithLinks text={message.content} />
               )}
@@ -296,7 +296,7 @@ export default function ChatMessageItem({
                 href={message.resource_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50/70 text-xs font-medium text-indigo-700 max-w-full transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#22D3EE]/30 bg-[#22D3EE]/10 hover:bg-[#22D3EE]/15 text-xs font-medium text-[#22D3EE] max-w-full transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{message.resource_url}</span>
@@ -317,8 +317,8 @@ export default function ChatMessageItem({
                     }
                     className={`px-2 py-0.5 rounded-full border text-xs inline-flex items-center gap-1 transition-colors ${
                       rx.reacted_by_me
-                        ? 'bg-indigo-100 border-indigo-300 text-indigo-800 font-semibold'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[#8B5CF6]/20 border-[#8B5CF6]/40 text-[#A78BFA] font-semibold'
+                        : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                     } disabled:opacity-60`}
                   >
                     <span>{rx.emoji}</span>
@@ -333,7 +333,7 @@ export default function ChatMessageItem({
                     <button
                       type="button"
                       onClick={() => onReply(message)}
-                      className="px-2 py-1 rounded-lg text-xs text-slate-500 hover:text-indigo-600 hover:bg-slate-100 inline-flex items-center gap-1"
+                      className="px-2 py-1 rounded-lg text-xs text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[var(--nx-elevated)] inline-flex items-center gap-1"
                       title="Reply"
                     >
                       <Reply className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export default function ChatMessageItem({
                           setEmojiOpen((o) => !o);
                           setMenuOpen(false);
                         }}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100"
+                        className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[var(--nx-elevated)]"
                         title="Add reaction"
                         aria-label="Add reaction"
                       >
@@ -388,7 +388,7 @@ export default function ChatMessageItem({
                         setMenuOpen((o) => !o);
                         setEmojiOpen(false);
                       }}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)] hover:bg-[var(--nx-elevated)]"
                       title="More actions"
                       aria-label="More actions"
                     >
@@ -396,7 +396,7 @@ export default function ChatMessageItem({
                     </button>
 
                     {menuOpen && (
-                      <div className="absolute right-0 bottom-8 z-30 w-48 bg-white rounded-xl border border-slate-200 shadow-lg py-1 text-xs">
+                      <div className="absolute right-0 bottom-8 z-30 w-48 bg-[var(--nx-elevated)] rounded-xl border border-[var(--nx-border)] shadow-2xl py-1 text-xs">
                         {canAcceptSolution && onAcceptSolution && (
                           <button
                             type="button"
@@ -404,7 +404,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onAcceptSolution(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center gap-2 text-emerald-700 font-medium"
+                            className="w-full text-left px-3 py-2 hover:bg-emerald-500/15 flex items-center gap-2 text-[#10B981] font-medium"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             {message.is_accepted_solution
@@ -419,7 +419,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onVerifySolution(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center gap-2 text-indigo-700 font-medium"
+                            className="w-full text-left px-3 py-2 hover:bg-[#22D3EE]/15 flex items-center gap-2 text-[#22D3EE] font-medium"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                             {message.is_verified_solution
@@ -434,7 +434,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onEdit(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-card)] flex items-center gap-2 text-[var(--nx-text-primary)]"
                           >
                             <Edit2 className="w-3.5 h-3.5" /> Edit Message
                           </button>
@@ -446,7 +446,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onPin(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2 text-indigo-700"
+                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-card)] flex items-center gap-2 text-[#A78BFA]"
                           >
                             <Pin className="w-3.5 h-3.5" />
                             {message.is_pinned ? 'Unpin Message' : 'Pin Message'}
@@ -459,7 +459,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onReport(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-amber-50 flex items-center gap-2 text-amber-700"
+                            className="w-full text-left px-3 py-2 hover:bg-amber-500/15 flex items-center gap-2 text-[#F59E0B]"
                           >
                             <Flag className="w-3.5 h-3.5" /> Report Message
                           </button>
@@ -471,7 +471,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onBlockStudent(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-red-50 flex items-center gap-2 text-red-700"
+                            className="w-full text-left px-3 py-2 hover:bg-rose-500/15 flex items-center gap-2 text-[#F43F5E]"
                           >
                             <Ban className="w-3.5 h-3.5" /> Block from Chat
                           </button>
@@ -483,7 +483,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onDelete(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-red-50 flex items-center gap-2 text-red-600"
+                            className="w-full text-left px-3 py-2 hover:bg-rose-500/15 flex items-center gap-2 text-[#F43F5E]"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Delete Message
                           </button>

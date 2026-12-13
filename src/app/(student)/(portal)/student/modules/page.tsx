@@ -94,10 +94,10 @@ export default function StudentModulesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
             Modules & Syllabus
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Explore module-by-module curriculum and syllabus topics for your
             selected course
           </p>
@@ -108,7 +108,7 @@ export default function StudentModulesPage() {
             <select
               value={activeCourseId}
               onChange={(e) => setActiveCourseId(e.target.value)}
-              className="px-3.5 py-2 bg-white rounded-xl border border-slate-200 text-sm font-medium text-slate-700"
+              className="px-3.5 py-2 nx-input text-sm font-medium"
             >
               {enrolledCourses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -119,17 +119,17 @@ export default function StudentModulesPage() {
           )}
           <Link
             href="/student/select-course"
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-card)] hover:border-[#8B5CF6]/50 text-xs font-semibold text-[var(--nx-text-primary)] inline-flex items-center gap-1.5"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
+            <ArrowLeftRight className="w-3.5 h-3.5 text-[#22D3EE]" />
             Switch Course
           </Link>
         </div>
       </div>
 
       {activeCourse && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center gap-4">
-          <div className="w-20 h-14 rounded-xl bg-slate-50 border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0">
+        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex items-center gap-4">
+          <div className="w-20 h-14 rounded-xl bg-white/95 border border-[var(--nx-border)] p-1.5 flex items-center justify-center shrink-0">
             {activeCourse.thumbnail_url ? (
               <img
                 src={getFileUrl(activeCourse.thumbnail_url) || ''}
@@ -137,14 +137,14 @@ export default function StudentModulesPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-6 h-6 text-indigo-500" />
+              <BookOpen className="w-6 h-6 text-[#8B5CF6]" />
             )}
           </div>
           <div>
-            <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] text-xs font-bold">
               {activeCourse.course_code}
             </span>
-            <h2 className="text-base font-bold text-slate-900 mt-1">
+            <h2 className="text-base font-bold text-[var(--nx-text-primary)] mt-1">
               {activeCourse.title}
             </h2>
           </div>
@@ -166,42 +166,42 @@ export default function StudentModulesPage() {
             return (
               <div
                 key={mod.id}
-                className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden"
+                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() => toggleModule(mod.id)}
-                  className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50/70 transition-colors"
+                  className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[var(--nx-elevated)]/50 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white text-sm font-bold flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#8B5CF6] text-white text-sm font-bold flex items-center justify-center shrink-0">
                       {mod.module_number}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-slate-900 truncate">
+                      <h3 className="text-base font-semibold text-[var(--nx-text-primary)] truncate">
                         {mod.title}
                       </h3>
                       {mod.duration_hours && (
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 mt-0.5">
-                          <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--nx-text-secondary)] mt-0.5">
+                          <Clock className="w-3.5 h-3.5 text-[#22D3EE]" />
                           {mod.duration_hours}
                         </span>
                       )}
                     </div>
                   </div>
                   {isOpen ? (
-                    <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" />
+                    <ChevronUp className="w-5 h-5 text-[var(--nx-text-secondary)] shrink-0" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-slate-400 shrink-0" />
+                    <ChevronDown className="w-5 h-5 text-[var(--nx-text-secondary)] shrink-0" />
                   )}
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 pb-5 pt-2 border-t border-slate-100 bg-slate-50/40">
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                  <div className="px-5 pb-5 pt-2 border-t border-[var(--nx-border)] bg-[var(--nx-bg-secondary)]/60">
+                    <p className="text-xs font-semibold text-[#22D3EE] uppercase tracking-wider mb-2">
                       Syllabus & Topics
                     </p>
-                    <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+                    <div className="text-sm text-[var(--nx-text-secondary)] whitespace-pre-line leading-relaxed">
                       {mod.syllabus_content}
                     </div>
                   </div>

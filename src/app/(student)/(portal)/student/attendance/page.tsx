@@ -77,28 +77,28 @@ export default function StudentAttendancePage() {
             {stats.map((st) => (
               <div
                 key={st.course_id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5"
+                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-indigo-600">
+                  <span className="text-xs font-semibold text-[#22D3EE]">
                     {st.course_code}
                   </span>
-                  <span className="text-lg font-bold text-slate-900">
+                  <span className="text-lg font-bold text-[var(--nx-text-primary)]">
                     {st.percentage}%
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-slate-800 mt-1">
+                <h3 className="text-sm font-semibold text-[var(--nx-text-primary)] mt-1">
                   {st.course_title}
                 </h3>
-                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+                <div className="w-full h-2 bg-[var(--nx-elevated)] rounded-full overflow-hidden mt-3">
                   <div
                     className={`h-full rounded-full ${
-                      st.percentage >= 75 ? 'bg-emerald-500' : 'bg-amber-500'
+                      st.percentage >= 75 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
                     }`}
                     style={{ width: `${st.percentage}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-xs text-slate-500 mt-3">
+                <div className="flex justify-between text-xs text-[var(--nx-text-secondary)] mt-3">
                   <span>Present: {st.present}</span>
                   <span>Late: {st.late}</span>
                   <span>Absent: {st.absent}</span>
@@ -107,8 +107,8 @@ export default function StudentAttendancePage() {
             ))}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5">
-            <h2 className="text-base font-semibold text-slate-900 mb-4">
+          <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
+            <h2 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
               Attendance by Course (%)
             </h2>
             <div className="h-56">
@@ -117,20 +117,27 @@ export default function StudentAttendancePage() {
                   data={stats}
                   margin={{ top: 5, right: 10, left: -15, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
                   <XAxis
                     dataKey="course_code"
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: '#94A3B8' }}
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: '#94A3B8' }}
                   />
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--nx-card)',
+                      borderColor: 'var(--nx-border)',
+                      borderRadius: '0.75rem',
+                      color: 'var(--nx-text-primary)',
+                    }}
+                  />
                   <Bar
                     dataKey="percentage"
                     name="Attendance %"
-                    fill="#4f46e5"
+                    fill="#8B5CF6"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -141,13 +148,13 @@ export default function StudentAttendancePage() {
       )}
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-lg font-semibold text-slate-900">
+        <h2 className="text-lg font-semibold text-[var(--nx-text-primary)]">
           Attendance History
         </h2>
         <select
           value={courseFilter}
           onChange={(e) => setCourseFilter(e.target.value)}
-          className="w-full sm:w-auto px-3.5 py-2.5 bg-white rounded-xl border border-slate-200 text-sm"
+          className="w-full sm:w-auto px-3.5 py-2.5 nx-input text-sm"
         >
           <option value="">All Courses</option>
           {stats.map((s) => (
@@ -165,18 +172,18 @@ export default function StudentAttendancePage() {
           description="Your daily attendance records will appear here once marked by your instructor."
         />
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-          <div className="md:hidden divide-y divide-slate-100">
+        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden">
+          <div className="md:hidden divide-y divide-[var(--nx-border)]">
             {records.map((rec) => (
               <div
                 key={rec.id}
                 className="p-4 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-[var(--nx-text-primary)]">
                     {new Date(rec.date).toLocaleDateString()}
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5 break-words">
+                  <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5 break-words">
                     {rec.course_code} — {rec.course_title}
                   </p>
                 </div>
@@ -194,19 +201,19 @@ export default function StudentAttendancePage() {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
+                <tr className="border-b border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] text-xs font-semibold text-[var(--nx-text-secondary)] uppercase">
                   <th className="py-3.5 px-4">Date</th>
                   <th className="py-3.5 px-4">Course</th>
                   <th className="py-3.5 px-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-[var(--nx-border)] text-sm">
                 {records.map((rec) => (
-                  <tr key={rec.id} className="hover:bg-slate-50/50">
-                    <td className="py-3 px-4 font-medium text-slate-800">
+                  <tr key={rec.id} className="hover:bg-[var(--nx-elevated)]/40">
+                    <td className="py-3 px-4 font-medium text-[var(--nx-text-primary)]">
                       {new Date(rec.date).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
+                    <td className="py-3 px-4 text-[var(--nx-text-secondary)]">
                       {rec.course_code} — {rec.course_title}
                     </td>
                     <td className="py-3 px-4">

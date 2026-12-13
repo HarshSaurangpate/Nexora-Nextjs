@@ -295,11 +295,11 @@ export default function StudentSubmissionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">
+      <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5">
+        <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
           My Submissions & Upload Center
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-[var(--nx-text-secondary)] mt-1">
           Upload completed assignments directly from your course subject list, and track grades, teacher feedback, and submission versions.
         </p>
 
@@ -313,7 +313,7 @@ export default function StudentSubmissionsPage() {
               setCourseFilter(val);
               setSubjectFilter('');
             }}
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter submissions by course"
           >
             <option value="">All Enrolled Courses</option>
@@ -327,7 +327,7 @@ export default function StudentSubmissionsPage() {
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter submissions by subject"
           >
             <option value="">All Subjects</option>
@@ -341,7 +341,7 @@ export default function StudentSubmissionsPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800"
+            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Filter submissions by status"
           >
             <option value="">All Statuses</option>
@@ -356,35 +356,35 @@ export default function StudentSubmissionsPage() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Course Assignments
           </p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
+          <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
             {courseAssignments.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Submitted
           </p>
-          <p className="text-2xl font-bold text-indigo-600 mt-1">
+          <p className="text-2xl font-bold text-[#A78BFA] mt-1">
             {submissions.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Evaluated
           </p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">
+          <p className="text-2xl font-bold text-[#10B981] mt-1">
             {evaluatedSubs.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase">
+        <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Average Score
           </p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
+          <p className="text-2xl font-bold text-[#22D3EE] mt-1">
             {avgPct !== null ? `${avgPct}%` : '—'}
           </p>
         </div>
@@ -398,11 +398,11 @@ export default function StudentSubmissionsPage() {
           {sortedVisibleSubjects.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                <h2 className="text-base font-bold text-[var(--nx-text-primary)] flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#A78BFA]" />
                   <span>Subject List — Upload Assignments</span>
                 </h2>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-[var(--nx-text-secondary)]">
                   {sortedVisibleSubjects.length} subject
                   {sortedVisibleSubjects.length === 1 ? '' : 's'}
                 </span>
@@ -416,34 +416,34 @@ export default function StudentSubmissionsPage() {
                   return (
                     <div
                       key={sub.id}
-                      className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+                      className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5 space-y-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           {sub.course_code && (
-                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                            <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] text-xs font-bold">
                               {sub.course_code}
                             </span>
                           )}
-                          <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                             Subject {sub.module_number}
                           </span>
-                          <h3 className="text-base font-bold text-slate-900">
+                          <h3 className="text-base font-bold text-[var(--nx-text-primary)]">
                             {sub.title}
                           </h3>
                         </div>
-                        <span className="text-xs font-medium text-slate-500">
+                        <span className="text-xs font-medium text-[var(--nx-text-secondary)]">
                           {subAssignments.length} assignment
                           {subAssignments.length === 1 ? '' : 's'}
                         </span>
                       </div>
 
                       {subAssignments.length === 0 ? (
-                        <p className="text-xs text-slate-400 bg-slate-50 rounded-xl px-3.5 py-2.5">
+                        <p className="text-xs text-[var(--nx-text-secondary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl px-3.5 py-2.5">
                           No assignments published for this subject yet.
                         </p>
                       ) : (
-                        <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="divide-y divide-[var(--nx-border)] border border-[var(--nx-border)] rounded-xl overflow-hidden">
                           {subAssignments.map((a) => {
                             const eligibility = canUploadForAssignment(a);
                             const subStatus = a.submission_id
@@ -452,7 +452,7 @@ export default function StudentSubmissionsPage() {
                             return (
                               <div
                                 key={a.id}
-                                className="p-3.5 bg-slate-50/60 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                                className="p-3.5 bg-[var(--nx-elevated)] flex flex-col md:flex-row md:items-center justify-between gap-3"
                               >
                                 <div className="space-y-1 min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
@@ -460,20 +460,20 @@ export default function StudentSubmissionsPage() {
                                       status={subStatus}
                                       isLate={a.is_late}
                                     />
-                                    <span className="font-bold text-sm text-slate-900">
+                                    <span className="font-bold text-sm text-[var(--nx-text-primary)]">
                                       {a.title}
                                     </span>
                                   </div>
-                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--nx-text-secondary)]">
                                     <span>Max Marks: {a.max_marks}</span>
                                     <span className="inline-flex items-center gap-1">
-                                      <Calendar className="w-3.5 h-3.5" />
+                                      <Calendar className="w-3.5 h-3.5 text-[#22D3EE]" />
                                       {a.due_date
                                         ? `Due ${new Date(a.due_date).toLocaleString()}`
                                         : 'No deadline'}
                                     </span>
                                     {!eligibility.allowed && eligibility.reason && (
-                                      <span className="text-amber-700 font-medium">
+                                      <span className="text-[#F59E0B] font-medium">
                                         {eligibility.reason}
                                       </span>
                                     )}
@@ -485,7 +485,7 @@ export default function StudentSubmissionsPage() {
                                   a.attachment_url ? (
                                     <a
                                       href={`/api/student/assignments/${a.id}/download`}
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl"
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
                                     >
                                       <Download className="w-3.5 h-3.5" /> Brief
                                     </a>
@@ -495,7 +495,7 @@ export default function StudentSubmissionsPage() {
                                     <button
                                       type="button"
                                       onClick={() => openUploadModal(a)}
-                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs"
+                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                                     >
                                       <Upload className="w-3.5 h-3.5" />
                                       {eligibility.isResubmit
@@ -511,7 +511,7 @@ export default function StudentSubmissionsPage() {
                                             'Submission deadline has passed.'
                                         )
                                       }
-                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold rounded-xl"
+                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-500/15 border border-amber-500/30 text-[#F59E0B] text-xs font-semibold rounded-xl"
                                     >
                                       <Lock className="w-3.5 h-3.5" />
                                       Deadline Passed
@@ -519,7 +519,7 @@ export default function StudentSubmissionsPage() {
                                   ) : (
                                     <Link
                                       href={`/student/assignments?assignment_id=${a.id}&course_id=${a.course_id}`}
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
                                     >
                                       Details <ArrowRight className="w-3.5 h-3.5" />
                                     </Link>
@@ -539,8 +539,8 @@ export default function StudentSubmissionsPage() {
 
           {/* Unlinked assignments (if any exist without module_id) */}
           {unlinkedAssignments.length > 0 && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-slate-900">
+            <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[var(--nx-text-primary)]">
                 General Course Assignments
               </h3>
               <div className="space-y-2">
@@ -549,13 +549,13 @@ export default function StudentSubmissionsPage() {
                   return (
                     <div
                       key={a.id}
-                      className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3"
+                      className="p-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl flex items-center justify-between gap-3"
                     >
                       <div>
-                        <p className="font-semibold text-sm text-slate-900">
+                        <p className="font-semibold text-sm text-[var(--nx-text-primary)]">
                           {a.title}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[var(--nx-text-secondary)]">
                           Max Marks: {a.max_marks}
                         </p>
                       </div>
@@ -563,7 +563,7 @@ export default function StudentSubmissionsPage() {
                         <button
                           type="button"
                           onClick={() => openUploadModal(a)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                         >
                           <Upload className="w-3.5 h-3.5" /> Upload Assignment
                         </button>
@@ -577,8 +577,8 @@ export default function StudentSubmissionsPage() {
 
           {/* Submitted History List */}
           <div className="space-y-3">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <FileCheck className="w-4 h-4 text-emerald-600" />
+            <h2 className="text-base font-bold text-[var(--nx-text-primary)] flex items-center gap-2">
+              <FileCheck className="w-4 h-4 text-[#10B981]" />
               <span>Submitted Assignments History ({submissions.length})</span>
             </h2>
 
@@ -593,7 +593,7 @@ export default function StudentSubmissionsPage() {
                 {submissions.map((s) => (
                   <div
                     key={s.id}
-                    className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:shadow-sm transition-shadow"
+                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -602,21 +602,21 @@ export default function StudentSubmissionsPage() {
                           isLate={s.is_late}
                         />
                         {s.subject_name && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
                             {s.subject_name}
                           </span>
                         )}
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-[var(--nx-text-secondary)]">
                           {s.course_code ? `${s.course_code} • ` : ''}
                           {s.course_title}
                         </span>
                       </div>
 
-                      <h3 className="text-lg font-bold text-slate-900">
+                      <h3 className="text-lg font-bold text-[var(--nx-text-primary)]">
                         {s.assignment_title}
                       </h3>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--nx-text-secondary)]">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
                           Submitted {new Date(s.submitted_at).toLocaleString()}{' '}
@@ -624,7 +624,7 @@ export default function StudentSubmissionsPage() {
                         </span>
                         {s.original_filename && (
                           <span>
-                            File: <strong>{s.original_filename}</strong>{' '}
+                            File: <strong className="text-[var(--nx-text-primary)]">{s.original_filename}</strong>{' '}
                             {formatFileSize(s.file_size)}
                           </span>
                         )}
@@ -633,15 +633,15 @@ export default function StudentSubmissionsPage() {
                       {(s.status === 'incomplete' ||
                         s.status === 'needs_resubmission') &&
                         (s.incomplete_reason || s.feedback) && (
-                          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                          <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-[#F59E0B] flex items-start gap-2">
+                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#F59E0B]" />
                             <span>{s.incomplete_reason || s.feedback}</span>
                           </div>
                         )}
 
                       {s.status === 'evaluated' && s.feedback && (
-                        <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                          <strong className="text-slate-800">
+                        <p className="text-xs text-[var(--nx-text-secondary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl p-2.5">
+                          <strong className="text-[var(--nx-text-primary)]">
                             Teacher Feedback:
                           </strong>{' '}
                           {s.feedback}
@@ -651,7 +651,7 @@ export default function StudentSubmissionsPage() {
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       {s.marks !== null && s.marks !== undefined && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-700">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-sm font-bold text-[#10B981]">
                           <Award className="w-4 h-4" />
                           {s.marks}/{s.max_marks ?? 100}
                         </span>
@@ -660,7 +660,7 @@ export default function StudentSubmissionsPage() {
                       {s.file_url && (
                         <a
                           href={toProtectedDownloadUrl(s.file_url, true) || '#'}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-primary)] text-xs font-semibold rounded-xl transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" /> Download My File
                         </a>
@@ -668,7 +668,7 @@ export default function StudentSubmissionsPage() {
 
                       <Link
                         href={`/student/assignments?assignment_id=${s.assignment_id}&course_id=${s.course_id || ''}`}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-xl transition-colors"
                       >
                         <span>
                           {s.allow_resubmit ||
@@ -704,19 +704,19 @@ export default function StudentSubmissionsPage() {
       >
         {uploadTarget && (
           <form onSubmit={handleUploadSubmit} className="space-y-4">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div className="p-3 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-xs space-y-1">
               {uploadTarget.subject_name && (
-                <p className="font-semibold text-indigo-700">
+                <p className="font-semibold text-[#A78BFA]">
                   Subject: {uploadTarget.subject_name}
                 </p>
               )}
-              <p className="text-slate-600">
-                Max Marks: <strong>{uploadTarget.max_marks}</strong> • Max Size:{' '}
-                <strong>{uploadTarget.max_file_size_mb ?? 10} MB</strong>
+              <p className="text-[var(--nx-text-secondary)]">
+                Max Marks: <strong className="text-[var(--nx-text-primary)]">{uploadTarget.max_marks}</strong> • Max Size:{' '}
+                <strong className="text-[var(--nx-text-primary)]">{uploadTarget.max_file_size_mb ?? 10} MB</strong>
               </p>
-              <p className="text-slate-600">
+              <p className="text-[var(--nx-text-secondary)]">
                 Allowed Formats:{' '}
-                <span className="font-semibold uppercase">
+                <span className="font-semibold uppercase text-[var(--nx-text-primary)]">
                   {uploadTarget.allowed_file_types?.length
                     ? uploadTarget.allowed_file_types.join(', ')
                     : 'PDF, DOC, DOCX, ZIP, TXT, JAVA, PY, C, CPP, SQL, Images'}
@@ -728,7 +728,7 @@ export default function StudentSubmissionsPage() {
               uploadTarget.attachment_url) && (
               <a
                 href={`/api/student/assignments/${uploadTarget.id}/download`}
-                className="flex items-center justify-between px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-semibold"
+                className="flex items-center justify-between px-3.5 py-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-xl text-xs font-semibold transition-colors"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Paperclip className="w-3.5 h-3.5" /> Download Teacher
@@ -739,8 +739,8 @@ export default function StudentSubmissionsPage() {
             )}
 
             <div>
-              <label className="flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-xl cursor-pointer bg-slate-50 text-xs font-semibold text-slate-700">
-                <Upload className="w-4 h-4 text-indigo-600" />
+              <label className="flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-[var(--nx-border)] hover:border-[#8B5CF6]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-semibold text-[var(--nx-text-primary)] transition-colors">
+                <Upload className="w-4 h-4 text-[#A78BFA]" />
                 <span>
                   {submitFile
                     ? `${submitFile.name} (${formatFileSize(submitFile.size)})`
@@ -757,7 +757,7 @@ export default function StudentSubmissionsPage() {
                 <button
                   type="button"
                   onClick={() => setSubmitFile(null)}
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs text-rose-600 hover:underline"
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs text-[#F43F5E] hover:underline"
                 >
                   <X className="w-3.5 h-3.5" /> Remove selected file
                 </button>
@@ -765,7 +765,7 @@ export default function StudentSubmissionsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-[var(--nx-text-secondary)] mb-1">
                 Comments / Implementation Notes (optional)
               </label>
               <textarea
@@ -773,7 +773,7 @@ export default function StudentSubmissionsPage() {
                 value={submitNotes}
                 onChange={(e) => setSubmitNotes(e.target.value)}
                 placeholder="Write optional comments for your teacher..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="nx-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               />
             </div>
 
@@ -781,14 +781,14 @@ export default function StudentSubmissionsPage() {
               <button
                 type="button"
                 onClick={() => setUploadTarget(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
+                className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#8B5CF6]/40 rounded-xl transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl disabled:opacity-60"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
               >
                 {submitting ? 'Uploading...' : 'Submit Assignment'}
               </button>
