@@ -512,6 +512,161 @@ export interface QbQuizAnswerReviewItem {
 
 export * from './chat';
 
+// ============================================================================
+// Teacher Portal — Student Management & Complete Student Profile Types
+// ============================================================================
+
+export interface TeacherStudentCourseBadge {
+  course_id: number;
+  course_code: string;
+  title: string;
+  category: string | null;
+  enrolled_at: string;
+}
+
+export interface TeacherStudentDirectoryItem {
+  id: number;
+  full_name: string;
+  email: string;
+  avatar_url: string | null;
+  is_email_verified: boolean;
+  registration_date: string;
+  enrolled_courses: TeacherStudentCourseBadge[];
+  enrolled_course_count: number;
+  first_enrolled_at: string | null;
+  latest_enrolled_at: string | null;
+  submitted_assignments: number;
+  total_assignments: number;
+  completed_quizzes: number;
+  attendance_percentage: number | null;
+}
+
+export interface TeacherStudentDashboardStats {
+  total_students: number;
+  active_students: number;
+  total_assigned_courses: number;
+  total_enrollments: number;
+}
+
+export interface StudentCourseProgressItem {
+  course_id: number;
+  course_code: string;
+  title: string;
+  category: string | null;
+  enrolled_at: string;
+  total_modules: number;
+  total_assignments: number;
+  submitted_assignments: number;
+  evaluated_assignments: number;
+  pending_assignments: number;
+  completion_percentage: number;
+  total_quizzes: number;
+  completed_quizzes: number;
+  avg_quiz_percentage: number | null;
+  attendance_total: number;
+  attendance_present: number;
+  attendance_late: number;
+  attendance_absent: number;
+  attendance_percentage: number | null;
+}
+
+export interface StudentAcademicSummary {
+  total_assignments: number;
+  submitted_assignments: number;
+  pending_assignments: number;
+  evaluated_assignments: number;
+  incomplete_assignments: number;
+  submission_rate: number | null;
+  avg_assignment_percentage: number | null;
+  total_quizzes: number;
+  completed_quizzes: number;
+  avg_quiz_percentage: number | null;
+  qb_completed_quizzes: number;
+  qb_avg_percentage: number | null;
+  attendance_total: number;
+  attendance_present: number;
+  attendance_late: number;
+  attendance_absent: number;
+  attendance_percentage: number | null;
+  course_progress_percentage: number;
+}
+
+export interface StudentCompleteProfile {
+  personal: {
+    id: number;
+    full_name: string;
+    email: string;
+    avatar_url: string | null;
+    role: 'student';
+  };
+  registration: {
+    registered_at: string;
+    updated_at: string | null;
+    is_email_verified: boolean;
+    account_status: 'Active' | 'Pending Verification';
+    registration_method: string;
+  };
+  courses: StudentCourseProgressItem[];
+  academic_summary: StudentAcademicSummary;
+}
+
+export interface StudentAssignmentPerformanceItem {
+  assignment_id: number;
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  subject_name: string | null;
+  title: string;
+  due_date: string | null;
+  max_marks: number;
+  submission_id: number | null;
+  submission_status: SubmissionStatus | 'not_submitted';
+  submitted_at: string | null;
+  marks: number | null;
+  feedback: string | null;
+  incomplete_reason: string | null;
+  is_late: boolean;
+  current_version: number | null;
+}
+
+export interface StudentQuizPerformanceItem {
+  source: 'quiz' | 'question_bank';
+  attempt_id: number;
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  subject_name: string | null;
+  title: string;
+  attempted_at: string;
+  completed_at: string | null;
+  obtained_score: number;
+  max_score: number;
+  percentage: number;
+  is_completed: boolean;
+  quiz_mode: string | null;
+}
+
+export interface StudentAttendanceSummaryByCourse {
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  total_classes: number;
+  present: number;
+  absent: number;
+  late: number;
+  attendance_percentage: number | null;
+}
+
+export interface StudentAttendanceDetailRecord {
+  id: number;
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  date: string;
+  status: AttendanceStatus;
+  marked_by_name: string | null;
+}
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
