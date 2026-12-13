@@ -146,7 +146,7 @@ export default function QuizAttemptPage() {
           <p className="text-xs uppercase font-semibold text-[var(--nx-text-secondary)]">
             Your Score
           </p>
-          <p className="text-3xl font-bold text-[#A78BFA] mt-1">
+          <p className="text-3xl font-bold text-[#22D3EE] mt-1">
             {result.total_marks} / {result.max_marks}
           </p>
           <p className="text-xs text-[var(--nx-text-secondary)] mt-1">
@@ -161,7 +161,7 @@ export default function QuizAttemptPage() {
 
         <Link
           href="/student/quizzes"
-          className="inline-block px-5 py-2.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl transition-colors"
+          className="nx-btn nx-btn-primary px-5 py-2.5 text-sm inline-flex"
         >
           Back to Quizzes
         </Link>
@@ -204,7 +204,7 @@ export default function QuizAttemptPage() {
           className={`px-3.5 py-2 rounded-xl font-mono text-sm font-bold inline-flex items-center gap-2 shrink-0 ${
             timeLeft !== null && timeLeft < 60
               ? 'bg-rose-500/15 text-[#F43F5E] border border-rose-500/30'
-              : 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30'
+              : 'bg-[#123044] text-[#67E8F9] border border-[#164E63]'
           }`}
         >
           <Clock className="w-4 h-4" />
@@ -231,7 +231,7 @@ export default function QuizAttemptPage() {
                 onClick={() => setCurrentIndex(idx)}
                 className={`min-w-9 h-9 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
                   isCurrent
-                    ? 'bg-[#8B5CF6] text-white'
+                    ? 'bg-[#0891B2] text-white'
                     : isAnswered
                       ? 'bg-emerald-500/20 text-[#10B981] border border-emerald-500/30'
                       : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
@@ -279,14 +279,14 @@ export default function QuizAttemptPage() {
                     }
                     className={`w-full text-left p-4 rounded-xl border text-sm transition-colors flex items-center gap-3 ${
                       selected
-                        ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[var(--nx-text-primary)] font-medium'
-                        : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[#8B5CF6]/40 text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
+                        ? 'border-[#22D3EE] bg-[#123044] text-[#F8FAFC] font-medium'
+                        : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[#0E7490] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                     }`}
                   >
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
                         selected
-                          ? 'bg-[#8B5CF6] text-white'
+                          ? 'bg-[#0891B2] text-white'
                           : 'bg-[var(--nx-card)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)]'
                       }`}
                     >
@@ -304,7 +304,7 @@ export default function QuizAttemptPage() {
               type="button"
               disabled={currentIndex === 0}
               onClick={() => setCurrentIndex((i) => i - 1)}
-              className="px-4 min-h-11 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-sm font-medium text-[var(--nx-text-primary)] hover:border-[#8B5CF6]/40 disabled:opacity-40 inline-flex items-center gap-1"
+              className="nx-btn nx-btn-secondary px-4 min-h-11 text-sm font-medium"
             >
               <ChevronLeft className="w-4 h-4" /> Previous
             </button>
@@ -313,7 +313,7 @@ export default function QuizAttemptPage() {
               <button
                 type="button"
                 onClick={() => setCurrentIndex((i) => i + 1)}
-                className="px-5 min-h-11 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold inline-flex items-center gap-1 transition-colors"
+                className="nx-btn nx-btn-primary px-5 min-h-11 text-sm"
               >
                 Next <ChevronRight className="w-4 h-4" />
               </button>
@@ -322,7 +322,7 @@ export default function QuizAttemptPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => handleSubmitQuiz(false)}
-                className="px-5 min-h-11 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 transition-colors"
+                className="nx-btn nx-btn-success px-5 min-h-11 text-sm"
               >
                 <Send className="w-4 h-4" />
                 {submitting ? 'Submitting...' : 'Submit Quiz'}
@@ -346,7 +346,7 @@ export default function QuizAttemptPage() {
                   onClick={() => setCurrentIndex(idx)}
                   className={`h-9 rounded-lg text-xs font-semibold transition-colors ${
                     isCurrent
-                      ? 'bg-[#8B5CF6] text-white'
+                      ? 'bg-[#0891B2] text-white'
                       : isAnswered
                         ? 'bg-emerald-500/20 text-[#10B981] border border-emerald-500/30'
                         : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
@@ -361,7 +361,7 @@ export default function QuizAttemptPage() {
             type="button"
             disabled={submitting}
             onClick={() => handleSubmitQuiz(false)}
-            className="w-full py-2.5 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl disabled:opacity-60 transition-colors"
+            className="w-full nx-btn nx-btn-success py-2.5 text-xs"
           >
             Finish & Submit
           </button>

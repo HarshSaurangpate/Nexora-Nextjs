@@ -240,13 +240,13 @@ export default function TeacherCourseDetailsPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-12 h-12 text-[#8B5CF6]" />
+              <BookOpen className="w-12 h-12 text-[#22D3EE]" />
             )}
           </div>
 
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
                 {course.course_code}
               </span>
               {course.category && (
@@ -282,7 +282,7 @@ export default function TeacherCourseDetailsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#A78BFA]" />
+              <Layers className="w-5 h-5 text-[#22D3EE]" />
               Course Modules & Syllabus ({modules.length})
             </h2>
             <p className="text-sm text-[var(--nx-text-secondary)]">
@@ -292,7 +292,7 @@ export default function TeacherCourseDetailsPage() {
           <button
             type="button"
             onClick={openCreateMod}
-            className="px-4 py-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 self-start sm:self-auto transition-colors"
+            className="nx-btn nx-btn-primary px-4 py-2 text-sm self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             Add Module
@@ -313,7 +313,7 @@ export default function TeacherCourseDetailsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#0891B2] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {mod.module_number}
                     </span>
                     <div>
@@ -332,7 +332,7 @@ export default function TeacherCourseDetailsPage() {
                     <button
                       type="button"
                       onClick={() => openEditMod(mod)}
-                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#A78BFA] hover:bg-[#8B5CF6]/15 transition-colors"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[#123044] transition-colors"
                       title="Edit module"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -386,7 +386,7 @@ export default function TeacherCourseDetailsPage() {
             <button
               type="submit"
               disabled={adding}
-              className="px-4 min-h-11 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 min-h-11 text-sm shrink-0"
             >
               <UserPlus className="w-4 h-4" />
               {adding ? 'Adding...' : 'Add Student'}
@@ -552,14 +552,14 @@ export default function TeacherCourseDetailsPage() {
             <button
               type="button"
               onClick={() => setModModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl"
+              className="nx-btn nx-btn-secondary px-4 py-2 text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingMod}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] rounded-xl disabled:opacity-60 transition-colors"
+              className="nx-btn nx-btn-primary px-4 py-2 text-sm"
             >
               {savingMod
                 ? 'Saving...'

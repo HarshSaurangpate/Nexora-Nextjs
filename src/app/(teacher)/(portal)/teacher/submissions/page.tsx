@@ -499,7 +499,7 @@ function TeacherSubmissionsContent() {
             </div>
             <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
               <p className="text-xs text-[var(--nx-text-secondary)]">Submitted</p>
-              <p className="text-xl font-bold text-[#A78BFA]">
+              <p className="text-xl font-bold text-[#22D3EE]">
                 {rosterData.stats.submitted_count}
               </p>
             </div>

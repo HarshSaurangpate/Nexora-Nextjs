@@ -446,7 +446,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onPin(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-card)] flex items-center gap-2 text-[#A78BFA]"
+                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-card)] flex items-center gap-2 text-[#67E8F9]"
                           >
                             <Pin className="w-3.5 h-3.5" />
                             {message.is_pinned ? 'Unpin Message' : 'Pin Message'}

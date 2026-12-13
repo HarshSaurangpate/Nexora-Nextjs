@@ -368,7 +368,7 @@ export default function StudentSubmissionsPage() {
           <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Submitted
           </p>
-          <p className="text-2xl font-bold text-[#A78BFA] mt-1">
+          <p className="text-2xl font-bold text-[#22D3EE] mt-1">
             {submissions.length}
           </p>
         </div>
@@ -399,7 +399,7 @@ export default function StudentSubmissionsPage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-[var(--nx-text-primary)] flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#A78BFA]" />
+                  <BookOpen className="w-4 h-4 text-[#22D3EE]" />
                   <span>Subject List — Upload Assignments</span>
                 </h2>
                 <span className="text-xs text-[var(--nx-text-secondary)]">
