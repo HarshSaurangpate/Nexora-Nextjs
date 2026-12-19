@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
@@ -41,16 +41,13 @@ interface DetailedAssignment extends Assignment {
 }
 
 function StudentAssignmentsContent() {
-  const { selectedCourse } = useAuth();
+  const { selectedCourse, selectCourse } = useAuth();
   const searchParams = useSearchParams();
   const deepAssignmentId = searchParams.get('assignment_id');
   const deepCourseId = searchParams.get('course_id');
 
   const [courses, setCourses] = useState<Course[]>([]);
-  const [activeCourseId, setActiveCourseId] = useState<string>(
-    deepCourseId || (selectedCourse?.id ? String(selectedCourse.id) : '')
-  );
-  const manualCourseSelect = useRef(false);
+  const [manualCourseId, setManualCourseId] = useState<string>('');
 
   const [subjects, setSubjects] = useState<SubjectAssignmentSummary[]>([]);
   const [selectedSubject, setSelectedSubject] =
@@ -83,14 +80,13 @@ function StudentAssignmentsContent() {
         if (!active) return;
         const list = res.data || [];
         setCourses(list);
-        if (list.length > 0) {
-          if (deepCourseId) {
-            setActiveCourseId((prev) => prev || deepCourseId);
-          } else if (selectedCourse?.id && !manualCourseSelect.current) {
-            setActiveCourseId(String(selectedCourse.id));
-          } else {
-            setActiveCourseId((prev) => prev || String(list[0].id));
-          }
+        if (
+          list.length > 0 &&
+          !deepCourseId &&
+          selectedCourse?.id &&
+          !list.some((c) => Number(c.id) === Number(selectedCourse.id))
+        ) {
+          selectCourse(list[0]);
         }
       } catch (err) {
         if (active) {
@@ -105,7 +101,20 @@ function StudentAssignmentsContent() {
     return () => {
       active = false;
     };
-  }, [selectedCourse?.id, deepCourseId]);
+  }, [deepCourseId, selectedCourse?.id, selectCourse]);
+
+  const isEnrolledCourse = (id?: string | number | null) =>
+    Boolean(id) && courses.some((c) => Number(c.id) === Number(id));
+
+  const activeCourseId = loadingCourses || courses.length === 0
+    ? ''
+    : manualCourseId && isEnrolledCourse(manualCourseId)
+      ? manualCourseId
+      : deepCourseId
+        ? deepCourseId
+        : selectedCourse?.id && isEnrolledCourse(selectedCourse.id)
+          ? String(selectedCourse.id)
+          : String(courses[0].id);
 
   const loadSubjects = useCallback(async (courseId: string) => {
     if (!courseId) return;
@@ -137,6 +146,9 @@ function StudentAssignmentsContent() {
     if (!activeCourseId) return;
     let active = true;
     (async () => {
+      await Promise.resolve();
+      if (!active) return;
+      setLoadingSubjects(true);
       try {
         const [sRes, aRes] = await Promise.all([
           apiClient.get<{
@@ -301,7 +313,9 @@ function StudentAssignmentsContent() {
   };
 
   const activeCourse =
-    courses.find((c) => String(c.id) === activeCourseId) || selectedCourse;
+    courses.find((c) => Number(c.id) === Number(activeCourseId)) ||
+    courses[0] ||
+    selectedCourse;
 
   const filteredSubjects = subjects.filter((s) => {
     const q = subjectSearch.trim().toLowerCase();
@@ -380,12 +394,12 @@ function StudentAssignmentsContent() {
       : '.pdf,.doc,.docx,.ppt,.pptx,.zip,.txt,.java,.py,.c,.cpp,.sql,.png,.jpg,.jpeg';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
-            <BookOpen className="w-3.5 h-3.5" />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4 sm:p-5 min-w-0">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>Subject-wise Assignments</span>
             {activeCourse?.course_code && (
               <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63]">
@@ -393,27 +407,29 @@ function StudentAssignmentsContent() {
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--nx-text-primary)] break-words">
             {selectedSubject ? selectedSubject.title : 'Choose a Subject'}
           </h1>
-          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
+          <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5 break-words">
             {selectedSubject
               ? `Module ${selectedSubject.module_number} • ${selectedSubject.course_title}`
               : 'Browse assignments organized by syllabus subjects, download briefs, and track grades.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full lg:w-auto min-w-0 max-w-full">
           <select
             value={activeCourseId}
             onChange={(e) => {
-              manualCourseSelect.current = true;
+              const nextId = e.target.value;
               setSelectedSubject(null);
               setAssignments([]);
-              setLoadingSubjects(Boolean(e.target.value));
-              setActiveCourseId(e.target.value);
+              setLoadingSubjects(Boolean(nextId));
+              setManualCourseId(nextId);
+              const matched = courses.find((c) => String(c.id) === nextId);
+              if (matched) selectCourse(matched);
             }}
-            className="nx-input px-3.5 py-2.5 rounded-xl text-sm font-medium"
+            className="nx-input w-full lg:w-auto lg:max-w-md xl:max-w-lg max-w-full min-w-0 box-border truncate px-3.5 py-2.5 rounded-xl text-sm font-medium"
             aria-label="Select enrolled course"
           >
             {courses.map((c) => (
@@ -515,7 +531,7 @@ function StudentAssignmentsContent() {
                                 isLate={a.is_late}
                               />
                               {a.subject_name && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold truncate max-w-xs">
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold truncate max-w-full">
                                   {a.subject_name}
                                 </span>
                               )}
