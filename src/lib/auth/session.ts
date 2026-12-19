@@ -4,7 +4,7 @@ import { AUTH_COOKIE_NAME } from './cookies';
 import { verifyToken } from './jwt';
 import { AppError } from '@/lib/api/error-handler';
 import { authRepository } from '@/features/auth/auth.repository';
-import { JwtUserPayload, UserRole } from '@/types';
+import { JwtUserPayload, User, UserRole } from '@/types';
 
 export function extractTokenFromRequest(req: NextRequest): {
   token: string | null;
@@ -58,14 +58,10 @@ export function requireRole(req: NextRequest, ...roles: UserRole[]): JwtUserPayl
   return user;
 }
 
-/**
- * Verifies JWT signature AND validates the user's current database identity, role,
- * account_status (must be ACTIVE), and token_version (session revocation).
- */
-export async function requireAuthenticatedUser(
+async function loadVerifiedUser(
   req: NextRequest,
   ...allowedRoles: UserRole[]
-): Promise<JwtUserPayload> {
+): Promise<User> {
   const { user: decoded } = authenticateRequest(req);
 
   // Fast fail on mismatched JWT role before hitting DB
@@ -112,12 +108,35 @@ export async function requireAuthenticatedUser(
     throw new AppError('Access denied. Insufficient permissions.', 403);
   }
 
+  return dbUser;
+}
+
+/**
+ * Verifies JWT signature AND validates the user's current database identity, role,
+ * account_status (must be ACTIVE), and token_version (session revocation).
+ */
+export async function requireAuthenticatedUser(
+  req: NextRequest,
+  ...allowedRoles: UserRole[]
+): Promise<JwtUserPayload> {
+  const dbUser = await loadVerifiedUser(req, ...allowedRoles);
   return {
     id: dbUser.id,
     email: dbUser.email,
     role: dbUser.role,
-    token_version: dbTokenVersion,
+    token_version: Number(dbUser.token_version ?? 1),
   };
+}
+
+/**
+ * Verifies JWT + database status/role/token_version and returns the full User
+ * profile in a single database query (avoiding duplicate lookups in /api/auth/me).
+ */
+export async function requireAuthenticatedProfile(
+  req: NextRequest,
+  ...allowedRoles: UserRole[]
+): Promise<User> {
+  return loadVerifiedUser(req, ...allowedRoles);
 }
 
 export function requireStudent(req: NextRequest): Promise<JwtUserPayload> {

@@ -79,6 +79,12 @@ const STATEMENTS: string[] = [
  * schema extensions exist idempotently without modifying existing academic data.
  */
 export async function ensureAssignmentSchema(): Promise<void> {
+  if (
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
+    process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true'
+  ) {
+    return;
+  }
   if (!globalThis.__edusphereAssignmentSchemaReady) {
     globalThis.__edusphereAssignmentSchemaReady = (async () => {
       for (const sql of STATEMENTS) {

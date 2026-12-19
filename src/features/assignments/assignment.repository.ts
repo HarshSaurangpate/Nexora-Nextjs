@@ -122,16 +122,22 @@ async function fetchAttachmentsByAssignmentIds(
 export const assignmentRepository = {
   async getSubjectsWithStats(
     courseId: number,
-    user: { id: number; role: 'student' | 'teacher' }
+    user: { id: number; role: 'student' | 'teacher' },
+    knownTotalStudents?: number
   ): Promise<SubjectAssignmentSummary[]> {
     await ensureCourseStandardsSchema();
     await ensureAssignmentSchema();
 
-    const enrolledRow = await queryOne<{ cnt: number }>(
-      'SELECT COUNT(*)::int AS cnt FROM course_enrollments WHERE course_id = $1',
-      [courseId]
-    );
-    const totalStudents = Number(enrolledRow?.cnt ?? 0);
+    let totalStudents: number;
+    if (knownTotalStudents !== undefined) {
+      totalStudents = knownTotalStudents;
+    } else {
+      const enrolledRow = await queryOne<{ cnt: number }>(
+        'SELECT COUNT(*)::int AS cnt FROM course_enrollments WHERE course_id = $1',
+        [courseId]
+      );
+      totalStudents = Number(enrolledRow?.cnt ?? 0);
+    }
 
     if (user.role === 'teacher') {
       const rows = await queryRows<Record<string, unknown>>(

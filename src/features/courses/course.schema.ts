@@ -13,6 +13,12 @@ declare global {
  * exist cleanly without altering existing course IDs or deleting historical records.
  */
 export async function ensureCourseStandardsSchema(): Promise<void> {
+  if (
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
+    process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true'
+  ) {
+    return;
+  }
   if (!globalThis.__edusphereCourseStandardsReady) {
     globalThis.__edusphereCourseStandardsReady = (async () => {
       await pool.query(`

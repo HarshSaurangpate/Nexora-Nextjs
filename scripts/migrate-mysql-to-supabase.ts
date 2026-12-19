@@ -130,16 +130,25 @@ async function main() {
   }
 
   const mysqlConn = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'edusphere',
+    host: process.env.MYSQL_HOST || 'localhost',
+    port: Number(process.env.MYSQL_PORT || 3306),
+    user: process.env.MYSQL_USER || 'root',
+    password: process.env.MYSQL_PASSWORD || '',
+    database: process.env.MYSQL_DATABASE || 'edusphere',
   });
 
+  let cleanPgUrl = pgUrl;
+  try {
+    const parsed = new URL(pgUrl);
+    parsed.searchParams.delete('pgbouncer');
+    cleanPgUrl = parsed.toString();
+  } catch {
+    // keep raw string
+  }
+
   const pgPool = new Pool({
-    connectionString: pgUrl,
-    ssl: pgUrl.includes('localhost') ? undefined : { rejectUnauthorized: false },
+    connectionString: cleanPgUrl,
+    ssl: cleanPgUrl.includes('localhost') ? undefined : { rejectUnauthorized: false },
   });
 
   try {

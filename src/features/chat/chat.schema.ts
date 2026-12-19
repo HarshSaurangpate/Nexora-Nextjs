@@ -124,6 +124,12 @@ const STATEMENTS: string[] = [
  * Ensures Course Community Chat tables exist idempotently without modifying existing data.
  */
 export async function ensureChatSchema(): Promise<void> {
+  if (
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
+    process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true'
+  ) {
+    return;
+  }
   if (!globalThis.__edusphereChatSchemaReady) {
     globalThis.__edusphereChatSchemaReady = (async () => {
       for (const sql of STATEMENTS) {

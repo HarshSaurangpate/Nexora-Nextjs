@@ -91,6 +91,12 @@ const STATEMENTS: string[] = [
  * without altering or destroying existing data.
  */
 export async function ensureQuestionBankSchema(): Promise<void> {
+  if (
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
+    process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true'
+  ) {
+    return;
+  }
   if (!globalThis.__edusphereQbSchemaReady) {
     globalThis.__edusphereQbSchemaReady = (async () => {
       for (const sql of STATEMENTS) {

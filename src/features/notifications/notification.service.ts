@@ -3,11 +3,7 @@ import { notificationRepository } from './notification.repository';
 
 export const notificationService = {
   async getNotifications(userId: number) {
-    const [notifications, unread_count] = await Promise.all([
-      notificationRepository.findByUser(userId),
-      notificationRepository.getUnreadCount(userId),
-    ]);
-    return { notifications, unread_count };
+    return notificationRepository.findByUserWithUnreadCount(userId);
   },
 
   async markAsRead(id: number, userId: number) {

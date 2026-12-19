@@ -1,4 +1,4 @@
-import { Pool, PoolClient, types } from 'pg';
+import { Pool, PoolClient, PoolConfig, types } from 'pg';
 
 // Parse PostgreSQL BIGINT counts/sums and NUMERIC percentages into JS numbers
 // while keeping DATE columns as YYYY-MM-DD strings.
@@ -22,52 +22,160 @@ function isLocalConnectionString(conn?: string): boolean {
   );
 }
 
-function createPool(): Pool {
-  const connectionString =
-    process.env.DATABASE_URL?.trim() || process.env.DIRECT_URL?.trim();
+export function resolvePoolMax(
+  env: Record<string, string | undefined> = process.env
+): number {
+  const isProduction =
+    env.NODE_ENV === 'production' || Boolean(env.VERCEL);
+  const raw = env.DB_POOL_MAX?.trim();
+  if (!raw) {
+    return isProduction ? 1 : 5;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 1 || !Number.isInteger(parsed)) {
+    throw new Error(
+      'Invalid DB_POOL_MAX environment variable: expected a positive integer.'
+    );
+  }
+  return parsed;
+}
 
-  if (connectionString) {
+function parseValidatedDatabaseUrl(rawUrl: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error(
+      'Invalid DATABASE_URL environment variable: malformed connection string.'
+    );
+  }
+  if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
+    throw new Error(
+      'Invalid DATABASE_URL environment variable: protocol must be postgresql:// or postgres://.'
+    );
+  }
+  if (!parsed.hostname) {
+    throw new Error(
+      'Invalid DATABASE_URL environment variable: missing database host.'
+    );
+  }
+  return parsed;
+}
+
+export function buildPoolConfig(
+  env: Record<string, string | undefined> = process.env
+): PoolConfig {
+  const isProduction =
+    env.NODE_ENV === 'production' || Boolean(env.VERCEL);
+  const isBuildPhase = env.NEXT_PHASE === 'phase-production-build';
+  const max = resolvePoolMax(env);
+
+  const rawDatabaseUrl = env.DATABASE_URL?.trim();
+  if (rawDatabaseUrl) {
+    const parsed = parseValidatedDatabaseUrl(rawDatabaseUrl);
+
+    if (
+      isProduction &&
+      !isBuildPhase &&
+      parsed.hostname.endsWith('pooler.supabase.com') &&
+      (parsed.port === '5432' || parsed.port === '')
+    ) {
+      console.warn(
+        '[db] Warning: DATABASE_URL is configured for Supabase Session Pooler (port 5432). Use Transaction Pooler (port 6543) in production.'
+      );
+    }
+
     const useSsl =
-      process.env.DB_SSL === 'true' || !isLocalConnectionString(connectionString);
+      env.DB_SSL === 'true'
+        ? true
+        : env.DB_SSL === 'false'
+          ? false
+          : !isLocalConnectionString(parsed.hostname);
 
-    return new Pool({
-      connectionString,
+    return {
+      // Preserve the original connection string and query parameters verbatim.
+      connectionString: rawDatabaseUrl,
       ...(useSsl
         ? {
             ssl: {
-              rejectUnauthorized:
-                process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+              rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
             },
           }
         : {}),
-      max: Number(process.env.DB_POOL_MAX || 10),
-      idleTimeoutMillis: 20000,
+      max,
+      idleTimeoutMillis: 15000,
       connectionTimeoutMillis: 10000,
-    });
+      allowExitOnIdle: true,
+    };
   }
 
-  const host = process.env.DB_HOST || 'localhost';
-  const useSsl =
-    process.env.DB_SSL === 'true' || !isLocalConnectionString(host);
+  if (isProduction && !isBuildPhase) {
+    throw new Error(
+      'Missing required DATABASE_URL environment variable in production. Configure the Supabase Transaction Pooler URL (port 6543); production will not fall back to DIRECT_URL.'
+    );
+  }
 
-  return new Pool({
+  // Non-production / build-time fallback only
+  const devConnectionString = env.DIRECT_URL?.trim();
+  if (devConnectionString) {
+    const parsed = parseValidatedDatabaseUrl(devConnectionString);
+    const useSsl =
+      env.DB_SSL === 'true'
+        ? true
+        : env.DB_SSL === 'false'
+          ? false
+          : !isLocalConnectionString(parsed.hostname);
+
+    return {
+      connectionString: devConnectionString,
+      ...(useSsl
+        ? {
+            ssl: {
+              rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+            },
+          }
+        : {}),
+      max,
+      idleTimeoutMillis: 15000,
+      connectionTimeoutMillis: 10000,
+      allowExitOnIdle: true,
+    };
+  }
+
+  const host = env.DB_HOST || 'localhost';
+  const useSsl =
+    env.DB_SSL === 'true'
+      ? true
+      : env.DB_SSL === 'false'
+        ? false
+        : !isLocalConnectionString(host);
+
+  return {
     host,
-    port: Number(process.env.DB_PORT || 5432),
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'postgres',
+    port: Number(env.DB_PORT || 5432),
+    user: env.DB_USER || 'postgres',
+    password: env.DB_PASSWORD || '',
+    database: env.DB_NAME || 'postgres',
     ...(useSsl
       ? {
           ssl: {
-            rejectUnauthorized:
-              process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+            rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
           },
         }
       : {}),
-    max: Number(process.env.DB_POOL_MAX || 10),
-    idleTimeoutMillis: 20000,
+    max,
+    idleTimeoutMillis: 15000,
     connectionTimeoutMillis: 10000,
+    allowExitOnIdle: true,
+  };
+}
+
+function createPool(): Pool {
+  const createdPool = new Pool(buildPoolConfig(process.env));
+  createdPool.on('error', (err) => {
+    console.error('PostgreSQL pool idle client error:', err.message);
   });
+  return createdPool;
 }
 
 export const pool: Pool =

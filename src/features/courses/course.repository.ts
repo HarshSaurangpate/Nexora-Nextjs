@@ -1,6 +1,5 @@
 import { execute, queryOne, queryRows } from '@/lib/db/pool';
 import {
-  isOfficialCourseCode,
   OFFICIAL_COURSE_CODES,
   sortCoursesCanonically,
 } from '@/lib/courses/official-courses';
@@ -156,14 +155,21 @@ export const courseRepository = {
     courseId: number,
     teacherId: number
   ): Promise<boolean> {
-    const course = await this.findById(courseId);
-    if (!course || !isOfficialCourseCode(course.course_code)) return false;
-    if (course.teacher_id === teacherId) return true;
-
     await ensureCourseStandardsSchema();
-    const row = await queryOne<{ id: number }>(
-      'SELECT id FROM course_teachers WHERE course_id = $1 AND teacher_id = $2 LIMIT 1',
-      [courseId, teacherId]
+    const row = await queryOne<{ assigned: number }>(
+      `SELECT 1 AS assigned
+       FROM courses c
+       WHERE c.id = $1
+         AND c.course_code = ANY($2::text[])
+         AND (
+           c.teacher_id = $3
+           OR EXISTS (
+             SELECT 1 FROM course_teachers ct
+             WHERE ct.course_id = c.id AND ct.teacher_id = $3
+           )
+         )
+       LIMIT 1`,
+      [courseId, [...OFFICIAL_COURSE_CODES], teacherId]
     );
     return row !== null;
   },

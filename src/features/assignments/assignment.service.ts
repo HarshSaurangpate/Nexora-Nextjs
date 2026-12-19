@@ -56,10 +56,14 @@ export const assignmentService = {
       throw new AppError('Access denied', 403);
     }
 
-    const subjects = await assignmentRepository.getSubjectsWithStats(courseId, {
-      id: user.id,
-      role: user.role,
-    });
+    const subjects = await assignmentRepository.getSubjectsWithStats(
+      courseId,
+      {
+        id: user.id,
+        role: user.role,
+      },
+      course.student_count !== undefined ? Number(course.student_count) : undefined
+    );
     return {
       course: {
         id: course.id,

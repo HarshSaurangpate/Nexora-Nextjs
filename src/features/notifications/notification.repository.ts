@@ -17,6 +17,37 @@ export const notificationRepository = {
     return Number(row?.count ?? 0);
   },
 
+  async findByUserWithUnreadCount(
+    userId: number,
+    limit = 30
+  ): Promise<{ notifications: NotificationItem[]; unread_count: number }> {
+    const rows = await queryRows<NotificationItem & { unread_total: number }>(
+      `WITH unread AS (
+         SELECT COUNT(*)::int AS unread_total
+         FROM notifications
+         WHERE user_id = $1 AND is_read = FALSE
+       )
+       SELECT n.*, u.unread_total
+       FROM unread u
+       LEFT JOIN LATERAL (
+         SELECT *
+         FROM notifications
+         WHERE user_id = $1
+         ORDER BY created_at DESC
+         LIMIT $2
+       ) n ON TRUE`,
+      [userId, limit]
+    );
+    const unread_count = Number(rows[0]?.unread_total ?? 0);
+    const notifications = rows
+      .filter((r) => r.id != null)
+      .map(({ unread_total: _unreadTotal, ...item }) => {
+        void _unreadTotal;
+        return item as NotificationItem;
+      });
+    return { notifications, unread_count };
+  },
+
   async create(data: {
     user_id: number;
     title: string;
