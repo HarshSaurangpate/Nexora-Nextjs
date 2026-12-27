@@ -59,17 +59,22 @@ export async function GET(
 
         const unsubscribe = subscribeCourseChatEvents(parsedCourseId, safeSend);
 
-        const pollIntervalMs = process.env.VERCEL ? 4000 : 12000;
+        const pollIntervalMs = process.env.VERCEL ? 12000 : 20000;
+        let lastPresenceAt = Date.now();
         const heartbeatTimer = setInterval(async () => {
           sendKeepAlive();
           if (closed) return;
           try {
-            const count = await chatRepository.touchPresence(room.id, user.id);
-            safeSend({
-              type: 'presence:update',
-              courseId: parsedCourseId,
-              onlineCount: count,
-            });
+            const now = Date.now();
+            if (now - lastPresenceAt >= 30_000) {
+              lastPresenceAt = now;
+              const count = await chatRepository.touchPresence(room.id, user.id);
+              safeSend({
+                type: 'presence:update',
+                courseId: parsedCourseId,
+                onlineCount: count,
+              });
+            }
             if (lastKnownId > 0) {
               const delta = await chatRepository.getRoomMessages(
                 room.id,
@@ -90,6 +95,7 @@ export async function GET(
           closed = true;
           clearInterval(heartbeatTimer);
           unsubscribe();
+          req.signal.removeEventListener('abort', cleanup);
           try {
             controller.close();
           } catch {

@@ -105,6 +105,15 @@ export const notificationRepository = {
     return result.rowCount > 0;
   },
 
+  async markManyAsRead(ids: number[], userId: number): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await execute(
+      'UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND id = ANY($2::int[])',
+      [userId, ids]
+    );
+    return result.rowCount;
+  },
+
   async markAllAsRead(userId: number): Promise<boolean> {
     await execute(
       'UPDATE notifications SET is_read = TRUE WHERE user_id = $1',

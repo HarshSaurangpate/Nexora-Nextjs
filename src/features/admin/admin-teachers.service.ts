@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { AppError } from '@/lib/api/error-handler';
 import { hashPassword, validatePasswordStrength } from '@/lib/auth/password';
 import { authRepository } from '@/features/auth/auth.repository';
+import { invalidateAuthUserCache } from '@/lib/auth/session-cache';
 import { courseRepository } from '@/features/courses/course.repository';
 import { isOfficialCourseCode } from '@/lib/courses/official-courses';
 import { AccountStatus } from '@/types';
@@ -87,7 +88,7 @@ export const adminTeachersService = {
     const teacher = await adminTeachersRepository.findTeacherById(teacherId);
     if (!teacher) throw new AppError('Teacher account not found', 404);
 
-    return adminTeachersRepository.updateTeacherStatus({
+    const updated = await adminTeachersRepository.updateTeacherStatus({
       teacherId,
       status: 'ACTIVE',
       action: 'APPROVED',
@@ -95,13 +96,15 @@ export const adminTeachersService = {
       reason: reason || 'Approved by administrator',
       invalidateSessions: false,
     });
+    invalidateAuthUserCache(teacherId);
+    return updated;
   },
 
   async activateTeacher(teacherId: number, adminId: number, reason?: string) {
     const teacher = await adminTeachersRepository.findTeacherById(teacherId);
     if (!teacher) throw new AppError('Teacher account not found', 404);
 
-    return adminTeachersRepository.updateTeacherStatus({
+    const updated = await adminTeachersRepository.updateTeacherStatus({
       teacherId,
       status: 'ACTIVE',
       action: 'ACTIVATED',
@@ -109,13 +112,15 @@ export const adminTeachersService = {
       reason: reason || 'Reactivated by administrator',
       invalidateSessions: false,
     });
+    invalidateAuthUserCache(teacherId);
+    return updated;
   },
 
   async rejectTeacher(teacherId: number, adminId: number, reason?: string) {
     const teacher = await adminTeachersRepository.findTeacherById(teacherId);
     if (!teacher) throw new AppError('Teacher account not found', 404);
 
-    return adminTeachersRepository.updateTeacherStatus({
+    const updated = await adminTeachersRepository.updateTeacherStatus({
       teacherId,
       status: 'REJECTED',
       action: 'REJECTED',
@@ -123,6 +128,8 @@ export const adminTeachersService = {
       reason: reason || 'Application rejected by administrator',
       invalidateSessions: true,
     });
+    invalidateAuthUserCache(teacherId);
+    return updated;
   },
 
   async suspendTeacher(teacherId: number, adminId: number, reason?: string) {
@@ -132,7 +139,7 @@ export const adminTeachersService = {
     const teacher = await adminTeachersRepository.findTeacherById(teacherId);
     if (!teacher) throw new AppError('Teacher account not found', 404);
 
-    return adminTeachersRepository.updateTeacherStatus({
+    const updated = await adminTeachersRepository.updateTeacherStatus({
       teacherId,
       status: 'SUSPENDED',
       action: 'SUSPENDED',
@@ -140,6 +147,8 @@ export const adminTeachersService = {
       reason: reason || 'Suspended by administrator',
       invalidateSessions: true,
     });
+    invalidateAuthUserCache(teacherId);
+    return updated;
   },
 
   async assignCourses(

@@ -6,8 +6,11 @@ import { useRouter } from 'next/navigation';
 import { Bell, LogOut, Menu, User, CheckCheck, Sun, Moon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNexoraTheme } from '@/contexts/ThemeContext';
-import { apiClient } from '@/lib/api/client';
-import { NotificationItem } from '@/types';
+import {
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+} from '@/hooks/queries/useNexoraQueries';
 import InstallButton from '@/components/pwa/InstallButton';
 import NexoraLogo from './NexoraLogo';
 
@@ -16,37 +19,17 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
   const { isDark, toggleTheme } = useNexoraTheme();
   const router = useRouter();
 
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { data: notifData } = useNotificationsQuery(user?.id);
+  const markReadMutation = useMarkNotificationReadMutation(user?.id);
+  const markAllReadMutation = useMarkAllNotificationsReadMutation(user?.id);
+  const notifications = notifData?.notifications || [];
+  const unreadCount = notifData?.unread_count || 0;
+
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    const loadNotifications = async () => {
-      try {
-        const res = await apiClient.get<{
-          notifications: NotificationItem[];
-          unread_count: number;
-        }>('/notifications');
-        if (active && res.success && res.data) {
-          setNotifications(res.data.notifications || []);
-          setUnreadCount(res.data.unread_count || 0);
-        }
-      } catch {
-        // ignore silent polling failure
-      }
-    };
-    loadNotifications();
-    const timer = setInterval(loadNotifications, 60000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -61,26 +44,12 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMarkRead = async (id: number) => {
-    try {
-      await apiClient.patch(`/notifications/${id}/read`);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: 1 } : n))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
-    } catch {
-      // ignore
-    }
+  const handleMarkRead = (id: number) => {
+    markReadMutation.mutate(id);
   };
 
-  const handleMarkAllRead = async () => {
-    try {
-      await apiClient.patch('/notifications/read-all');
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: 1 })));
-      setUnreadCount(0);
-    } catch {
-      // ignore
-    }
+  const handleMarkAllRead = () => {
+    markAllReadMutation.mutate();
   };
 
   const handleLogout = async () => {

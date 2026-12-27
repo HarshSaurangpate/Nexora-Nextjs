@@ -3,6 +3,7 @@
 import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import {
   HelpCircle,
@@ -20,13 +21,14 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
 import {
-  Course,
+  useEnrolledCoursesQuery,
+  useQuestionBankQuery,
+} from '@/hooks/queries/useNexoraQueries';
+import {
   QbQuizAttemptSummary,
   QbQuizMode,
   QuestionBankItem,
   QuestionBankStats as StatsType,
-  QuestionBankSubjectItem,
-  QuestionSetItem,
 } from '@/types';
 import Loader from '@/components/common/Loader';
 import EmptyState from '@/components/common/EmptyState';
@@ -40,26 +42,6 @@ import QuestionCard from '@/components/student/question-bank/QuestionCard';
 import QuestionUploadModal from '@/components/student/question-bank/QuestionUploadModal';
 import QuizConfigurationModal from '@/components/student/question-bank/QuizConfigurationModal';
 
-interface QuestionBankApiData {
-  course: {
-    id: number;
-    title: string;
-    course_code: string;
-    category: string | null;
-  };
-  subjects?: QuestionBankSubjectItem[];
-  questions: QuestionBankItem[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  stats: StatsType;
-  topics: string[];
-  questionSets: QuestionSetItem[];
-}
-
 const DEFAULT_STATS: StatsType = {
   total_questions: 0,
   total_contributors: 0,
@@ -70,19 +52,14 @@ const DEFAULT_STATS: StatsType = {
 function QuestionBankPageContent() {
   const { user, selectedCourse } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const urlCourseId = searchParams.get('courseId') || '';
   const urlModuleId = searchParams.get('moduleId') || '';
   const urlAction = searchParams.get('action') || '';
 
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [activeCourseId, setActiveCourseId] = useState<string>('');
-  const [selectedModuleId, setSelectedModuleId] = useState<string>(urlModuleId);
-  const [loadingCourses, setLoadingCourses] = useState(true);
-
-  const [bankData, setBankData] = useState<QuestionBankApiData | null>(null);
-  const [loadingBank, setLoadingBank] = useState(false);
-  const [accessError, setAccessError] = useState<string | null>(null);
+  const [manualCourseId, setManualCourseId] = useState<string>('');
+  const [manualModuleId, setManualModuleId] = useState<string | null>(null);
 
   const [filterTab, setFilterTab] = useState<QuestionFilterTab>('all');
   const [selectedTopic, setSelectedTopic] = useState('');
@@ -106,95 +83,62 @@ function QuestionBankPageContent() {
   const [attempts, setAttempts] = useState<QbQuizAttemptSummary[]>([]);
   const [loadingAttempts, setLoadingAttempts] = useState(false);
 
-  const [refreshTick, setRefreshTick] = useState(0);
+  const {
+    data: courses = [],
+    isLoading: loadingCourses,
+    isError: coursesError,
+    error: coursesErrObj,
+  } = useEnrolledCoursesQuery(user?.id);
 
-  // Load enrolled courses and honor ?courseId=&moduleId= URL params (verified on backend)
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiClient.get<Course[]>('/courses/enrolled');
-        if (active && res.success) {
-          const list = res.data || [];
-          setCourses(list);
-          if (urlCourseId) {
-            setActiveCourseId(urlCourseId);
-          } else if (list.length > 0) {
-            const preferred =
-              selectedCourse?.id &&
-              list.some((c) => c.id === selectedCourse.id)
-                ? String(selectedCourse.id)
-                : String(list[0].id);
-            setActiveCourseId(preferred);
-          }
-          if (urlModuleId) {
-            setSelectedModuleId(urlModuleId);
-          }
-        }
-      } catch (err) {
-        if (active) {
-          toast.error(
-            extractErrorMessage(err, 'Failed to load enrolled courses')
-          );
-        }
-      } finally {
-        if (active) setLoadingCourses(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [selectedCourse?.id, urlCourseId, urlModuleId]);
+    if (coursesError) {
+      toast.error(
+        extractErrorMessage(coursesErrObj, 'Failed to load enrolled courses')
+      );
+    }
+  }, [coursesError, coursesErrObj]);
 
-  // Fetch Question Bank data when course, subject, filters, search, page, or refresh changes
+  const activeCourseId =
+    urlCourseId ||
+    manualCourseId ||
+    (selectedCourse?.id && courses.some((c) => c.id === selectedCourse.id)
+      ? String(selectedCourse.id)
+      : courses[0]?.id
+        ? String(courses[0].id)
+        : '');
+
+  const selectedModuleId =
+    manualModuleId !== null ? manualModuleId : urlModuleId;
+
+  const {
+    data: bankData = null,
+    isLoading: loadingBank,
+    isError: isBankError,
+    error: bankError,
+  } = useQuestionBankQuery(
+    user?.id,
+    activeCourseId ? Number(activeCourseId) : null,
+    {
+      moduleId: selectedModuleId || null,
+      filter: filterTab,
+      topic: selectedTopic,
+      search,
+      page,
+      limit: 8,
+    }
+  );
+
+  const accessError = isBankError
+    ? extractErrorMessage(bankError, 'Failed to load course question bank')
+    : null;
+
   useEffect(() => {
-    if (!activeCourseId) return;
-    let active = true;
-    (async () => {
-      setLoadingBank(true);
-      setAccessError(null);
-      try {
-        const params = new URLSearchParams({
-          filter: filterTab,
-          page: String(page),
-          limit: '8',
-        });
-        if (selectedModuleId) params.set('moduleId', selectedModuleId);
-        if (selectedTopic) params.set('topic', selectedTopic);
-        if (search.trim()) params.set('search', search.trim());
-
-        const res = await apiClient.get<QuestionBankApiData>(
-          `/question-bank/${activeCourseId}?${params.toString()}`
-        );
-        if (active && res.success && res.data) {
-          setBankData(res.data);
-        }
-      } catch (err) {
-        if (active) {
-          const msg = extractErrorMessage(
-            err,
-            'Failed to load course question bank'
-          );
-          setAccessError(msg);
-          setBankData(null);
-          toast.error(msg);
-        }
-      } finally {
-        if (active) setLoadingBank(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [
-    activeCourseId,
-    selectedModuleId,
-    filterTab,
-    selectedTopic,
-    search,
-    page,
-    refreshTick,
-  ]);
+    if (isBankError && bankError) {
+      toast.error(
+        extractErrorMessage(bankError, 'Failed to load course question bank')
+      );
+    }
+  }, [isBankError, bankError]);
 
   useEffect(() => {
     if (!showHistory || !activeCourseId || accessError) return;
@@ -229,15 +173,15 @@ function QuestionBankPageContent() {
   };
 
   const handleSelectCourse = (cid: string) => {
-    setActiveCourseId(cid);
-    setSelectedModuleId('');
+    setManualCourseId(cid);
+    setManualModuleId('');
     setSelectedTopic('');
     setPage(1);
     updateRouteQuery(cid, '');
   };
 
   const handleSelectSubject = (modId: string) => {
-    setSelectedModuleId(modId);
+    setManualModuleId(modId);
     setSelectedTopic('');
     setPage(1);
     if (activeCourseId) {
@@ -288,7 +232,14 @@ function QuestionBankPageContent() {
       );
       toast.success('Question deleted');
       setDeleteTarget(null);
-      setRefreshTick((t) => t + 1);
+      if (user?.id) {
+        void queryClient.invalidateQueries({
+          queryKey: ['question-bank', user.id],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ['student-dashboard', user.id],
+        });
+      }
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Failed to delete question'));
     } finally {
@@ -760,11 +711,18 @@ function QuestionBankPageContent() {
         defaultModuleId={selectedModuleId}
         defaultSubjects={subjects}
         onUploaded={(cid, modId) => {
-          setActiveCourseId(cid);
-          setSelectedModuleId(modId);
+          setManualCourseId(cid);
+          setManualModuleId(modId);
           setFilterTab('all');
           setPage(1);
-          setRefreshTick((t) => t + 1);
+          if (user?.id) {
+            void queryClient.invalidateQueries({
+              queryKey: ['question-bank', user.id],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ['student-dashboard', user.id],
+            });
+          }
           updateRouteQuery(cid, modId);
         }}
       />

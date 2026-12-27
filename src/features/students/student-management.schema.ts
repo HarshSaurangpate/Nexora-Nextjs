@@ -8,10 +8,7 @@ declare global {
  * Ensures non-destructive read-performance indexes exist for teacher Student Management queries.
  */
 export async function ensureStudentManagementSchema(): Promise<void> {
-  if (
-    (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
-    process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true'
-  ) {
+  if (process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true') {
     return;
   }
   if (!globalThis.__edusphereStudentMgmtSchemaReady) {

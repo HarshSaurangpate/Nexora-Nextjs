@@ -57,20 +57,34 @@ export function useCourseChatRealtime({
     let cancelled = false;
     let source: EventSource | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+    let pausedByVisibility = false;
     let attemptCount = 0;
 
+    const closeSource = () => {
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      if (source) {
+        source.close();
+        source = null;
+      }
+    };
+
     const connect = () => {
-      if (cancelled) return;
+      if (cancelled || source) return;
       setStatus(attemptCount > 0 ? 'reconnecting' : 'connecting');
 
       const afterId = getLatestIdRef.current();
       const url = `/api/chat/rooms/${courseId}/stream${
         afterId > 0 ? `?afterId=${afterId}` : ''
       }`;
-      source = new EventSource(url, { withCredentials: true });
+      const nextSource = new EventSource(url, { withCredentials: true });
+      source = nextSource;
 
-      source.onopen = () => {
-        if (cancelled) return;
+      nextSource.onopen = () => {
+        if (cancelled || source !== nextSource) return;
         const wasReconnect = attemptCount > 0;
         attemptCount = 0;
         setStatus('live');
@@ -79,8 +93,8 @@ export function useCourseChatRealtime({
         }
       };
 
-      source.onmessage = (evt) => {
-        if (cancelled || !evt.data) return;
+      nextSource.onmessage = (evt) => {
+        if (cancelled || source !== nextSource || !evt.data) return;
         try {
           const parsed = JSON.parse(evt.data) as ChatRealtimeEvent;
           if (parsed.type === 'connected') {
@@ -92,9 +106,9 @@ export function useCourseChatRealtime({
         }
       };
 
-      source.onerror = () => {
-        if (cancelled) return;
-        source?.close();
+      nextSource.onerror = () => {
+        if (cancelled || source !== nextSource) return;
+        nextSource.close();
         source = null;
         if (!window.navigator.onLine) {
           setStatus('offline');
@@ -107,12 +121,44 @@ export function useCourseChatRealtime({
       };
     };
 
+    const handleVisibilityChange = () => {
+      if (cancelled || typeof document === 'undefined') return;
+      if (document.visibilityState === 'hidden') {
+        if (!hiddenTimer) {
+          hiddenTimer = setTimeout(() => {
+            hiddenTimer = null;
+            if (!cancelled && document.visibilityState === 'hidden') {
+              pausedByVisibility = true;
+              closeSource();
+            }
+          }, 60_000);
+        }
+      } else {
+        if (hiddenTimer) {
+          clearTimeout(hiddenTimer);
+          hiddenTimer = null;
+        }
+        if (pausedByVisibility) {
+          pausedByVisibility = false;
+          onSyncRef.current(getLatestIdRef.current());
+          connect();
+        }
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
     connect();
 
     return () => {
       cancelled = true;
-      if (retryTimer) clearTimeout(retryTimer);
-      source?.close();
+      if (hiddenTimer) clearTimeout(hiddenTimer);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+      closeSource();
     };
   }, [courseId, isOffline]);
 

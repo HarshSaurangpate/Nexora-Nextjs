@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   XCircle,
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage } from '@/lib/api/client';
+import { useQuizzesQuery } from '@/hooks/queries/useNexoraQueries';
 import { Quiz, QuizAnswer, QuizAttempt } from '@/types';
 import Loader from '@/components/common/Loader';
 import Modal from '@/components/common/Modal';
@@ -24,9 +26,15 @@ interface StudentQuizResultModal {
 }
 
 export default function StudentQuizzesPage() {
+  const { user } = useAuth();
   const router = useRouter();
-  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
-  const [loading, setLoading] = useState(true);
+
+  const {
+    data: quizzes = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useQuizzesQuery(user?.id);
 
   const [resultModal, setResultModal] = useState<StudentQuizResultModal | null>(
     null
@@ -34,18 +42,10 @@ export default function StudentQuizzesPage() {
   const [loadingResults, setLoadingResults] = useState(false);
 
   useEffect(() => {
-    const fetchQuizzes = async () => {
-      try {
-        const res = await apiClient.get<Quiz[]>('/quizzes');
-        if (res.success) setQuizzes(res.data || []);
-      } catch (err) {
-        toast.error(extractErrorMessage(err, 'Failed to load quizzes'));
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchQuizzes();
-  }, []);
+    if (isError && quizzes.length === 0) {
+      toast.error(extractErrorMessage(error, 'Failed to load quizzes'));
+    }
+  }, [isError, error, quizzes.length]);
 
   const handleViewResults = async (quiz: Quiz) => {
     setLoadingResults(true);

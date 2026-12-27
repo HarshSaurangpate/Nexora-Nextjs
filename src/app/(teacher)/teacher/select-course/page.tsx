@@ -14,7 +14,8 @@ import {
   Layers,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { useCoursesQuery } from '@/hooks/queries/useNexoraQueries';
 import {
   groupOfficialCoursesByCategory,
   OFFICIAL_CATEGORY_BAR_STYLES,
@@ -29,31 +30,23 @@ function TeacherSelectCourseContent() {
   const { user, selectedCourse, selectCourse, logout } = useAuth();
   const router = useRouter();
 
-  const [courses, setCourses] = useState<Course[]>([]);
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
   const [openingId, setOpeningId] = useState<number | null>(null);
 
+  const {
+    data: courses = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useCoursesQuery(user?.id, 'teacher');
+
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiClient.get<Course[]>('/teacher/courses');
-        if (active && res.success) setCourses(res.data || []);
-      } catch (err) {
-        if (active) {
-          toast.error(
-            extractErrorMessage(err, 'Failed to load assigned courses')
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (isError && courses.length === 0) {
+      toast.error(
+        extractErrorMessage(error, 'Failed to load assigned courses')
+      );
+    }
+  }, [isError, error, courses.length]);
 
   const groupedCourses = useMemo(() => {
     const query = search.trim().toLowerCase();

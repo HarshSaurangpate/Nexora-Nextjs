@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import {
   Search,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { useCoursesQuery } from '@/hooks/queries/useNexoraQueries';
 import {
   groupOfficialCoursesByCategory,
   OFFICIAL_CATEGORY_BAR_STYLES,
@@ -26,24 +28,23 @@ import NexoraLogo from '@/components/common/NexoraLogo';
 function SelectCourseContent() {
   const { user, selectedCourse, selectCourse, logout } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const [courses, setCourses] = useState<Course[]>([]);
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
   const [selectingId, setSelectingId] = useState<number | null>(null);
 
+  const {
+    data: courses = [],
+    isLoading: loading,
+    isError,
+    error,
+  } = useCoursesQuery(user?.id, 'student');
+
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await apiClient.get<Course[]>('/courses');
-        if (res.success) setCourses(res.data || []);
-      } catch (err) {
-        toast.error(extractErrorMessage(err, 'Failed to load courses'));
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    if (isError && courses.length === 0) {
+      toast.error(extractErrorMessage(error, 'Failed to load courses'));
+    }
+  }, [isError, error, courses.length]);
 
   const groupedCourses = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -69,6 +70,14 @@ function SelectCourseContent() {
         );
         if (res.success && res.data) {
           updatedCourse = { ...res.data, is_enrolled: 1 };
+        }
+        if (user?.id) {
+          void queryClient.invalidateQueries({
+            queryKey: ['courses', user.id],
+          });
+          void queryClient.invalidateQueries({
+            queryKey: ['enrolled-courses', user.id],
+          });
         }
         toast.success(`Enrolled & selected ${course.course_code}`);
       } else {

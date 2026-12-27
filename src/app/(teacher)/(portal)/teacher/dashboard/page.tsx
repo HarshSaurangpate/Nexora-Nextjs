@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
@@ -19,146 +20,56 @@ import {
   MessageCircle,
   Layers,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
-import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { useTeacherDashboardQuery } from '@/hooks/queries/useNexoraQueries';
 import Loader from '@/components/common/Loader';
 
-const PIE_COLORS = ['#10B981', '#F59E0B', '#F43F5E'];
-
-const NEXORA_TOOLTIP_STYLE = {
-  backgroundColor: 'var(--nx-card)',
-  borderColor: 'var(--nx-border)',
-  borderRadius: '0.75rem',
-  color: 'var(--nx-text-primary)',
-};
-
-interface CourseTeacherDashboardData {
-  course: {
-    id: number;
-    title: string;
-    course_code: string;
-    category: string | null;
-    description: string | null;
-    thumbnail_url: string | null;
-    teacher_id: number;
-  };
-  stats: {
-    total_courses: number;
-    total_students: number;
-    total_assignments: number;
-    pending_submissions: number;
-    evaluated_submissions: number;
-    upcoming_quizzes: number;
-    total_quizzes: number;
-    total_modules: number;
-    total_materials: number;
-    attendance_rate: number;
-    attendance_records: number;
-    course_progress: number;
-  };
-  attendance_stats: {
-    total: number;
-    present: number;
-    late: number;
-    absent: number;
-    rate: number;
-  };
-  attendance_chart: Array<{ name: string; value: number }>;
-  course_progress: {
-    total_modules: number;
-    total_assignments: number;
-    evaluated_submissions: number;
-    total_submitted: number;
-    total_expected_submissions: number;
-    completion_percentage: number;
-  };
-  enrollment_stats: Array<{
-    id: number;
-    full_name: string;
-    email: string;
-    enrolled_at: string;
-  }>;
-  submission_stats: Array<{ title: string; pending: number; evaluated: number }>;
-  course_performance: Array<{
-    title: string;
-    kind: string;
-    avg_quiz_score: number;
-    avg_assignment_score: number;
-  }>;
-  recent_activities: Array<{ type: string; description: string; time: string }>;
-  upcoming_events: Array<{
-    kind: string;
-    id: number;
-    title: string;
-    event_time: string | null;
-    meta: string;
-  }>;
-}
+const TeacherDashboardCharts = dynamic(
+  () => import('@/components/dashboard/TeacherDashboardCharts'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+        <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+      </div>
+    ),
+  }
+);
 
 export default function TeacherDashboardPage() {
-  const { selectedCourse, clearSelectedCourse } = useAuth();
+  const { user, selectedCourse, clearSelectedCourse } = useAuth();
   const router = useRouter();
 
-  const [data, setData] = useState<CourseTeacherDashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading, isError, error } = useTeacherDashboardQuery(
+    user?.id,
+    selectedCourse?.id
+  );
 
   useEffect(() => {
     if (!selectedCourse) {
       router.replace('/teacher/select-course');
-      return;
     }
+  }, [selectedCourse, router]);
 
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiClient.get<CourseTeacherDashboardData>(
-          `/teacher/courses/${selectedCourse.id}/dashboard`
-        );
-        if (active && res.success && res.data) {
-          setData(res.data);
-        }
-      } catch (err) {
-        if (!active) return;
-        const msg = extractErrorMessage(
-          err,
-          'Failed to load course dashboard'
-        );
-        const axiosStatus = (err as { response?: { status?: number } })
-          ?.response?.status;
-        if (axiosStatus === 403 || axiosStatus === 404) {
-          clearSelectedCourse();
-          router.replace('/teacher/select-course');
-        } else {
-          toast.error(msg);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [selectedCourse, clearSelectedCourse, router]);
+  useEffect(() => {
+    if (!isError) return;
+    const axiosStatus = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (axiosStatus === 403 || axiosStatus === 404) {
+      clearSelectedCourse();
+      router.replace('/teacher/select-course');
+    } else if (!data) {
+      toast.error(extractErrorMessage(error, 'Failed to load course dashboard'));
+    }
+  }, [isError, error, data, clearSelectedCourse, router]);
 
   if (!selectedCourse) {
     return <Loader text="Redirecting to course selection..." />;
   }
 
-  if (loading) return <Loader text="Loading course dashboard..." />;
+  if (isLoading && !data) return <Loader text="Loading course dashboard..." />;
 
   const course = data?.course ?? selectedCourse;
   const stats = data?.stats;
@@ -344,206 +255,66 @@ export default function TeacherDashboardPage() {
         })}
       </div>
 
-      {/* Charts Row 1: Submissions & Attendance */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-[var(--nx-text-primary)]">
-              Assignment Submission Statistics
-            </h2>
-            <Link
-              href="/teacher/assignments"
-              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
-            >
-              Manage Assignments
-            </Link>
+      <Suspense
+        fallback={
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+            <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
           </div>
-          {submissionStats.length === 0 ? (
-            <div className="h-64 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              No assignments created for {course.course_code} yet
-            </div>
-          ) : (
-            <div className="h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={submissionStats}
-                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
+        }
+      >
+        <TeacherDashboardCharts
+          courseCode={course.course_code}
+          submissionStats={submissionStats}
+          attendanceChart={attendanceChart}
+          coursePerformance={coursePerformance}
+          enrollmentCard={
+            <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[var(--nx-accent-text)]" />
+                  Student Enrollment ({stats?.total_students ?? 0})
+                </h2>
+                <Link
+                  href={`/teacher/courses/${course.id}`}
+                  className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline flex items-center gap-1"
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
-                  <XAxis
-                    dataKey="title"
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                    tickFormatter={(v: string) =>
-                      v.length > 10 ? `${v.slice(0, 10)}…` : v
-                    }
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    width={32}
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                  />
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
-                  <Bar
-                    dataKey="evaluated"
-                    name="Evaluated"
-                    fill="#10B981"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="pending"
-                    name="Pending"
-                    fill="#F59E0B"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
+                  Roster <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
 
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-[var(--nx-text-primary)]">
-              Course Attendance Statistics
-            </h2>
-            <Link
-              href="/teacher/attendance"
-              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
-            >
-              Mark Attendance
-            </Link>
-          </div>
-          {attendanceChart.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              <CalendarCheck className="w-8 h-8 text-[var(--nx-text-secondary)] opacity-50 mb-2" />
-              No attendance records recorded for {course.course_code} yet
-            </div>
-          ) : (
-            <div className="h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={attendanceChart}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="45%"
-                    innerRadius={42}
-                    outerRadius={70}
-                    paddingAngle={3}
-                  >
-                    {attendanceChart.map((_, index) => (
-                      <Cell
-                        key={index}
-                        fill={PIE_COLORS[index % PIE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Charts Row 2: Course Performance + Recent Enrollments */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <h2 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
-            Course Performance Analytics (Avg %)
-          </h2>
-          {coursePerformance.length === 0 ? (
-            <div className="h-64 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              No graded assignments or completed quizzes in {course.course_code}{' '}
-              yet
-            </div>
-          ) : (
-            <div className="h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={coursePerformance}
-                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
-                  <XAxis
-                    dataKey="title"
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                    tickFormatter={(v: string) =>
-                      v.length > 10 ? `${v.slice(0, 10)}…` : v
-                    }
-                  />
-                  <YAxis
-                    domain={[0, 100]}
-                    width={36}
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                  />
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
-                  <Bar
-                    dataKey="avg_assignment_score"
-                    name="Avg Assignment %"
-                    fill="var(--nx-chart-secondary)"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="avg_quiz_score"
-                    name="Avg Quiz %"
-                    fill="var(--nx-chart-primary)"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[var(--nx-accent-text)]" />
-              Student Enrollment ({stats?.total_students ?? 0})
-            </h2>
-            <Link
-              href={`/teacher/courses/${course.id}`}
-              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline flex items-center gap-1"
-            >
-              Roster <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          {enrollmentStats.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-sm text-[var(--nx-text-secondary)] py-8">
-              No students enrolled in {course.course_code} yet
-            </div>
-          ) : (
-            <div className="space-y-2.5 overflow-y-auto max-h-64 pr-1">
-              {enrollmentStats.map((st) => (
-                <div
-                  key={st.id}
-                  className="p-2.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[var(--nx-text-primary)] truncate">
-                      {st.full_name}
-                    </p>
-                    <p className="text-[11px] text-[var(--nx-text-secondary)] truncate">
-                      {st.email}
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-[var(--nx-text-secondary)] shrink-0">
-                    {st.enrolled_at
-                      ? new Date(st.enrolled_at).toLocaleDateString()
-                      : ''}
-                  </span>
+              {enrollmentStats.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center text-sm text-[var(--nx-text-secondary)] py-8">
+                  No students enrolled in {course.course_code} yet
                 </div>
-              ))}
+              ) : (
+                <div className="space-y-2.5 overflow-y-auto max-h-64 pr-1">
+                  {enrollmentStats.map((st) => (
+                    <div
+                      key={st.id}
+                      className="p-2.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[var(--nx-text-primary)] truncate">
+                          {st.full_name}
+                        </p>
+                        <p className="text-[11px] text-[var(--nx-text-secondary)] truncate">
+                          {st.email}
+                        </p>
+                      </div>
+                      <span className="text-[11px] text-[var(--nx-text-secondary)] shrink-0">
+                        {st.enrolled_at
+                          ? new Date(st.enrolled_at).toLocaleDateString()
+                          : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </div>
+          }
+        />
+      </Suspense>
 
       {/* Row 3: Recent Activities & Upcoming Academic Events */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

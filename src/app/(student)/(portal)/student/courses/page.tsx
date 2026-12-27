@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import {
   BookOpen,
@@ -10,54 +11,50 @@ import {
   UserCheck,
   ArrowUpRight,
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
-import { Course } from '@/types';
+import { useCoursesQuery } from '@/hooks/queries/useNexoraQueries';
 import Loader from '@/components/common/Loader';
 import EmptyState from '@/components/common/EmptyState';
 
 export default function StudentCoursesPage() {
-  const [courses, setCourses] = useState<Course[]>([]);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<'enrolled' | 'browse'>('enrolled');
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<number | null>(null);
 
-  const fetchCourses = async () => {
-    try {
-      const res = await apiClient.get<Course[]>('/courses');
-      if (res.success) setCourses(res.data || []);
-    } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to load courses'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    data: courses = [],
+    isLoading: loading,
+    isError,
+    error,
+    refetch,
+  } = useCoursesQuery(user?.id, 'student');
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiClient.get<Course[]>('/courses');
-        if (active && res.success) setCourses(res.data || []);
-      } catch (err) {
-        if (active) {
-          toast.error(extractErrorMessage(err, 'Failed to load courses'));
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (isError && courses.length === 0) {
+      toast.error(extractErrorMessage(error, 'Failed to load courses'));
+    }
+  }, [isError, error, courses.length]);
+
+  const invalidateCourseQueries = async () => {
+    if (user?.id) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['courses', user.id] }),
+        queryClient.invalidateQueries({ queryKey: ['enrolled-courses', user.id] }),
+        queryClient.invalidateQueries({ queryKey: ['student-dashboard', user.id] }),
+      ]);
+    }
+    await refetch();
+  };
 
   const handleEnroll = async (courseId: number) => {
     setProcessingId(courseId);
     try {
       await apiClient.post(`/courses/${courseId}/enroll`);
       toast.success('Enrolled in course successfully!');
-      fetchCourses();
+      await invalidateCourseQueries();
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Enrollment failed'));
     } finally {
@@ -70,7 +67,7 @@ export default function StudentCoursesPage() {
     try {
       await apiClient.delete(`/courses/${courseId}/enroll`);
       toast.success('Unenrolled from course');
-      fetchCourses();
+      await invalidateCourseQueries();
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Failed to unenroll'));
     } finally {

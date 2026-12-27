@@ -1,4 +1,5 @@
 import { execute, queryOne } from '@/lib/db/pool';
+import { invalidateAuthUserCache } from '@/lib/auth/session-cache';
 import { AccountStatus, User, UserRole, UserWithPassword } from '@/types';
 import { ensureAuthRbacSchema } from './rbac.schema';
 
@@ -110,6 +111,7 @@ export const authRepository = {
       values
     );
 
+    invalidateAuthUserCache(id);
     return this.findById(id);
   },
 
@@ -119,5 +121,6 @@ export const authRepository = {
       'UPDATE users SET password = $1, token_version = token_version + 1, updated_at = NOW() WHERE id = $2',
       [hashedPassword, id]
     );
+    invalidateAuthUserCache(id);
   },
 };

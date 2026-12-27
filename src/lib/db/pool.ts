@@ -1,4 +1,5 @@
 import { Pool, PoolClient, PoolConfig, types } from 'pg';
+import { recordPoolWait, recordSqlQuery } from '@/lib/observability/perf';
 
 // Parse PostgreSQL BIGINT counts/sums and NUMERIC percentages into JS numbers
 // while keeping DATE columns as YYYY-MM-DD strings.
@@ -186,7 +187,9 @@ export async function queryRows<T = DbRow>(
   params: unknown[] = [],
   executor: DbExecutor = pool
 ): Promise<T[]> {
+  const start = performance.now();
   const result = await executor.query(sql, params);
+  recordSqlQuery(performance.now() - start);
   return result.rows as T[];
 }
 
@@ -195,7 +198,9 @@ export async function queryOne<T = DbRow>(
   params: unknown[] = [],
   executor: DbExecutor = pool
 ): Promise<T | null> {
+  const start = performance.now();
   const result = await executor.query(sql, params);
+  recordSqlQuery(performance.now() - start);
   return (result.rows[0] as T | undefined) ?? null;
 }
 
@@ -204,7 +209,9 @@ export async function execute(
   params: unknown[] = [],
   executor: DbExecutor = pool
 ): Promise<{ rowCount: number; rows: DbRow[] }> {
+  const start = performance.now();
   const result = await executor.query(sql, params);
+  recordSqlQuery(performance.now() - start);
   return {
     rowCount: result.rowCount ?? 0,
     rows: result.rows as DbRow[],
@@ -212,9 +219,13 @@ export async function execute(
 }
 
 export async function testDatabaseConnection(): Promise<boolean> {
+  const waitStart = performance.now();
   const client = await pool.connect();
+  recordPoolWait(performance.now() - waitStart);
   try {
+    const queryStart = performance.now();
     await client.query('SELECT 1');
+    recordSqlQuery(performance.now() - queryStart);
     return true;
   } finally {
     client.release();

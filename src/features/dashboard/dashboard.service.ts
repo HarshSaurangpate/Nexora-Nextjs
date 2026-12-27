@@ -42,7 +42,7 @@ export const dashboardService = {
     };
   },
 
-  async getStudentDashboard(studentId: number) {
-    return dashboardRepository.getStudentDashboardData(studentId);
+  async getStudentDashboard(studentId: number, courseId?: number) {
+    return dashboardRepository.getStudentDashboardData(studentId, courseId);
   },
 };

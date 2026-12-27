@@ -9,10 +9,7 @@ declare global {
  * and teacher_approval_logs exist idempotently without modifying existing accounts.
  */
 export async function ensureAuthRbacSchema(): Promise<void> {
-  if (
-    (process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)) &&
-    process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true'
-  ) {
+  if (process.env.ENABLE_RUNTIME_SCHEMA_SYNC !== 'true') {
     return;
   }
   if (!globalThis.__edusphereAuthRbacSchemaReady) {

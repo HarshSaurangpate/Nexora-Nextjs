@@ -4,10 +4,13 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useMemo,
   useState,
 } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
+import { queryKeys } from '@/lib/query/query-keys';
+import { clearBrowserSessionCaches } from '@/lib/storage/offline-db';
 import { ApiResponse, Course, User } from '@/types';
 
 interface AuthContextValue {
@@ -47,58 +50,69 @@ const readSavedCourse = (userId?: number): Course | null => {
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const [selectedCourseOverride, setSelectedCourseOverride] = useState<{
+    userId: number;
+    course: Course | null;
+  } | null>(null);
 
-  const clearSession = useCallback(() => {
-    setUser(null);
-    setSelectedCourse(null);
-  }, []);
+  const authQuery = useQuery<User | null>({
+    queryKey: queryKeys.authSession(),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get<User>('/auth/me');
+        if (res.success && res.data) {
+          return res.data;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const user = authQuery.data ?? null;
+  const userId = user?.id;
+  const loading = authQuery.isPending;
+
+  const selectedCourse = useMemo(() => {
+    if (!userId) return null;
+    if (selectedCourseOverride && selectedCourseOverride.userId === userId) {
+      return selectedCourseOverride.course;
+    }
+    return readSavedCourse(userId);
+  }, [userId, selectedCourseOverride]);
 
   const selectCourse = useCallback(
     (course: Course) => {
-      setSelectedCourse(course);
-      if (user?.id && course && typeof window !== 'undefined') {
-        window.localStorage.setItem(
-          getCourseStorageKey(user.id),
-          JSON.stringify(course)
-        );
+      if (user?.id) {
+        setSelectedCourseOverride({ userId: user.id, course });
+        if (course && typeof window !== 'undefined') {
+          window.localStorage.setItem(
+            getCourseStorageKey(user.id),
+            JSON.stringify(course)
+          );
+        }
       }
     },
     [user]
   );
 
   const clearSelectedCourse = useCallback(() => {
-    if (user?.id && typeof window !== 'undefined') {
-      window.localStorage.removeItem(getCourseStorageKey(user.id));
-      window.localStorage.removeItem(getLegacyCourseStorageKey(user.id));
-    }
-    setSelectedCourse(null);
-  }, [user]);
-
-  useEffect(() => {
-    let active = true;
-    const verifySession = async () => {
-      try {
-        const res = await apiClient.get<User>('/auth/me');
-        if (active && res.success && res.data) {
-          setUser(res.data);
-          setSelectedCourse(readSavedCourse(res.data.id));
-        } else if (active) {
-          clearSession();
-        }
-      } catch {
-        if (active) clearSession();
-      } finally {
-        if (active) setLoading(false);
+    if (user?.id) {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(getCourseStorageKey(user.id));
+        window.localStorage.removeItem(getLegacyCourseStorageKey(user.id));
       }
-    };
-    verifySession();
-    return () => {
-      active = false;
-    };
-  }, [clearSession]);
+      setSelectedCourseOverride({ userId: user.id, course: null });
+    } else {
+      setSelectedCourseOverride(null);
+    }
+  }, [user]);
 
   const login = async (email: string, password: string) => {
     const res = await apiClient.post<{ user: User }>('/auth/login', {
@@ -109,9 +123,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userData = res.data.user;
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(getCourseStorageKey(userData.id));
+        window.localStorage.removeItem(getLegacyCourseStorageKey(userData.id));
       }
-      setUser(userData);
-      setSelectedCourse(null);
+      queryClient.clear();
+      await clearBrowserSessionCaches();
+      setSelectedCourseOverride({ userId: userData.id, course: null });
+      queryClient.setQueryData(queryKeys.authSession(), userData);
     }
     return res;
   };
@@ -125,25 +142,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userData = res.data.user;
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(getCourseStorageKey(userData.id));
+        window.localStorage.removeItem(getLegacyCourseStorageKey(userData.id));
       }
-      setUser(userData);
-      setSelectedCourse(null);
+      queryClient.clear();
+      await clearBrowserSessionCaches();
+      setSelectedCourseOverride({ userId: userData.id, course: null });
+      queryClient.setQueryData(queryKeys.authSession(), userData);
     }
     return res;
   };
 
   const logout = async () => {
+    const previousUserId = user?.id;
     try {
       await apiClient.post('/auth/logout');
     } catch {
       // ignore network error on logout
     } finally {
-      clearSession();
+      queryClient.clear();
+      queryClient.setQueryData(queryKeys.authSession(), null);
+      setSelectedCourseOverride(null);
+      await clearBrowserSessionCaches(previousUserId);
     }
   };
 
   const updateUser = (updatedUser: User) => {
-    setUser(updatedUser);
+    queryClient.setQueryData(queryKeys.authSession(), updatedUser);
   };
 
   return (

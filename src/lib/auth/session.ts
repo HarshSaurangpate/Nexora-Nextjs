@@ -4,6 +4,11 @@ import { AUTH_COOKIE_NAME } from './cookies';
 import { verifyToken } from './jwt';
 import { AppError } from '@/lib/api/error-handler';
 import { authRepository } from '@/features/auth/auth.repository';
+import {
+  getCachedAuthUser,
+  setCachedAuthUser,
+} from '@/lib/auth/session-cache';
+import { recordAuthTiming } from '@/lib/observability/perf';
 import { JwtUserPayload, User, UserRole } from '@/types';
 
 export function extractTokenFromRequest(req: NextRequest): {
@@ -62,6 +67,7 @@ async function loadVerifiedUser(
   req: NextRequest,
   ...allowedRoles: UserRole[]
 ): Promise<User> {
+  const startedAt = performance.now();
   const { user: decoded } = authenticateRequest(req);
 
   // Fast fail on mismatched JWT role before hitting DB
@@ -69,7 +75,19 @@ async function loadVerifiedUser(
     throw new AppError('Access denied. Insufficient permissions.', 403);
   }
 
-  const dbUser = await authRepository.findById(decoded.id);
+  const loader = authRepository.findById;
+  let cacheHit = false;
+  let dbUser = getCachedAuthUser(decoded.id, loader);
+  if (dbUser) {
+    cacheHit = true;
+  } else {
+    dbUser = await loader.call(authRepository, decoded.id);
+    if (dbUser) {
+      setCachedAuthUser(decoded.id, dbUser, loader);
+    }
+  }
+  recordAuthTiming(performance.now() - startedAt, cacheHit);
+
   if (!dbUser) {
     throw new AppError('User account no longer exists. Please sign in again.', 401);
   }

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { toast } from 'react-toastify';
-import ReactMarkdown from 'react-markdown';
 import {
   Bot,
   Send,
@@ -22,7 +22,18 @@ import {
   streamAiChat,
 } from '@/lib/api/client';
 import { AIConversation } from '@/types';
-import CodeBlock from '@/components/chat/CodeBlock';
+
+const MarkdownRenderer = dynamic(
+  () => import('@/components/chat/MarkdownRenderer'),
+  {
+    ssr: false,
+    loading: () => (
+      <span className="text-xs text-[var(--nx-text-secondary)]">
+        Formatting response...
+      </span>
+    ),
+  }
+);
 
 const QUICK_PROMPTS = [
   'Explain recursion with a simple Python example',
@@ -369,35 +380,7 @@ export default function StudentAIChatPage() {
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                     ) : msg.content ? (
                       <div className="space-y-2">
-                        <ReactMarkdown
-                          components={{
-                            code({ className, children, ...props }) {
-                              const match = /language-(\w+)/.exec(
-                                className || ''
-                              );
-                              const raw = String(children).replace(/\n$/, '');
-                              const isBlock = Boolean(match) || raw.includes('\n');
-                              if (isBlock) {
-                                return (
-                                  <CodeBlock
-                                    code={raw}
-                                    language={match?.[1] || 'code'}
-                                  />
-                                );
-                              }
-                              return (
-                                <code className={className} {...props}>
-                                  {children}
-                                </code>
-                              );
-                            },
-                            pre({ children }) {
-                              return <>{children}</>;
-                            },
-                          }}
-                        >
-                          {msg.content}
-                        </ReactMarkdown>
+                        <MarkdownRenderer content={msg.content} />
                         {msg.failedPrompt && (
                           <button
                             type="button"

@@ -304,6 +304,9 @@ export const quizService = {
 
     const totalMarks = await withTransaction(async (client) => {
       let score = 0;
+      const questionIds: number[] = [];
+      const selectedAnswers: (string | null)[] = [];
+      const correctnessFlags: boolean[] = [];
 
       for (const question of questions) {
         const selectedAnswer = submittedMap.get(question.id) ?? null;
@@ -312,13 +315,19 @@ export const quizService = {
         if (isCorrect) {
           score += question.marks || 1;
         }
+        questionIds.push(question.id);
+        selectedAnswers.push(selectedAnswer);
+        correctnessFlags.push(isCorrect);
+      }
 
+      if (questionIds.length > 0) {
         await client.query(
           `INSERT INTO quiz_answers (attempt_id, question_id, selected_answer, is_correct)
-           VALUES ($1, $2, $3, $4)
+           SELECT $1, t.question_id, t.selected_answer, t.is_correct
+           FROM UNNEST($2::int[], $3::text[], $4::boolean[]) AS t(question_id, selected_answer, is_correct)
            ON CONFLICT (attempt_id, question_id)
            DO UPDATE SET selected_answer = EXCLUDED.selected_answer, is_correct = EXCLUDED.is_correct`,
-          [attempt.id, question.id, selectedAnswer, isCorrect]
+          [attempt.id, questionIds, selectedAnswers, correctnessFlags]
         );
       }
 

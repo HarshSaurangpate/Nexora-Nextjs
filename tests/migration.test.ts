@@ -417,7 +417,10 @@ test('Quiz grading calculates marks strictly on backend inside a transaction', a
     assert.equal(committed, true);
     assert.equal(result.total_marks, 5);
     assert.equal(result.passed, true);
-    assert.equal(queries.length, 3);
+    // Bulk UNNEST insert + 1 attempt update = 2 queries inside transaction
+    assert.equal(queries.length, 2);
+    assert.match(queries[0].sql, /UNNEST/);
+    assert.deepEqual((queries[0].params as unknown[])[1], [101, 102]);
   } finally {
     quizRepository.findById = origFindQuiz;
     quizRepository.getAttempt = origGetAttempt;

@@ -12,76 +12,65 @@ import {
   ArrowLeftRight,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
-import { Course, CourseModule } from '@/types';
+import { extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import {
+  useCourseModulesQuery,
+  useEnrolledCoursesQuery,
+} from '@/hooks/queries/useNexoraQueries';
 import Loader from '@/components/common/Loader';
 import EmptyState from '@/components/common/EmptyState';
 
 export default function StudentModulesPage() {
-  const { selectedCourse } = useAuth();
-  const [enrolledCourses, setEnrolledCourses] = useState<Course[]>([]);
-  const [activeCourseId, setActiveCourseId] = useState(
-    selectedCourse?.id ? String(selectedCourse.id) : ''
+  const { user, selectedCourse } = useAuth();
+  const [manualCourseId, setManualCourseId] = useState<string>('');
+  const [openOverrides, setOpenOverrides] = useState<Record<number, boolean>>(
+    {}
   );
-  const [modules, setModules] = useState<CourseModule[]>([]);
-  const [openIds, setOpenIds] = useState<Record<number, boolean>>({});
-  const [loading, setLoading] = useState(true);
-  const [loadingModules, setLoadingModules] = useState(false);
+
+  const {
+    data: enrolledCourses = [],
+    isLoading: loading,
+    isError: enrolledError,
+    error: enrolledErrObj,
+  } = useEnrolledCoursesQuery(user?.id);
+
+  const activeCourseId =
+    manualCourseId ||
+    (selectedCourse?.id ? String(selectedCourse.id) : '') ||
+    (enrolledCourses[0]?.id ? String(enrolledCourses[0].id) : '');
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await apiClient.get<Course[]>('/courses/enrolled');
-        if (res.success) {
-          const list = res.data || [];
-          setEnrolledCourses(list);
-          if (!selectedCourse?.id && list.length > 0) {
-            setActiveCourseId(String(list[0].id));
-          }
-        }
-      } catch (err) {
-        toast.error(
-          extractErrorMessage(err, 'Failed to load enrolled courses')
-        );
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [selectedCourse?.id]);
+    if (enrolledError && enrolledCourses.length === 0) {
+      toast.error(
+        extractErrorMessage(enrolledErrObj, 'Failed to load enrolled courses')
+      );
+    }
+  }, [enrolledError, enrolledErrObj, enrolledCourses.length]);
+
+  const {
+    data: modules = [],
+    isLoading: loadingModules,
+    isError: modulesError,
+    error: modulesErrObj,
+  } = useCourseModulesQuery(
+    user?.id,
+    activeCourseId ? Number(activeCourseId) : null
+  );
 
   useEffect(() => {
-    if (!activeCourseId) return;
-    let active = true;
-    (async () => {
-      setLoadingModules(true);
-      try {
-        const res = await apiClient.get<CourseModule[]>(
-          `/courses/${activeCourseId}/modules`
-        );
-        if (active && res.success) {
-          const list = res.data || [];
-          setModules(list);
-          if (list.length > 0) {
-            setOpenIds({ [list[0].id]: true });
-          } else {
-            setOpenIds({});
-          }
-        }
-      } catch (err) {
-        if (active) {
-          toast.error(extractErrorMessage(err, 'Failed to load course modules'));
-        }
-      } finally {
-        if (active) setLoadingModules(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [activeCourseId]);
+    if (modulesError && modules.length === 0) {
+      toast.error(
+        extractErrorMessage(modulesErrObj, 'Failed to load course modules')
+      );
+    }
+  }, [modulesError, modulesErrObj, modules.length]);
 
   const toggleModule = (id: number) => {
-    setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    const defaultOpen = modules[0]?.id === id;
+    setOpenOverrides((prev) => ({
+      ...prev,
+      [id]: !(prev[id] ?? defaultOpen),
+    }));
   };
 
   if (loading) return <Loader text="Loading course modules..." />;
@@ -107,7 +96,10 @@ export default function StudentModulesPage() {
           {enrolledCourses.length > 0 && (
             <select
               value={activeCourseId}
-              onChange={(e) => setActiveCourseId(e.target.value)}
+              onChange={(e) => {
+                setManualCourseId(e.target.value);
+                setOpenOverrides({});
+              }}
               className="px-3.5 py-2 nx-input text-sm font-medium"
             >
               {enrolledCourses.map((c) => (
@@ -161,8 +153,8 @@ export default function StudentModulesPage() {
         />
       ) : (
         <div className="space-y-3">
-          {modules.map((mod) => {
-            const isOpen = Boolean(openIds[mod.id]);
+          {modules.map((mod, idx) => {
+            const isOpen = openOverrides[mod.id] ?? idx === 0;
             return (
               <div
                 key={mod.id}

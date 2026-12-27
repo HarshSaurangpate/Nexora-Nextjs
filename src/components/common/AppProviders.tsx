@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -10,6 +11,8 @@ import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 import InstallInstructions from '@/components/pwa/InstallInstructions';
 import UpdateAvailable from '@/components/pwa/UpdateAvailable';
+import { createQueryClient } from '@/lib/query/query-client';
+import { offlineStore } from '@/lib/storage/offline-db';
 
 function ProvidersInner({ children }: { children: React.ReactNode }) {
   const { isDark } = useNexoraTheme();
@@ -51,9 +54,17 @@ export default function AppProviders({
 }: {
   children: React.ReactNode;
 }) {
+  const [queryClient] = useState(() => createQueryClient());
+
+  useEffect(() => {
+    void offlineStore.purgeExpired();
+  }, []);
+
   return (
-    <ThemeProvider>
-      <ProvidersInner>{children}</ProvidersInner>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <ProvidersInner>{children}</ProvidersInner>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }

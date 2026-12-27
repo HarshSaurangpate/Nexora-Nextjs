@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import {
@@ -10,7 +11,6 @@ import {
   CheckCircle2,
   ClipboardList,
   CalendarCheck,
-  Activity,
   Bot,
   ArrowLeftRight,
   ArrowUpRight,
@@ -19,100 +19,53 @@ import {
   Upload,
   PlayCircle,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-} from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
-import { apiClient, extractErrorMessage, getFileUrl } from '@/lib/api/client';
-import { QuestionBankStats } from '@/types';
+import { extractErrorMessage, getFileUrl } from '@/lib/api/client';
+import { useStudentDashboardQuery } from '@/hooks/queries/useNexoraQueries';
 import Loader from '@/components/common/Loader';
 
-const PIE_COLORS = ['#10B981', '#F59E0B', '#F43F5E'];
-
-const NEXORA_TOOLTIP_STYLE = {
-  backgroundColor: 'var(--nx-card)',
-  borderColor: 'var(--nx-border)',
-  borderRadius: '0.75rem',
-  color: 'var(--nx-text-primary)',
-};
-
-interface StudentDashboardData {
-  stats: {
-    enrolled_courses: number;
-    pending_assignments: number;
-    completed_assignments: number;
-    upcoming_quizzes: number;
-    attendance_percentage: number;
-  };
-  attendance_breakdown: Array<{ name: string; value: number }>;
-  quiz_performance: Array<{
-    title: string;
-    obtained: number;
-    max_marks: number;
-    percentage: number;
-  }>;
-  course_progress: Array<{
-    id: number;
-    title: string;
-    total_assignments: number;
-    completed_assignments: number;
-    progress_percentage: number;
-  }>;
-  recent_activities: Array<{ type: string; description: string; time: string }>;
-}
+const StudentDashboardCharts = dynamic(
+  () => import('@/components/dashboard/StudentDashboardCharts'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+        <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+      </div>
+    ),
+  }
+);
 
 export default function StudentDashboardPage() {
-  const { selectedCourse } = useAuth();
+  const { user, selectedCourse } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<StudentDashboardData | null>(null);
-  const [qbStats, setQbStats] = useState<QuestionBankStats | null>(null);
-  const [loading, setLoading] = useState(true);
+
+  const { data, isLoading, isError, error } = useStudentDashboardQuery(
+    user?.id,
+    selectedCourse?.id
+  );
 
   useEffect(() => {
     if (!selectedCourse) {
       router.replace('/student/select-course');
-      return;
     }
-    const fetchDashboard = async () => {
-      try {
-        const [res, qbRes] = await Promise.all([
-          apiClient.get<StudentDashboardData>('/dashboard/student'),
-          apiClient
-            .get<{ stats: QuestionBankStats }>(
-              `/question-bank/${selectedCourse.id}?limit=1`
-            )
-            .catch(() => null),
-        ]);
-        if (res.success && res.data) setData(res.data);
-        if (qbRes?.success && qbRes.data?.stats) {
-          setQbStats(qbRes.data.stats);
-        }
-      } catch (err) {
-        toast.error(extractErrorMessage(err, 'Failed to load dashboard'));
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDashboard();
   }, [selectedCourse, router]);
+
+  useEffect(() => {
+    if (isError && !data) {
+      toast.error(extractErrorMessage(error, 'Failed to load dashboard'));
+    }
+  }, [isError, data, error]);
 
   if (!selectedCourse) {
     return <Loader text="Redirecting to course selection..." />;
   }
 
-  if (loading) return <Loader text="Loading student dashboard..." />;
+  if (isLoading && !data) return <Loader text="Loading student dashboard..." />;
 
   const stats = data?.stats;
+  const qbStats = data?.qb_stats ?? null;
   const attendanceBreakdown = (data?.attendance_breakdown || []).filter(
     (d) => d.value > 0
   );
@@ -351,198 +304,22 @@ export default function StudentDashboardPage() {
         </div>
       </div>
 
-      {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <h2 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
-            Course Progress (%)
-          </h2>
-          {courseProgress.length === 0 ? (
-            <div className="h-60 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              Enroll in courses to track progress
-            </div>
-          ) : (
-            <div className="h-60 sm:h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={courseProgress}
-                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
-                  <XAxis
-                    dataKey="title"
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                    tickFormatter={(v: string) =>
-                      v.length > 10 ? `${v.slice(0, 10)}…` : v
-                    }
-                  />
-                  <YAxis
-                    domain={[0, 100]}
-                    width={36}
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                  />
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Bar
-                    dataKey="progress_percentage"
-                    name="Completion %"
-                    fill="var(--nx-chart-primary)"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <h2 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
-            Quiz Performance (%)
-          </h2>
-          {quizPerformance.length === 0 ? (
-            <div className="h-60 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              Complete a quiz to see your scores
-            </div>
-          ) : (
-            <div className="h-60 sm:h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={quizPerformance}
-                  margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
-                  <XAxis
-                    dataKey="title"
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                    tickFormatter={(v: string) =>
-                      v.length > 10 ? `${v.slice(0, 10)}…` : v
-                    }
-                  />
-                  <YAxis
-                    domain={[0, 100]}
-                    width={36}
-                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
-                  />
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Bar
-                    dataKey="percentage"
-                    name="Score %"
-                    fill="var(--nx-chart-secondary)"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Charts Row 2 + Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <h2 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
-            Assignment Completion
-          </h2>
-          {assignmentCompletionData.length === 0 ? (
-            <div className="h-52 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              No assignment data yet
-            </div>
-          ) : (
-            <div className="h-60 sm:h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={assignmentCompletionData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="45%"
-                    innerRadius={42}
-                    outerRadius={68}
-                    paddingAngle={4}
-                  >
-                    <Cell fill="#10B981" />
-                    <Cell fill="#F59E0B" />
-                  </Pie>
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <h2 className="text-base font-semibold text-[var(--nx-text-primary)] mb-4">
-            Attendance Statistics
-          </h2>
-          {attendanceBreakdown.length === 0 ? (
-            <div className="h-60 sm:h-64 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              No attendance records yet
-            </div>
-          ) : (
-            <div className="h-60 sm:h-64 min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={attendanceBreakdown}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="45%"
-                    innerRadius={42}
-                    outerRadius={68}
-                    paddingAngle={4}
-                  >
-                    {attendanceBreakdown.map((_, idx) => (
-                      <Cell
-                        key={idx}
-                        fill={PIE_COLORS[idx % PIE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
-
-        <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
-          <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2 mb-4">
-            <Activity className="w-4 h-4 text-[var(--nx-accent-text)]" />
-            Recent Activities
-          </h2>
-          {recentActivities.length === 0 ? (
-            <div className="h-52 flex items-center justify-center text-sm text-[var(--nx-text-secondary)]">
-              No recent activity
-            </div>
-          ) : (
-            <div className="space-y-3 max-h-52 overflow-y-auto pr-1">
-              {recentActivities.map((act, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] flex items-start gap-2.5"
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                      act.type === 'quiz' ? 'bg-[var(--nx-accent-text)]' : 'bg-[#10B981]'
-                    }`}
-                  />
-                  <div>
-                    <p className="text-sm text-[var(--nx-text-primary)] leading-snug">
-                      {act.description}
-                    </p>
-                    <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
-                      {act.time ? new Date(act.time).toLocaleString() : ''}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <Suspense
+        fallback={
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+            <div className="h-72 rounded-2xl border border-[var(--nx-border)] bg-[var(--nx-card)] animate-pulse" />
+          </div>
+        }
+      >
+        <StudentDashboardCharts
+          courseProgress={courseProgress}
+          quizPerformance={quizPerformance}
+          assignmentCompletionData={assignmentCompletionData}
+          attendanceBreakdown={attendanceBreakdown}
+          recentActivities={recentActivities}
+        />
+      </Suspense>
     </div>
   );
 }

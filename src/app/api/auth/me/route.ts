@@ -7,26 +7,33 @@ import {
   requireAuthenticatedProfile,
   requireAuthenticatedUser,
 } from '@/lib/auth/session';
+import { observeApiRoute } from '@/lib/observability/perf';
 import { verifyCsrfOrigin } from '@/lib/security/csrf';
 import { updateProfileSchema } from '@/lib/validations/auth';
 
 export async function GET(req: NextRequest) {
-  try {
-    const profile = await requireAuthenticatedProfile(req);
-    return successResponse('Profile retrieved successfully', profile);
-  } catch (err) {
-    return handleApiError(err);
-  }
+  return observeApiRoute(req, '/api/auth/me', async () => {
+    try {
+      const profile = await requireAuthenticatedProfile(req);
+      const res = successResponse('Profile retrieved successfully', profile);
+      res.headers.set('Cache-Control', 'private, no-store');
+      return res;
+    } catch (err) {
+      return handleApiError(err);
+    }
+  });
 }
 
 export async function PUT(req: NextRequest) {
-  try {
-    verifyCsrfOrigin(req);
-    const user = await requireAuthenticatedUser(req);
-    const body = await parseJsonBody(req, updateProfileSchema);
-    const updated = await authService.updateProfile(user.id, body);
-    return successResponse('Profile updated successfully', updated);
-  } catch (err) {
-    return handleApiError(err);
-  }
+  return observeApiRoute(req, '/api/auth/me', async () => {
+    try {
+      verifyCsrfOrigin(req);
+      const user = await requireAuthenticatedUser(req);
+      const body = await parseJsonBody(req, updateProfileSchema);
+      const updated = await authService.updateProfile(user.id, body);
+      return successResponse('Profile updated successfully', updated);
+    } catch (err) {
+      return handleApiError(err);
+    }
+  });
 }

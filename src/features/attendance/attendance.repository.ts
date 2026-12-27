@@ -95,22 +95,21 @@ export const attendanceRepository = {
       marked_by: number;
     }>
   ): Promise<void> {
+    if (records.length === 0) return;
     await withTransaction(async (client) => {
-      for (const record of records) {
-        await client.query(
-          `INSERT INTO attendance (course_id, student_id, date, status, marked_by)
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (course_id, student_id, date)
-           DO UPDATE SET status = EXCLUDED.status, marked_by = EXCLUDED.marked_by, updated_at = NOW()`,
-          [
-            record.course_id,
-            record.student_id,
-            record.date,
-            record.status,
-            record.marked_by,
-          ]
-        );
-      }
+      const courseIds = records.map((r) => r.course_id);
+      const studentIds = records.map((r) => r.student_id);
+      const dates = records.map((r) => r.date);
+      const statuses = records.map((r) => r.status);
+      const markedByIds = records.map((r) => r.marked_by);
+
+      await client.query(
+        `INSERT INTO attendance (course_id, student_id, date, status, marked_by)
+         SELECT * FROM UNNEST($1::int[], $2::int[], $3::date[], $4::text[], $5::int[])
+         ON CONFLICT (course_id, student_id, date)
+         DO UPDATE SET status = EXCLUDED.status, marked_by = EXCLUDED.marked_by, updated_at = NOW()`,
+        [courseIds, studentIds, dates, statuses, markedByIds]
+      );
     });
   },
 

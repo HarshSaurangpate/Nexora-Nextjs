@@ -82,26 +82,60 @@ export const questionBankRepository = {
       );
       const setId = Number(setRes.rows[0].id);
 
-      for (const q of data.questions) {
-        const hash = computeQuestionHash(q.question_text);
+      if (data.questions.length > 0) {
+        const setIds: number[] = [];
+        const courseIds: number[] = [];
+        const moduleIds: (number | null)[] = [];
+        const texts: string[] = [];
+        const hashes: string[] = [];
+        const optAs: string[] = [];
+        const optBs: string[] = [];
+        const optCs: string[] = [];
+        const optDs: string[] = [];
+        const corrects: string[] = [];
+        const explanations: string[] = [];
+        const topics: (string | null)[] = [];
+        const creators: number[] = [];
+
+        for (const q of data.questions) {
+          setIds.push(setId);
+          courseIds.push(data.courseId);
+          moduleIds.push(moduleId);
+          texts.push(q.question_text);
+          hashes.push(computeQuestionHash(q.question_text));
+          optAs.push(q.option_a);
+          optBs.push(q.option_b);
+          optCs.push(q.option_c);
+          optDs.push(q.option_d);
+          corrects.push(q.correct_option);
+          explanations.push(q.explanation);
+          topics.push(q.topic || null);
+          creators.push(data.uploadedBy);
+        }
+
         await client.query(
           `INSERT INTO question_bank_questions
            (question_set_id, course_id, module_id, question_text, question_hash, option_a, option_b, option_c, option_d, correct_option, explanation, topic, created_by, status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'approved')`,
+           SELECT *, 'approved'
+           FROM UNNEST(
+             $1::int[], $2::int[], $3::int[], $4::text[], $5::text[],
+             $6::text[], $7::text[], $8::text[], $9::text[], $10::text[],
+             $11::text[], $12::text[], $13::int[]
+           )`,
           [
-            setId,
-            data.courseId,
-            moduleId,
-            q.question_text,
-            hash,
-            q.option_a,
-            q.option_b,
-            q.option_c,
-            q.option_d,
-            q.correct_option,
-            q.explanation,
-            q.topic || null,
-            data.uploadedBy,
+            setIds,
+            courseIds,
+            moduleIds,
+            texts,
+            hashes,
+            optAs,
+            optBs,
+            optCs,
+            optDs,
+            corrects,
+            explanations,
+            topics,
+            creators,
           ]
         );
       }
@@ -185,85 +219,100 @@ export const questionBankRepository = {
       where += ` AND (q.question_text ILIKE ${p} OR q.option_a ILIKE ${p} OR q.option_b ILIKE ${p} OR q.option_c ILIKE ${p} OR q.option_d ILIKE ${p} OR q.topic ILIKE ${p} OR cm.title ILIKE ${p})`;
     }
 
-    const countRow = await queryOne<{ total: number }>(
-      `SELECT COUNT(*)::int AS total
-       FROM question_bank_questions q
-       LEFT JOIN course_modules cm ON q.module_id = cm.id
-       ${where}`,
-      params
-    );
-    const total = Number(countRow?.total ?? 0);
-
     const limitParamIdx = params.length + 1;
     const offsetParamIdx = params.length + 2;
-    const rows = await queryRows<QuestionBankItem>(
-      `SELECT q.id, q.question_set_id, q.course_id, q.module_id, cm.title AS subject_title,
-              c.title AS course_title, c.course_code,
-              q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
-              q.topic, q.created_by, u.full_name AS uploader_name, q.status, q.created_at,
-              (SELECT COUNT(*)::int FROM qb_quiz_attempt_answers qaa WHERE qaa.question_id = q.id) AS attempt_count
-       FROM question_bank_questions q
-       JOIN courses c ON q.course_id = c.id
-       JOIN users u ON q.created_by = u.id
-       LEFT JOIN course_modules cm ON q.module_id = cm.id
-       ${where}
-       ORDER BY q.created_at DESC, q.id DESC
-       LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx}`,
-      [...params, limit, offset]
-    );
-
     const moduleFilterSql = filters.moduleId ? ' AND module_id = $3' : '';
     const statsParams: unknown[] = filters.moduleId
       ? [studentId, courseId, filters.moduleId]
       : [studentId, courseId];
-
-    const statRow = await queryOne<{
-      total_questions?: number;
-      total_contributors?: number;
-      my_questions?: number;
-    }>(
-      `SELECT
-        COUNT(*)::int AS total_questions,
-        COUNT(DISTINCT created_by)::int AS total_contributors,
-        COALESCE(SUM(CASE WHEN created_by = $1 THEN 1 ELSE 0 END), 0)::int AS my_questions
-       FROM question_bank_questions
-       WHERE course_id = $2 AND status = 'approved'${moduleFilterSql}`,
-      statsParams
-    );
-
     const setFilterSql = filters.moduleId ? ' AND qs.module_id = $2' : '';
     const setParams: unknown[] = filters.moduleId
       ? [courseId, filters.moduleId]
       : [courseId];
-
-    const setsList = await queryRows<QuestionSetItem>(
-      `SELECT qs.*, u.full_name AS uploader_name, cm.title AS subject_title,
-        (SELECT COUNT(*)::int FROM qb_quiz_attempts qa WHERE qa.question_set_id = qs.id AND qa.status = 'completed') AS attempt_count
-       FROM question_sets qs
-       JOIN users u ON qs.uploaded_by = u.id
-       LEFT JOIN course_modules cm ON qs.module_id = cm.id
-       WHERE qs.course_id = $1 AND qs.status = 'approved'${setFilterSql}
-       ORDER BY qs.created_at DESC`,
-      setParams
-    );
-
     const topicModuleSql = filters.moduleId ? ' AND module_id = $2' : '';
-    const topicRows = await queryRows<{ topic: string }>(
-      `SELECT DISTINCT topic
-       FROM question_bank_questions
-       WHERE course_id = $1 AND status = 'approved'${topicModuleSql} AND topic IS NOT NULL AND topic <> ''
-       ORDER BY topic ASC`,
-      setParams
-    );
 
-    const subjectRows = await queryRows<QuestionBankSubjectItem>(
-      `SELECT cm.id, cm.course_id, cm.module_number, cm.title, cm.duration_hours,
-        (SELECT COUNT(*)::int FROM question_bank_questions q WHERE q.module_id = cm.id AND q.status = 'approved') AS question_count
-       FROM course_modules cm
-       WHERE cm.course_id = $1
-       ORDER BY cm.module_number ASC, cm.id ASC`,
-      [courseId]
-    );
+    const [countRow, rows, statRow, setsList, topicRows, subjectRows] =
+      await Promise.all([
+        queryOne<{ total: number }>(
+          `SELECT COUNT(*)::int AS total
+           FROM question_bank_questions q
+           LEFT JOIN course_modules cm ON q.module_id = cm.id
+           ${where}`,
+          params
+        ),
+        queryRows<QuestionBankItem>(
+          `SELECT q.id, q.question_set_id, q.course_id, q.module_id, cm.title AS subject_title,
+                  c.title AS course_title, c.course_code,
+                  q.question_text, q.option_a, q.option_b, q.option_c, q.option_d,
+                  q.topic, q.created_by, u.full_name AS uploader_name, q.status, q.created_at,
+                  COALESCE(ans_cnt.cnt, 0)::int AS attempt_count
+           FROM question_bank_questions q
+           JOIN courses c ON q.course_id = c.id
+           JOIN users u ON q.created_by = u.id
+           LEFT JOIN course_modules cm ON q.module_id = cm.id
+           LEFT JOIN (
+             SELECT question_id, COUNT(*)::int AS cnt
+             FROM qb_quiz_attempt_answers
+             GROUP BY question_id
+           ) ans_cnt ON ans_cnt.question_id = q.id
+           ${where}
+           ORDER BY q.created_at DESC, q.id DESC
+           LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx}`,
+          [...params, limit, offset]
+        ),
+        queryOne<{
+          total_questions?: number;
+          total_contributors?: number;
+          my_questions?: number;
+        }>(
+          `SELECT
+            COUNT(*)::int AS total_questions,
+            COUNT(DISTINCT created_by)::int AS total_contributors,
+            COALESCE(SUM(CASE WHEN created_by = $1 THEN 1 ELSE 0 END), 0)::int AS my_questions
+           FROM question_bank_questions
+           WHERE course_id = $2 AND status = 'approved'${moduleFilterSql}`,
+          statsParams
+        ),
+        queryRows<QuestionSetItem>(
+          `SELECT qs.*, u.full_name AS uploader_name, cm.title AS subject_title,
+            COALESCE(att_cnt.cnt, 0)::int AS attempt_count
+           FROM question_sets qs
+           JOIN users u ON qs.uploaded_by = u.id
+           LEFT JOIN course_modules cm ON qs.module_id = cm.id
+           LEFT JOIN (
+             SELECT question_set_id, COUNT(*)::int AS cnt
+             FROM qb_quiz_attempts
+             WHERE status = 'completed' AND question_set_id IS NOT NULL
+             GROUP BY question_set_id
+           ) att_cnt ON att_cnt.question_set_id = qs.id
+           WHERE qs.course_id = $1 AND qs.status = 'approved'${setFilterSql}
+           ORDER BY qs.created_at DESC`,
+          setParams
+        ),
+        queryRows<{ topic: string }>(
+          `SELECT DISTINCT topic
+           FROM question_bank_questions
+           WHERE course_id = $1 AND status = 'approved'${topicModuleSql} AND topic IS NOT NULL AND topic <> ''
+           ORDER BY topic ASC`,
+          setParams
+        ),
+        queryRows<QuestionBankSubjectItem>(
+          `SELECT cm.id, cm.course_id, cm.module_number, cm.title, cm.duration_hours,
+            COALESCE(q_cnt.cnt, 0)::int AS question_count
+           FROM course_modules cm
+           LEFT JOIN (
+             SELECT module_id, COUNT(*)::int AS cnt
+             FROM question_bank_questions
+             WHERE course_id = $1 AND status = 'approved' AND module_id IS NOT NULL
+             GROUP BY module_id
+           ) q_cnt ON q_cnt.module_id = cm.id
+           WHERE cm.course_id = $1
+           ORDER BY cm.module_number ASC, cm.id ASC`,
+          [courseId]
+        ),
+      ]);
+
+    const total = Number(countRow?.total ?? 0);
 
     const totalQuestions = Number(statRow?.total_questions ?? 0);
 
@@ -454,12 +503,14 @@ export const questionBankRepository = {
       );
       const attemptId = Number(attemptRes.rows[0].id);
 
-      for (let idx = 0; idx < data.questionIds.length; idx += 1) {
+      if (data.questionIds.length > 0) {
+        const orders = data.questionIds.map((_, idx) => idx + 1);
         await client.query(
           `INSERT INTO qb_quiz_attempt_answers
            (attempt_id, question_id, question_order, selected_option, is_correct)
-           VALUES ($1, $2, $3, NULL, FALSE)`,
-          [attemptId, data.questionIds[idx], idx + 1]
+           SELECT $1, t.question_id, t.question_order, NULL, FALSE
+           FROM UNNEST($2::int[], $3::int[]) AS t(question_id, question_order)`,
+          [attemptId, data.questionIds, orders]
         );
       }
 

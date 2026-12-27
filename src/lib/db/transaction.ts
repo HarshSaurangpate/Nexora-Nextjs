@@ -1,4 +1,5 @@
 import { PoolClient } from 'pg';
+import { recordPoolWait } from '@/lib/observability/perf';
 import { pool } from './pool';
 
 /**
@@ -8,7 +9,9 @@ import { pool } from './pool';
 export async function withTransaction<T>(
   fn: (client: PoolClient) => Promise<T>
 ): Promise<T> {
+  const waitStart = performance.now();
   const client = await pool.connect();
+  recordPoolWait(performance.now() - waitStart);
   let destroyClient = false;
   try {
     await client.query('BEGIN');
