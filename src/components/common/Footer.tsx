@@ -4,7 +4,7 @@ export default function Footer() {
       <span>
         © {new Date().getFullYear()} <strong className="text-[var(--nx-text-primary)]">NEXORA</strong>. All rights reserved.
       </span>
-      <span className="text-[#22D3EE] font-medium">
+      <span className="text-[var(--nx-accent-text)] font-medium">
         Learn Beyond Boundaries.
       </span>
     </footer>

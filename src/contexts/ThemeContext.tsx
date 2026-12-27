@@ -28,11 +28,20 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 function applyThemeToDocument(theme: NexoraTheme) {
   if (typeof document === 'undefined') return;
-  document.documentElement.setAttribute('data-theme', theme);
+  const root = document.documentElement;
+  root.setAttribute('data-theme', theme);
+  root.style.colorScheme = theme === 'nexora-dark' ? 'dark' : 'light';
   if (theme === 'nexora-dark') {
-    document.documentElement.classList.add('dark');
+    root.classList.add('dark');
   } else {
-    document.documentElement.classList.remove('dark');
+    root.classList.remove('dark');
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute(
+      'content',
+      theme === 'nexora-dark' ? '#010408' : '#F4F7FA'
+    );
   }
 }
 

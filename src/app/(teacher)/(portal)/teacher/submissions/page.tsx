@@ -499,7 +499,7 @@ function TeacherSubmissionsContent() {
             </div>
             <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
               <p className="text-xs text-[var(--nx-text-secondary)]">Submitted</p>
-              <p className="text-xl font-bold text-[#22D3EE]">
+              <p className="text-xl font-bold text-[var(--nx-accent-text)]">
                 {rosterData.stats.submitted_count}
               </p>
             </div>
@@ -553,7 +553,7 @@ function TeacherSubmissionsContent() {
                 onClick={() => setRosterFilter(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   rosterFilter === key
-                    ? 'bg-[#0891B2] text-white'
+                    ? 'bg-[#506375] text-white'
                     : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
@@ -741,7 +741,7 @@ function TeacherSubmissionsContent() {
             </div>
             <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-3.5">
               <p className="text-xs text-[var(--nx-text-secondary)]">Students Submitted</p>
-              <p className="text-xl font-bold text-[#22D3EE]">
+              <p className="text-xl font-bold text-[var(--nx-accent-text)]">
                 {new Set(allSubmissions.map((s) => s.student_id)).size}
               </p>
             </div>
@@ -784,7 +784,7 @@ function TeacherSubmissionsContent() {
                 onClick={() => setRosterFilter(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   rosterFilter === key
-                    ? 'bg-[#0891B2] text-white'
+                    ? 'bg-[#506375] text-white'
                     : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
@@ -997,7 +997,7 @@ function TeacherSubmissionsContent() {
               </div>
               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--nx-border)]">
                 <span className="inline-flex items-center gap-1.5 text-[var(--nx-text-secondary)]">
-                  <Clock className="w-3.5 h-3.5 text-[#22D3EE]" />
+                  <Clock className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
                   Submitted{' '}
                   {new Date(reviewTarget.submitted_at).toLocaleString()} (v
                   {reviewTarget.current_version ?? 1})
@@ -1011,15 +1011,15 @@ function TeacherSubmissionsContent() {
 
             {/* Uploaded File Download */}
             {reviewTarget.file_url ? (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#123044]/70 border border-[#164E63] rounded-xl">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] rounded-xl">
                 <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-[#22D3EE] shrink-0" />
+                  <FileText className="w-4 h-4 text-[var(--nx-accent-text)] shrink-0" />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[var(--nx-text-primary)] truncate">
                       {reviewTarget.original_filename || 'Submitted File'}
                     </p>
                     {reviewTarget.file_size && (
-                      <p className="text-[11px] text-[#67E8F9]">
+                      <p className="text-[11px] text-[var(--nx-accent-text)]">
                         {formatFileSize(reviewTarget.file_size)}
                       </p>
                     )}
@@ -1070,7 +1070,7 @@ function TeacherSubmissionsContent() {
                       {ver.file_url && (
                         <a
                           href={`/api/teacher/submissions/${reviewTarget.id}/download?version=${ver.version_number}`}
-                          className="inline-flex items-center gap-1 text-[#22D3EE] font-semibold hover:underline"
+                          className="inline-flex items-center gap-1 text-[var(--nx-accent-text)] font-semibold hover:underline"
                         >
                           <Download className="w-3 h-3" />{' '}
                           {ver.original_filename || `v${ver.version_number}`}
@@ -1200,7 +1200,7 @@ function TeacherSubmissionsContent() {
                       allow_resubmit: e.target.checked,
                     })
                   }
-                  className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                  className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#506375]"
                 />
                 Allow student to upload a resubmission after this evaluation
               </label>

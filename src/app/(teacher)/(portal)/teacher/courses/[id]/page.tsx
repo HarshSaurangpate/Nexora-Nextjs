@@ -210,7 +210,7 @@ export default function TeacherCourseDetailsPage() {
         <p className="text-[var(--nx-text-secondary)]">Course not found.</p>
         <Link
           href="/teacher/courses"
-          className="text-[#22D3EE] text-sm font-medium mt-2 inline-block hover:underline"
+          className="text-[var(--nx-accent-text)] text-sm font-medium mt-2 inline-block hover:underline"
         >
           Back to Courses
         </Link>
@@ -224,7 +224,7 @@ export default function TeacherCourseDetailsPage() {
     <div className="space-y-6">
       <Link
         href="/teacher/courses"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE] transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Courses
@@ -240,13 +240,13 @@ export default function TeacherCourseDetailsPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-12 h-12 text-[#22D3EE]" />
+              <BookOpen className="w-12 h-12 text-[var(--nx-accent-text)]" />
             )}
           </div>
 
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                 {course.course_code}
               </span>
               {course.category && (
@@ -263,7 +263,7 @@ export default function TeacherCourseDetailsPage() {
             </p>
             <div className="flex flex-wrap items-center gap-5 mt-4 text-xs text-[var(--nx-text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#22D3EE]" />
+                <Users className="w-4 h-4 text-[var(--nx-accent-text)]" />
                 {students.length} Enrolled Students
               </span>
               {course.created_at && (
@@ -282,7 +282,7 @@ export default function TeacherCourseDetailsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#22D3EE]" />
+              <Layers className="w-5 h-5 text-[var(--nx-accent-text)]" />
               Course Modules & Syllabus ({modules.length})
             </h2>
             <p className="text-sm text-[var(--nx-text-secondary)]">
@@ -313,7 +313,7 @@ export default function TeacherCourseDetailsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-lg bg-[#0891B2] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#506375] text-white text-xs font-bold flex items-center justify-center shrink-0">
                       {mod.module_number}
                     </span>
                     <div>
@@ -322,7 +322,7 @@ export default function TeacherCourseDetailsPage() {
                       </h3>
                       {mod.duration_hours && (
                         <span className="inline-flex items-center gap-1 text-xs text-[var(--nx-text-secondary)]">
-                          <Clock className="w-3 h-3 text-[#22D3EE]" />
+                          <Clock className="w-3 h-3 text-[var(--nx-accent-text)]" />
                           {mod.duration_hours}
                         </span>
                       )}
@@ -332,7 +332,7 @@ export default function TeacherCourseDetailsPage() {
                     <button
                       type="button"
                       onClick={() => openEditMod(mod)}
-                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[#123044] transition-colors"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] hover:bg-[var(--nx-pill-bg)] transition-colors"
                       title="Edit module"
                     >
                       <Edit2 className="w-4 h-4" />

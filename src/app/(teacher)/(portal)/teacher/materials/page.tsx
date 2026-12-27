@@ -207,18 +207,18 @@ export default function TeacherStudyMaterialsPage() {
           {filtered.map((m) => (
             <div
               key={m.id}
-              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-5 flex flex-col justify-between transition-colors"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] p-5 flex flex-col justify-between transition-colors"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                     {m.course_title}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => openEdit(m)}
-                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[#123044] transition-colors"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] hover:bg-[var(--nx-pill-bg)] transition-colors"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
@@ -234,9 +234,9 @@ export default function TeacherStudyMaterialsPage() {
 
                 <div className="flex items-center gap-2 mt-3">
                   {m.material_type === 'link' || m.material_type === 'video' ? (
-                    <LinkIcon className="w-4 h-4 text-[#22D3EE] shrink-0" />
+                    <LinkIcon className="w-4 h-4 text-[var(--nx-accent-text)] shrink-0" />
                   ) : (
-                    <FileText className="w-4 h-4 text-[#22D3EE] shrink-0" />
+                    <FileText className="w-4 h-4 text-[var(--nx-accent-text)] shrink-0" />
                   )}
                   <h3 className="text-base font-semibold text-[var(--nx-text-primary)] line-clamp-1">
                     {m.title}
@@ -263,7 +263,7 @@ export default function TeacherStudyMaterialsPage() {
                       href={getFileUrl(m.file_url) || '#'}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
+                      className="text-[var(--nx-accent-text)] font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       Open File <ExternalLink className="w-3 h-3" />
                     </a>
@@ -273,7 +273,7 @@ export default function TeacherStudyMaterialsPage() {
                       href={m.external_link}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
+                      className="text-[var(--nx-accent-text)] font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       Visit Link <ExternalLink className="w-3 h-3" />
                     </a>
@@ -381,7 +381,7 @@ export default function TeacherStudyMaterialsPage() {
               onChange={(e) =>
                 setForm({ ...form, file: e.target.files?.[0] || null })
               }
-              className="w-full text-sm text-[var(--nx-text-secondary)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#123044] file:text-[#67E8F9]"
+              className="w-full text-sm text-[var(--nx-text-secondary)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--nx-pill-bg)] file:text-[var(--nx-accent-text)]"
             />
           </div>
 

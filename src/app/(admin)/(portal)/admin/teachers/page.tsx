@@ -302,7 +302,7 @@ function AdminTeachersContent() {
       {/* Header */}
       <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--nx-accent-text)] mb-1">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Admin RBAC Control</span>
           </div>
@@ -362,7 +362,7 @@ function AdminTeachersContent() {
         <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
           <div className="flex justify-between items-center">
             <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">Total Teachers</p>
-            <Users className="w-4 h-4 text-[#22D3EE]" />
+            <Users className="w-4 h-4 text-[var(--nx-accent-text)]" />
           </div>
           <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">{counts.ALL}</p>
         </div>
@@ -402,7 +402,7 @@ function AdminTeachersContent() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                   statusFilter === st
-                    ? 'bg-[#0891B2] text-white'
+                    ? 'bg-[#506375] text-white'
                     : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                 }`}
               >
@@ -464,7 +464,7 @@ function AdminTeachersContent() {
                     t.assigned_courses.map((c) => (
                       <span
                         key={c.course_id}
-                        className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
+                        className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold"
                       >
                         {c.course_code}
                       </span>
@@ -591,7 +591,7 @@ function AdminTeachersContent() {
                           t.assigned_courses.map((c) => (
                             <span
                               key={c.course_id}
-                              className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
+                              className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold"
                             >
                               {c.course_code}
                             </span>
@@ -718,7 +718,7 @@ function AdminTeachersContent() {
                 }
                 className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors ${
                   createForm.mode === m
-                    ? 'bg-[#123044] border-[#164E63] text-[#67E8F9]'
+                    ? 'bg-[var(--nx-pill-bg)] border-[var(--nx-pill-border)] text-[var(--nx-accent-text)]'
                     : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
                 }`}
               >
@@ -814,9 +814,9 @@ function AdminTeachersContent() {
                             : [...prev.course_ids, c.id],
                         }))
                       }
-                      className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                      className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#506375]"
                     />
-                    <span className="font-semibold text-[#67E8F9]">{c.course_code}</span> —{' '}
+                    <span className="font-semibold text-[var(--nx-accent-text)]">{c.course_code}</span> —{' '}
                     <span className="truncate">{c.title}</span>
                   </label>
                 );
@@ -910,9 +910,9 @@ function AdminTeachersContent() {
                           : [...prev, c.id]
                       )
                     }
-                    className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                    className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#506375]"
                   />
-                  <strong className="text-[#67E8F9]">{c.course_code}</strong> — {c.title}
+                  <strong className="text-[var(--nx-accent-text)]">{c.course_code}</strong> — {c.title}
                 </label>
               );
             })}

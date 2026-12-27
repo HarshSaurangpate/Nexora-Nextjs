@@ -87,7 +87,7 @@ export default function StudentCourseDetailsPage() {
         </p>
         <Link
           href="/student/courses"
-          className="text-[#22D3EE] text-sm font-medium mt-2 inline-block hover:underline"
+          className="text-[var(--nx-accent-text)] text-sm font-medium mt-2 inline-block hover:underline"
         >
           Back to Courses
         </Link>
@@ -113,7 +113,7 @@ export default function StudentCourseDetailsPage() {
     <div className="space-y-6">
       <Link
         href="/student/courses"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE] transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Courses
@@ -128,13 +128,13 @@ export default function StudentCourseDetailsPage() {
               className="max-h-full max-w-full object-contain"
             />
           ) : (
-            <BookOpen className="w-12 h-12 text-[#22D3EE]" />
+            <BookOpen className="w-12 h-12 text-[var(--nx-accent-text)]" />
           )}
         </div>
 
         <div className="flex-1">
           <div className="flex flex-wrap gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
               {course.course_code}
             </span>
             {course.category && (
@@ -155,7 +155,7 @@ export default function StudentCourseDetailsPage() {
             </div>
             <div className="w-full h-2 bg-[var(--nx-elevated)] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#0891B2] rounded-full transition-all"
+                className="h-full bg-[#506375] rounded-full transition-all"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -164,7 +164,7 @@ export default function StudentCourseDetailsPage() {
           <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-[var(--nx-border)] text-xs text-[var(--nx-text-secondary)]">
             <div className="flex flex-wrap items-center gap-5">
               <span className="inline-flex items-center gap-1.5">
-                <User className="w-4 h-4 text-[#22D3EE]" />
+                <User className="w-4 h-4 text-[var(--nx-accent-text)]" />
                 Instructor: <strong className="text-[var(--nx-text-primary)]">{course.teacher_name}</strong>
               </span>
               {course.teacher_email && (
@@ -189,12 +189,12 @@ export default function StudentCourseDetailsPage() {
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-            <Layers className="w-5 h-5 text-[#22D3EE]" />
+            <Layers className="w-5 h-5 text-[var(--nx-accent-text)]" />
             Modules & Syllabus ({modules.length})
           </h2>
           <Link
             href="/student/modules"
-            className="text-xs font-medium text-[#22D3EE] hover:underline"
+            className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
           >
             Open Full View
           </Link>
@@ -218,7 +218,7 @@ export default function StudentCourseDetailsPage() {
                     className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--nx-card)]/50 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-[#0891B2] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-[#506375] text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {mod.module_number}
                       </span>
                       <div className="min-w-0">
@@ -227,7 +227,7 @@ export default function StudentCourseDetailsPage() {
                         </p>
                         {mod.duration_hours && (
                           <span className="inline-flex items-center gap-1 text-[11px] text-[var(--nx-text-secondary)]">
-                            <Clock className="w-3 h-3 text-[#22D3EE]" />
+                            <Clock className="w-3 h-3 text-[var(--nx-accent-text)]" />
                             {mod.duration_hours}
                           </span>
                         )}
@@ -261,7 +261,7 @@ export default function StudentCourseDetailsPage() {
             </h2>
             <Link
               href="/student/assignments"
-              className="text-xs font-medium text-[#22D3EE] hover:underline"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
             >
               View All
             </Link>
@@ -298,12 +298,12 @@ export default function StudentCourseDetailsPage() {
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-[#22D3EE]" />
+              <ClipboardList className="w-4 h-4 text-[var(--nx-accent-text)]" />
               Quizzes ({completedQuizzes}/{courseQuizzes.length})
             </h2>
             <Link
               href="/student/quizzes"
-              className="text-xs font-medium text-[#22D3EE] hover:underline"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
             >
               View All
             </Link>
@@ -326,7 +326,7 @@ export default function StudentCourseDetailsPage() {
                     className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${
                       q.is_completed
                         ? 'bg-emerald-500/15 text-[#10B981]'
-                        : 'bg-[#22D3EE]/15 text-[#22D3EE]'
+                        : 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)]'
                     }`}
                   >
                     {q.is_completed
@@ -354,15 +354,15 @@ export default function StudentCourseDetailsPage() {
             {materials.map((m) => (
               <div
                 key={m.id}
-                className="p-4 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#0E7490] transition-colors flex flex-col justify-between"
+                className="p-4 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] transition-colors flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2">
                     {m.material_type === 'link' ||
                     m.material_type === 'video' ? (
-                      <LinkIcon className="w-4 h-4 text-[#22D3EE]" />
+                      <LinkIcon className="w-4 h-4 text-[var(--nx-accent-text)]" />
                     ) : (
-                      <FileText className="w-4 h-4 text-[#22D3EE]" />
+                      <FileText className="w-4 h-4 text-[var(--nx-accent-text)]" />
                     )}
                     <h3 className="text-sm font-semibold text-[var(--nx-text-primary)]">
                       {m.title}
@@ -390,7 +390,7 @@ export default function StudentCourseDetailsPage() {
                         href={getFileUrl(m.file_url) || '#'}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
+                        className="text-[var(--nx-accent-text)] font-semibold hover:underline inline-flex items-center gap-1"
                       >
                         Download / Open <ExternalLink className="w-3 h-3" />
                       </a>
@@ -400,7 +400,7 @@ export default function StudentCourseDetailsPage() {
                         href={m.external_link}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#22D3EE] font-semibold hover:underline inline-flex items-center gap-1"
+                        className="text-[var(--nx-accent-text)] font-semibold hover:underline inline-flex items-center gap-1"
                       >
                         Open Link <ExternalLink className="w-3 h-3" />
                       </a>

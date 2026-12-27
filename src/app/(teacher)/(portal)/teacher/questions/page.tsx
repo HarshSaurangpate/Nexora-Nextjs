@@ -244,7 +244,7 @@ export default function TeacherQuestionsPage() {
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                       {q.course_title}
                     </span>
                     <span
@@ -295,7 +295,7 @@ export default function TeacherQuestionsPage() {
                   <button
                     type="button"
                     onClick={() => openEdit(q)}
-                    className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[#123044] transition-colors"
+                    className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] hover:bg-[var(--nx-pill-bg)] transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>

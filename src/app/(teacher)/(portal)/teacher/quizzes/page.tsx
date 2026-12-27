@@ -288,13 +288,13 @@ export default function TeacherQuizzesPage() {
           {visibleQuizzes.map((q) => (
             <div
               key={q.id}
-              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-5 flex flex-col justify-between transition-colors"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] p-5 flex flex-col justify-between transition-colors"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                         {q.course_title}
                       </span>
                       <span
@@ -316,7 +316,7 @@ export default function TeacherQuizzesPage() {
                     <button
                       type="button"
                       onClick={() => openEdit(q)}
-                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[#123044] transition-colors"
+                      className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] hover:bg-[var(--nx-pill-bg)] transition-colors"
                       title="Edit"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -338,7 +338,7 @@ export default function TeacherQuizzesPage() {
 
                 <div className="flex flex-wrap gap-4 text-xs text-[var(--nx-text-secondary)] mt-4">
                   <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#22D3EE]" /> {q.duration_minutes} mins
+                    <Clock className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" /> {q.duration_minutes} mins
                   </span>
                   <span>
                     Marks: {q.max_marks} (Pass: {q.passing_marks})
@@ -360,9 +360,9 @@ export default function TeacherQuizzesPage() {
                 <button
                   type="button"
                   onClick={() => openResults(q)}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] hover:border-[#22D3EE]/40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] hover:border-[var(--nx-accent-border)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <BarChart2 className="w-3.5 h-3.5 text-[#22D3EE]" />
+                  <BarChart2 className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
                   View Results
                 </button>
               </div>
@@ -512,7 +512,7 @@ export default function TeacherQuizzesPage() {
                 onChange={(e) =>
                   setForm({ ...form, is_published: e.target.checked })
                 }
-                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#506375]"
               />
               Publish quiz (visible to enrolled students)
             </label>
@@ -523,7 +523,7 @@ export default function TeacherQuizzesPage() {
                 onChange={(e) =>
                   setForm({ ...form, show_results: e.target.checked })
                 }
-                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#506375]"
               />
               Allow students to view detailed results
             </label>
@@ -621,7 +621,7 @@ export default function TeacherQuizzesPage() {
                     return (
                       <label
                         key={bq.id}
-                        className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[#0E7490] cursor-pointer text-sm"
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] cursor-pointer text-sm"
                       >
                         <input
                           type="checkbox"
@@ -635,7 +635,7 @@ export default function TeacherQuizzesPage() {
                               );
                             }
                           }}
-                          className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2] mt-1"
+                          className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#506375] mt-1"
                         />
                         <div className="min-w-0">
                           <p className="text-[var(--nx-text-primary)] text-sm">

@@ -54,7 +54,7 @@ export default function InstallPrompt() {
           </div>
 
           {isIosSafari && !canPromptInstall && (
-            <p className="text-[11px] text-[#22D3EE] bg-[#22D3EE]/10 border border-[#22D3EE]/25 rounded-lg px-2.5 py-1.5 mt-2 flex items-center gap-1.5">
+            <p className="text-[11px] text-[var(--nx-accent-text)] bg-[var(--nx-accent-soft)] border border-[var(--nx-accent-border)] rounded-lg px-2.5 py-1.5 mt-2 flex items-center gap-1.5">
               <Share className="w-3.5 h-3.5 shrink-0" />
               Tap Share → Add to Home Screen
             </p>

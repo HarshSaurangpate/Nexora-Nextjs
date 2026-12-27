@@ -162,7 +162,7 @@ function StudentProfileContent() {
       <div className="space-y-4">
         <Link
           href="/teacher/students"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#22D3EE] hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--nx-accent-text)] hover:underline"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Student Directory
         </Link>
@@ -214,7 +214,7 @@ function StudentProfileContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Link
           href="/teacher/students"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--nx-text-secondary)] hover:text-[#22D3EE] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Student Directory
         </Link>
@@ -248,7 +248,7 @@ function StudentProfileContent() {
               className="w-16 h-16 rounded-2xl object-cover border border-[var(--nx-border)] shrink-0"
             />
           ) : (
-            <div className="w-16 h-16 rounded-2xl bg-[#0891B2] text-white text-xl font-bold flex items-center justify-center shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-[#506375] text-white text-xl font-bold flex items-center justify-center shrink-0">
               {getInitials(personal.full_name)}
             </div>
           )}
@@ -274,7 +274,7 @@ function StudentProfileContent() {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--nx-text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
-                <Mail className="w-4 h-4 text-[#22D3EE]" />
+                <Mail className="w-4 h-4 text-[var(--nx-accent-text)]" />
                 {personal.email}
               </span>
               <span>
@@ -288,7 +288,7 @@ function StudentProfileContent() {
                 <span
                   key={c.course_id}
                   title={c.title}
-                  className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
+                  className="px-2.5 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold"
                 >
                   {c.course_code}
                 </span>
@@ -317,7 +317,7 @@ function StudentProfileContent() {
           <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Submission Rate
           </p>
-          <p className="text-2xl font-bold text-[#22D3EE] mt-1">
+          <p className="text-2xl font-bold text-[var(--nx-accent-text)] mt-1">
             {academic_summary.submission_rate !== null
               ? `${academic_summary.submission_rate}%`
               : '—'}
@@ -333,7 +333,7 @@ function StudentProfileContent() {
           <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
             Average Quiz Score
           </p>
-          <p className="text-2xl font-bold text-[#22D3EE] mt-1">
+          <p className="text-2xl font-bold text-[var(--nx-accent-text)] mt-1">
             {combinedQuizAvg !== null ? `${combinedQuizAvg}%` : '—'}
           </p>
           <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5">
@@ -375,7 +375,7 @@ function StudentProfileContent() {
             onClick={() => setActiveTab(key)}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
               activeTab === key
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -408,13 +408,13 @@ function StudentProfileContent() {
                 </div>
                 <div className="p-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl">
                   <span className="text-[var(--nx-text-secondary)]">Course Progress</span>
-                  <p className="text-lg font-bold text-[#22D3EE]">
+                  <p className="text-lg font-bold text-[var(--nx-accent-text)]">
                     {academic_summary.course_progress_percentage}%
                   </p>
                 </div>
                 <div className="p-3 bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl">
                   <span className="text-[var(--nx-text-secondary)]">Question Bank Quizzes</span>
-                  <p className="text-lg font-bold text-[#22D3EE]">
+                  <p className="text-lg font-bold text-[var(--nx-accent-text)]">
                     {academic_summary.qb_completed_quizzes}
                     {academic_summary.qb_avg_percentage !== null
                       ? ` (${academic_summary.qb_avg_percentage}%)`
@@ -431,13 +431,13 @@ function StudentProfileContent() {
                         <span className="text-[var(--nx-text-primary)]">
                           {c.course_code} — {c.title}
                         </span>
-                        <span className="text-[#22D3EE]">
+                        <span className="text-[var(--nx-accent-text)]">
                           {c.completion_percentage}%
                         </span>
                       </div>
                       <div className="w-full bg-[var(--nx-elevated)] rounded-full h-2">
                         <div
-                          className="bg-[#0891B2] h-2 rounded-full transition-all"
+                          className="bg-[#506375] h-2 rounded-full transition-all"
                           style={{ width: `${c.completion_percentage}%` }}
                         />
                       </div>
@@ -473,7 +473,7 @@ function StudentProfileContent() {
                         ))}
                       </Pie>
                       <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                      <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
+                      <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -497,13 +497,13 @@ function StudentProfileContent() {
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={courseChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#94A3B8' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#AAB8C6' }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#AAB8C6' }} />
                     <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                    <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
-                    <Bar dataKey="Assignments" fill="#0891B2" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="QuizAvg" fill="#22D3EE" radius={[6, 6, 0, 0]} />
+                    <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
+                    <Bar dataKey="Assignments" fill="var(--nx-chart-primary)" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="QuizAvg" fill="var(--nx-chart-secondary)" radius={[6, 6, 0, 0]} />
                     <Bar dataKey="Attendance" fill="#10B981" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -605,7 +605,7 @@ function StudentProfileContent() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-bold">
                       {c.course_code}
                     </span>
                     {c.category && (
@@ -652,13 +652,13 @@ function StudentProfileContent() {
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-semibold">
                   <span className="text-[var(--nx-text-secondary)]">Completion Progress</span>
-                  <span className="text-[#22D3EE]">
+                  <span className="text-[var(--nx-accent-text)]">
                     {c.completion_percentage}%
                   </span>
                 </div>
                 <div className="w-full bg-[var(--nx-elevated)] rounded-full h-2">
                   <div
-                    className="bg-[#0891B2] h-2 rounded-full"
+                    className="bg-[#506375] h-2 rounded-full"
                     style={{ width: `${c.completion_percentage}%` }}
                   />
                 </div>
@@ -687,7 +687,7 @@ function StudentProfileContent() {
                         {a.title}
                       </p>
                       <p className="text-xs text-[var(--nx-text-secondary)]">
-                        <span className="font-semibold text-[#67E8F9]">
+                        <span className="font-semibold text-[var(--nx-accent-text)]">
                           {a.course_code}
                         </span>
                         {a.subject_name ? ` • ${a.subject_name}` : ''}
@@ -737,7 +737,7 @@ function StudentProfileContent() {
                       <td className="py-3.5 px-4">
                         <p className="font-bold text-[var(--nx-text-primary)]">{a.title}</p>
                         {a.subject_name && (
-                          <p className="text-xs text-[#67E8F9] font-medium">
+                          <p className="text-xs text-[var(--nx-accent-text)] font-medium">
                             {a.subject_name}
                           </p>
                         )}
@@ -802,11 +802,11 @@ function StudentProfileContent() {
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={quizChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#94A3B8' }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#AAB8C6' }} />
+                      <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#AAB8C6' }} />
                       <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                      <Bar dataKey="Percentage" fill="#0891B2" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="Percentage" fill="var(--nx-chart-primary)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -827,7 +827,7 @@ function StudentProfileContent() {
                           {q.subject_name ? ` • ${q.subject_name}` : ''}
                         </p>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-bold text-xs shrink-0">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] font-bold text-xs shrink-0">
                         {q.percentage}%
                       </span>
                     </div>
@@ -879,7 +879,7 @@ function StudentProfileContent() {
                         <td className="py-3.5 px-4 text-xs text-[var(--nx-text-secondary)]">
                           <div className="font-semibold text-[var(--nx-text-primary)]">{q.course_code}</div>
                           {q.subject_name && (
-                            <div className="text-[#67E8F9]">
+                            <div className="text-[var(--nx-accent-text)]">
                               {q.subject_name}
                             </div>
                           )}
@@ -891,7 +891,7 @@ function StudentProfileContent() {
                           {q.obtained_score} / {q.max_score}
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-bold text-xs">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] font-bold text-xs">
                             {q.percentage}%
                           </span>
                         </td>
@@ -922,7 +922,7 @@ function StudentProfileContent() {
                 className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4 space-y-2"
               >
                 <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-bold">
                     {row.course_code}
                   </span>
                   <span className="text-lg font-bold text-[#10B981]">

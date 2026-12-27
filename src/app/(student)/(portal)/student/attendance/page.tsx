@@ -80,7 +80,7 @@ export default function StudentAttendancePage() {
                 className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#22D3EE]">
+                  <span className="text-xs font-semibold text-[var(--nx-accent-text)]">
                     {st.course_code}
                   </span>
                   <span className="text-lg font-bold text-[var(--nx-text-primary)]">
@@ -117,14 +117,14 @@ export default function StudentAttendancePage() {
                   data={stats}
                   margin={{ top: 5, right: 10, left: -15, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
                   <XAxis
                     dataKey="course_code"
-                    tick={{ fontSize: 12, fill: '#94A3B8' }}
+                    tick={{ fontSize: 12, fill: '#AAB8C6' }}
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: '#94A3B8' }}
+                    tick={{ fontSize: 12, fill: '#AAB8C6' }}
                   />
                   <Tooltip
                     contentStyle={{
@@ -137,7 +137,7 @@ export default function StudentAttendancePage() {
                   <Bar
                     dataKey="percentage"
                     name="Attendance %"
-                    fill="#0891B2"
+                    fill="var(--nx-chart-primary)"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

@@ -111,8 +111,8 @@ export default function TeacherCoursesPage() {
                 key={course.id}
                 className={`bg-[var(--nx-card)] rounded-2xl border overflow-hidden flex flex-col transition-colors ${
                   isActive
-                    ? 'border-[#22D3EE] ring-2 ring-[#22D3EE]/20'
-                    : 'border-[var(--nx-border)] hover:border-[#0E7490]'
+                    ? 'border-[var(--nx-accent-text)] ring-2 ring-[var(--nx-accent-border)]'
+                    : 'border-[var(--nx-border)] hover:border-[var(--nx-border-light)]'
                 }`}
               >
                 <div className="h-36 bg-white/95 border-b border-[var(--nx-border)] relative overflow-hidden flex items-center justify-center p-3">
@@ -124,13 +124,13 @@ export default function TeacherCoursesPage() {
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <BookOpen className="w-10 h-10 text-[#22D3EE]" />
+                    <BookOpen className="w-10 h-10 text-[var(--nx-accent-text)]" />
                   )}
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/90 text-[#67E8F9] border border-[#164E63] text-xs font-semibold shadow-2xs">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#010408]/85 text-[#F5F8FC] border border-[#303F4F] text-xs font-semibold shadow-2xs">
                     {course.course_code}
                   </span>
                   {course.category && (
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/85 text-[#F8FAFC] text-[11px] font-medium">
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#010408]/85 text-[#F5F8FC] text-[11px] font-medium">
                       {course.category}
                     </span>
                   )}
@@ -143,7 +143,7 @@ export default function TeacherCoursesPage() {
                       Assigned
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--nx-text-secondary)]">
-                      <Users className="w-3.5 h-3.5 text-[#22D3EE]" />
+                      <Users className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
                       {course.student_count || 0} students
                     </span>
                   </div>

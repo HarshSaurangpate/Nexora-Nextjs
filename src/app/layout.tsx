@@ -36,13 +36,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0B1020',
+  themeColor: '#010408',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('nexora_theme');if(t==='nexora-light'){document.documentElement.setAttribute('data-theme','nexora-light');document.documentElement.classList.remove('dark');}else{document.documentElement.setAttribute('data-theme','nexora-dark');document.documentElement.classList.add('dark');}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('nexora_theme');var r=document.documentElement;if(t==='nexora-light'){r.setAttribute('data-theme','nexora-light');r.style.colorScheme='light';r.classList.remove('dark');}else{r.setAttribute('data-theme','nexora-dark');r.style.colorScheme='dark';r.classList.add('dark');}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

@@ -30,7 +30,7 @@ export default function NexoraLogo({
   return (
     <div className={`inline-flex items-center gap-2.5 min-w-0 ${className}`}>
       <div
-        className={`${dims.box} bg-[#0B1020] border border-[#26324A] flex items-center justify-center shrink-0 shadow-[0_4px_14px_rgba(139,92,246,0.22)]`}
+        className={`${dims.box} bg-[#0E151D] border border-[#303F4F] flex items-center justify-center shrink-0 shadow-[var(--shadow-card)]`}
         aria-hidden="true"
       >
         <svg
@@ -49,8 +49,8 @@ export default function NexoraLogo({
               y2="28"
               gradientUnits="userSpaceOnUse"
             >
-              <stop offset="0%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#22D3EE" />
+              <stop offset="0%" stopColor="#506375" />
+              <stop offset="100%" stopColor="#95ACC0" />
             </linearGradient>
           </defs>
           {/* Left geometric pillar */}
@@ -59,7 +59,7 @@ export default function NexoraLogo({
             fill={`url(#${gradId})`}
           />
           {/* Subtle AI orbital spark accent */}
-          <circle cx="25.5" cy="5.5" r="2" fill="#22D3EE" />
+          <circle cx="25.5" cy="5.5" r="2" fill="#95ACC0" />
         </svg>
       </div>
 
@@ -80,7 +80,7 @@ export default function NexoraLogo({
             </span>
           ) : showTagline ? (
             <span
-              className={`${dims.sub} font-medium text-[#22D3EE] block mt-0.5 truncate`}
+              className={`${dims.sub} font-medium text-[var(--nx-accent-text)] block mt-0.5 truncate`}
             >
               Learn Beyond Boundaries.
             </span>

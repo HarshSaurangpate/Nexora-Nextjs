@@ -54,7 +54,7 @@ export default function ChatRoomList({
           <h2 className="text-base font-bold text-[var(--nx-text-primary)]">
             Course Communities
           </h2>
-          <span className="px-2 py-0.5 rounded-full bg-[#123044] border border-[#164E63] text-[#67E8F9] text-xs font-semibold">
+          <span className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] text-xs font-semibold">
             {courses.length}
           </span>
         </div>
@@ -99,7 +99,7 @@ export default function ChatRoomList({
                 onClick={() => onSelectCourse(course.course_id)}
                 className={`w-full text-left p-3.5 flex items-start gap-3 transition-colors ${
                   active
-                    ? 'bg-[#123044] border-l-4 border-l-[#22D3EE]'
+                    ? 'bg-[var(--nx-pill-bg)] border-l-4 border-l-[#95ACC0]'
                     : 'hover:bg-[var(--nx-elevated)]/60'
                 }`}
               >
@@ -112,13 +112,13 @@ export default function ChatRoomList({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <BookOpen className="w-5 h-5 text-[#22D3EE]" />
+                    <BookOpen className="w-5 h-5 text-[var(--nx-accent-text)]" />
                   )}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#123044] text-[#67E8F9] border border-[#164E63] text-[11px] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-[11px] font-bold">
                       {course.course_code}
                     </span>
                     <span className="text-[11px] text-[var(--nx-text-secondary)] shrink-0">
@@ -145,7 +145,7 @@ export default function ChatRoomList({
                     </p>
 
                     {course.unread_count > 0 && !active && (
-                      <span className="px-1.5 min-w-5 h-5 rounded-full bg-[#0891B2] text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                      <span className="px-1.5 min-w-5 h-5 rounded-full bg-[#506375] text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0">
                         {course.unread_count > 99 ? '99+' : course.unread_count}
                       </span>
                     )}

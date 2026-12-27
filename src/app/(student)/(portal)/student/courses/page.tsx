@@ -105,7 +105,7 @@ export default function StudentCoursesPage() {
             onClick={() => setTab('enrolled')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               tab === 'enrolled'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -116,7 +116,7 @@ export default function StudentCoursesPage() {
             onClick={() => setTab('browse')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               tab === 'browse'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -168,7 +168,7 @@ export default function StudentCoursesPage() {
             return (
               <div
                 key={c.id}
-                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden flex flex-col hover:border-[#0E7490] transition-colors"
+                className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] overflow-hidden flex flex-col hover:border-[var(--nx-border-light)] transition-colors"
               >
                 <div className="h-36 bg-white/95 border-b border-[var(--nx-border)] relative flex items-center justify-center p-3">
                   {c.thumbnail_url ? (
@@ -178,9 +178,9 @@ export default function StudentCoursesPage() {
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <BookOpen className="w-10 h-10 text-[#22D3EE]" />
+                    <BookOpen className="w-10 h-10 text-[var(--nx-accent-text)]" />
                   )}
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0B1020]/90 text-[#22D3EE] text-xs font-semibold">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#010408]/85 text-[#F5F8FC] border border-[#303F4F] text-xs font-semibold">
                     {c.course_code}
                   </span>
                   {enrolled && (
@@ -194,7 +194,7 @@ export default function StudentCoursesPage() {
                   <h3 className="text-base font-semibold text-[var(--nx-text-primary)] line-clamp-1">
                     {c.title}
                   </h3>
-                  <p className="text-xs text-[#22D3EE] font-medium mt-0.5">
+                  <p className="text-xs text-[var(--nx-accent-text)] font-medium mt-0.5">
                     Instructor: {c.teacher_name}
                   </p>
                   <p className="text-sm text-[var(--nx-text-secondary)] mt-2 line-clamp-2 flex-1">

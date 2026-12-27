@@ -185,8 +185,8 @@ function SelectCourseContent() {
                           onClick={() => handleSelectCourse(course)}
                           className={`group text-left bg-[var(--nx-card)] rounded-2xl border p-6 flex flex-col justify-between transition-all hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-70 ${
                             isCurrent
-                              ? 'border-[#22D3EE] ring-2 ring-[#22D3EE]/25'
-                              : 'border-[var(--nx-border)] hover:border-[#0E7490]'
+                              ? 'border-[var(--nx-accent-text)] ring-2 ring-[var(--nx-accent-border)]'
+                              : 'border-[var(--nx-border)] hover:border-[var(--nx-border-light)]'
                           }`}
                         >
                           <div>
@@ -198,14 +198,14 @@ function SelectCourseContent() {
                                   className="max-h-full max-w-full object-contain"
                                 />
                               ) : (
-                                <div className="w-24 h-24 rounded-2xl bg-[#123044] text-[#22D3EE] flex items-center justify-center">
+                                <div className="w-24 h-24 rounded-2xl bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] flex items-center justify-center">
                                   <BookOpen className="w-10 h-10" />
                                 </div>
                               )}
                             </div>
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-lg font-bold text-[#67E8F9] group-hover:text-[#22D3EE] transition-colors">
+                              <span className="text-lg font-bold text-[var(--nx-accent-text)] group-hover:text-[var(--nx-accent-text)] transition-colors">
                                 {course.course_code}
                               </span>
                               {isEnrolled && (
@@ -221,7 +221,7 @@ function SelectCourseContent() {
                             </h3>
                           </div>
 
-                          <div className="mt-5 pt-3.5 border-t border-[var(--nx-border)] flex items-center justify-between text-xs font-semibold text-[#22D3EE]">
+                          <div className="mt-5 pt-3.5 border-t border-[var(--nx-border)] flex items-center justify-between text-xs font-semibold text-[var(--nx-accent-text)]">
                             <span>
                               {isBusy
                                 ? 'Opening Dashboard...'

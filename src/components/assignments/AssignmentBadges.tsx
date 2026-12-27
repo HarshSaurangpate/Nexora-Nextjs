@@ -51,11 +51,11 @@ export function SubmissionStatusBadge({
     },
     submitted: {
       label: 'Submitted',
-      cls: 'bg-cyan-500/15 text-[#22D3EE] border-cyan-500/30',
+      cls: 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)] border-[var(--nx-accent-border)]',
     },
     under_evaluation: {
       label: 'Under Evaluation',
-      cls: 'bg-[#123044] text-[#67E8F9] border-[#164E63]',
+      cls: 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border-[var(--nx-pill-border)]',
     },
     evaluated: {
       label: 'Evaluated',

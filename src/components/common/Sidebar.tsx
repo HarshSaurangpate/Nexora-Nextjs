@@ -166,13 +166,13 @@ export default function Sidebar({
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isAiLink ? 'text-[#22D3EE]' : ''
+                      isAiLink ? 'text-[var(--nx-accent-text)]' : ''
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {isAiLink && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-[#22D3EE]/15 text-[#22D3EE] text-[10px] font-bold uppercase tracking-wider shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-md bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)] border border-[var(--nx-accent-border)] text-[10px] font-bold uppercase tracking-wider shrink-0">
                     AI
                   </span>
                 )}
@@ -186,7 +186,7 @@ export default function Sidebar({
             <p className="text-xs font-bold tracking-wide text-[var(--nx-text-primary)]">
               NEXORA
             </p>
-            <p className="text-[11px] text-[#22D3EE] mt-0.5 font-medium">
+            <p className="text-[11px] text-[var(--nx-accent-text)] mt-0.5 font-medium">
               Learn Beyond Boundaries.
             </p>
           </div>

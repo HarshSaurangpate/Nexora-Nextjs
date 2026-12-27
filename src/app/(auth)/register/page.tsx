@@ -164,7 +164,7 @@ export default function RegisterPage() {
     <div className="min-h-dvh bg-[var(--nx-bg-primary)] text-[var(--nx-text-primary)] relative flex items-center justify-center p-4 py-8 pb-safe overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(34,211,238,0.08),transparent_50%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,var(--nx-ambient-1),transparent_58%),radial-gradient(ellipse_at_bottom_right,var(--nx-ambient-2),transparent_52%)]"
       />
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-7">
@@ -180,8 +180,8 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-[var(--nx-card)] rounded-2xl shadow-2xl border border-[var(--nx-border)] p-5 sm:p-8">
-          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#123044]/70 border border-[#164E63] flex items-center gap-2.5 text-xs text-[var(--nx-text-secondary)]">
-            <BookOpen className="w-4 h-4 shrink-0 text-[#22D3EE]" />
+          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] flex items-center gap-2.5 text-xs text-[var(--nx-text-secondary)]">
+            <BookOpen className="w-4 h-4 shrink-0 text-[var(--nx-accent-text)]" />
             <span>
               Public sign-up creates <strong className="text-[var(--nx-text-primary)]">Student</strong> accounts only.
               Teacher accounts are provisioned and approved by an Administrator.
@@ -253,7 +253,7 @@ export default function RegisterPage() {
             </div>
 
             {otpSent && !isEmailVerified && (
-              <div className="p-3.5 rounded-xl bg-[#22D3EE]/10 border border-[#22D3EE]/25 space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[var(--nx-accent-soft)] border border-[var(--nx-accent-border)] space-y-2.5">
                 <p className="text-xs text-[var(--nx-text-secondary)] break-words">
                   Enter the 6-digit verification code sent to{' '}
                   <strong className="text-[var(--nx-text-primary)]">{form.email.trim()}</strong>
@@ -350,7 +350,7 @@ export default function RegisterPage() {
             Already have an account?{' '}
             <Link
               href="/login"
-              className="font-semibold text-[#22D3EE] hover:underline"
+              className="font-semibold text-[var(--nx-accent-text)] hover:underline"
             >
               Sign in
             </Link>

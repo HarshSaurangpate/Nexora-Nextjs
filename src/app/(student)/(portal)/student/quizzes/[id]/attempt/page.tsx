@@ -146,7 +146,7 @@ export default function QuizAttemptPage() {
           <p className="text-xs uppercase font-semibold text-[var(--nx-text-secondary)]">
             Your Score
           </p>
-          <p className="text-3xl font-bold text-[#22D3EE] mt-1">
+          <p className="text-3xl font-bold text-[var(--nx-accent-text)] mt-1">
             {result.total_marks} / {result.max_marks}
           </p>
           <p className="text-xs text-[var(--nx-text-secondary)] mt-1">
@@ -177,7 +177,7 @@ export default function QuizAttemptPage() {
         </p>
         <Link
           href="/student/quizzes"
-          className="text-[#22D3EE] text-sm font-medium mt-2 inline-block hover:underline"
+          className="text-[var(--nx-accent-text)] text-sm font-medium mt-2 inline-block hover:underline"
         >
           Back to Quizzes
         </Link>
@@ -204,7 +204,7 @@ export default function QuizAttemptPage() {
           className={`px-3.5 py-2 rounded-xl font-mono text-sm font-bold inline-flex items-center gap-2 shrink-0 ${
             timeLeft !== null && timeLeft < 60
               ? 'bg-rose-500/15 text-[#F43F5E] border border-rose-500/30'
-              : 'bg-[#123044] text-[#67E8F9] border border-[#164E63]'
+              : 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)]'
           }`}
         >
           <Clock className="w-4 h-4" />
@@ -231,7 +231,7 @@ export default function QuizAttemptPage() {
                 onClick={() => setCurrentIndex(idx)}
                 className={`min-w-9 h-9 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
                   isCurrent
-                    ? 'bg-[#0891B2] text-white'
+                    ? 'bg-[#506375] text-white'
                     : isAnswered
                       ? 'bg-emerald-500/20 text-[#10B981] border border-emerald-500/30'
                       : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)]'
@@ -252,7 +252,7 @@ export default function QuizAttemptPage() {
                 Question {currentIndex + 1} ({currentQ.marks || 1} pt)
               </span>
               {currentQ.topic && (
-                <span className="text-xs text-[#22D3EE]">{currentQ.topic}</span>
+                <span className="text-xs text-[var(--nx-accent-text)]">{currentQ.topic}</span>
               )}
             </div>
 
@@ -279,14 +279,14 @@ export default function QuizAttemptPage() {
                     }
                     className={`w-full text-left p-4 rounded-xl border text-sm transition-colors flex items-center gap-3 ${
                       selected
-                        ? 'border-[#22D3EE] bg-[#123044] text-[#F8FAFC] font-medium'
-                        : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[#0E7490] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
+                        ? 'border-[var(--nx-accent-text)] bg-[var(--nx-pill-bg)] text-[var(--nx-text-primary)] font-medium'
+                        : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] hover:border-[var(--nx-border-light)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                     }`}
                   >
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
                         selected
-                          ? 'bg-[#0891B2] text-white'
+                          ? 'bg-[#506375] text-white'
                           : 'bg-[var(--nx-card)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)]'
                       }`}
                     >
@@ -346,7 +346,7 @@ export default function QuizAttemptPage() {
                   onClick={() => setCurrentIndex(idx)}
                   className={`h-9 rounded-lg text-xs font-semibold transition-colors ${
                     isCurrent
-                      ? 'bg-[#0891B2] text-white'
+                      ? 'bg-[#506375] text-white'
                       : isAnswered
                         ? 'bg-emerald-500/20 text-[#10B981] border border-emerald-500/30'
                         : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'

@@ -38,7 +38,7 @@ export default function QuestionFilters({
             onClick={() => onFilterTabChange(tab.id)}
             className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
               filterTab === tab.id
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -50,7 +50,7 @@ export default function QuestionFilters({
       <div className="flex flex-wrap items-center gap-3">
         {topics.length > 0 && (
           <div className="flex items-center gap-1.5 bg-[var(--nx-card)] px-3 py-1.5 rounded-xl border border-[var(--nx-border)]">
-            <Tag className="w-3.5 h-3.5 text-[#22D3EE]" />
+            <Tag className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
             <select
               value={selectedTopic}
               onChange={(e) => onTopicChange(e.target.value)}

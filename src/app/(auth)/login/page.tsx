@@ -55,7 +55,7 @@ export default function LoginPage() {
       {/* Subtle dark ambient accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(34,211,238,0.08),transparent_50%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,var(--nx-ambient-1),transparent_58%),radial-gradient(ellipse_at_bottom_right,var(--nx-ambient-2),transparent_52%)]"
       />
 
       <div className="w-full max-w-md relative z-10">
@@ -97,7 +97,7 @@ export default function LoginPage() {
                 </label>
                 <Link
                   href="/forgot-password"
-                  className="text-xs font-semibold text-[#22D3EE] hover:underline"
+                  className="text-xs font-semibold text-[var(--nx-accent-text)] hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -143,7 +143,7 @@ export default function LoginPage() {
             Don&apos;t have an account?{' '}
             <Link
               href="/register"
-              className="font-semibold text-[#22D3EE] hover:underline"
+              className="font-semibold text-[var(--nx-accent-text)] hover:underline"
             >
               Create account
             </Link>

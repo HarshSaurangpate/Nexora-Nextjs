@@ -178,7 +178,7 @@ export default function TeacherDashboardPage() {
       value: stats?.total_students ?? 0,
       sub: 'Enrolled learners',
       icon: Users,
-      color: 'bg-[#22D3EE]/15 text-[#22D3EE]',
+      color: 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)]',
       to: `/teacher/courses/${course.id}`,
     },
     {
@@ -202,7 +202,7 @@ export default function TeacherDashboardPage() {
       value: stats?.upcoming_quizzes ?? 0,
       sub: `${stats?.total_quizzes ?? 0} total quizzes`,
       icon: ClipboardList,
-      color: 'bg-[#123044] text-[#67E8F9]',
+      color: 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)]',
       to: '/teacher/quizzes',
     },
     {
@@ -210,7 +210,7 @@ export default function TeacherDashboardPage() {
       value: `${stats?.attendance_rate ?? 0}%`,
       sub: `${stats?.attendance_records ?? 0} marked records`,
       icon: CalendarCheck,
-      color: 'bg-[#164E63]/60 text-[#22D3EE]',
+      color: 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)]',
       to: '/teacher/attendance',
     },
     {
@@ -233,7 +233,7 @@ export default function TeacherDashboardPage() {
           </h1>
           <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
             Real-time analytics and management for{' '}
-            <span className="font-semibold text-[#67E8F9]">
+            <span className="font-semibold text-[var(--nx-accent-text)]">
               {course.course_code}
             </span>{' '}
             — {course.title}
@@ -249,7 +249,7 @@ export default function TeacherDashboardPage() {
           </Link>
           <Link
             href="/teacher/chat"
-            className="px-3.5 py-2 bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border border-[#22D3EE]/30 text-[#22D3EE] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 bg-[var(--nx-accent-soft)] hover:bg-[var(--nx-accent-soft-hover)] border border-[var(--nx-accent-border)] text-[var(--nx-accent-text)] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition-colors"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             Course Chat
@@ -265,7 +265,7 @@ export default function TeacherDashboardPage() {
       </div>
 
       {/* Selected Course Context Banner */}
-      <div className="bg-[var(--nx-card)] rounded-2xl border border-[#164E63] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-pill-border)] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-xl bg-white/95 border border-[var(--nx-border)] overflow-hidden flex items-center justify-center shrink-0 p-1.5">
             {course.thumbnail_url ? (
@@ -276,12 +276,12 @@ export default function TeacherDashboardPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-7 h-7 text-[#22D3EE]" />
+              <BookOpen className="w-7 h-7 text-[var(--nx-accent-text)]" />
             )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-bold">
                 {course.course_code}
               </span>
               {course.category && (
@@ -321,7 +321,7 @@ export default function TeacherDashboardPage() {
             <Link
               key={card.label}
               href={card.to}
-              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-4 transition-colors"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] p-4 transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--nx-text-secondary)]">
@@ -353,7 +353,7 @@ export default function TeacherDashboardPage() {
             </h2>
             <Link
               href="/teacher/assignments"
-              className="text-xs font-medium text-[#22D3EE] hover:underline"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
             >
               Manage Assignments
             </Link>
@@ -369,10 +369,10 @@ export default function TeacherDashboardPage() {
                   data={submissionStats}
                   margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
                   <XAxis
                     dataKey="title"
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                     tickFormatter={(v: string) =>
                       v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
@@ -380,10 +380,10 @@ export default function TeacherDashboardPage() {
                   <YAxis
                     allowDecimals={false}
                     width={32}
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                   />
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
                   <Bar
                     dataKey="evaluated"
                     name="Evaluated"
@@ -409,7 +409,7 @@ export default function TeacherDashboardPage() {
             </h2>
             <Link
               href="/teacher/attendance"
-              className="text-xs font-medium text-[#22D3EE] hover:underline"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline"
             >
               Mark Attendance
             </Link>
@@ -441,7 +441,7 @@ export default function TeacherDashboardPage() {
                     ))}
                   </Pie>
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -467,10 +467,10 @@ export default function TeacherDashboardPage() {
                   data={coursePerformance}
                   margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
                   <XAxis
                     dataKey="title"
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                     tickFormatter={(v: string) =>
                       v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
@@ -478,20 +478,20 @@ export default function TeacherDashboardPage() {
                   <YAxis
                     domain={[0, 100]}
                     width={36}
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                   />
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
                   <Bar
                     dataKey="avg_assignment_score"
                     name="Avg Assignment %"
-                    fill="#22D3EE"
+                    fill="var(--nx-chart-secondary)"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="avg_quiz_score"
                     name="Avg Quiz %"
-                    fill="#0891B2"
+                    fill="var(--nx-chart-primary)"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>
@@ -503,12 +503,12 @@ export default function TeacherDashboardPage() {
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#22D3EE]" />
+              <Users className="w-4 h-4 text-[var(--nx-accent-text)]" />
               Student Enrollment ({stats?.total_students ?? 0})
             </h2>
             <Link
               href={`/teacher/courses/${course.id}`}
-              className="text-xs font-medium text-[#22D3EE] hover:underline flex items-center gap-1"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline flex items-center gap-1"
             >
               Roster <ArrowRight className="w-3 h-3" />
             </Link>
@@ -550,12 +550,12 @@ export default function TeacherDashboardPage() {
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#22D3EE]" />
+              <Activity className="w-4 h-4 text-[var(--nx-accent-text)]" />
               Recent Activities
             </h2>
             <Link
               href="/teacher/submissions"
-              className="text-xs font-medium text-[#22D3EE] hover:underline flex items-center gap-1"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline flex items-center gap-1"
             >
               Submissions <ArrowRight className="w-3 h-3" />
             </Link>
@@ -577,8 +577,8 @@ export default function TeacherDashboardPage() {
                       act.type === 'submission'
                         ? 'bg-[#F59E0B]'
                         : act.type === 'quiz'
-                          ? 'bg-[#22D3EE]'
-                          : 'bg-[#0891B2]'
+                          ? 'bg-[var(--nx-accent-text)]'
+                          : 'bg-[#506375]'
                     }`}
                   />
                   <div className="min-w-0">
@@ -598,12 +598,12 @@ export default function TeacherDashboardPage() {
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#22D3EE]" />
+              <Calendar className="w-4 h-4 text-[var(--nx-accent-text)]" />
               Upcoming Academic Events
             </h2>
             <Link
               href="/teacher/quizzes"
-              className="text-xs font-medium text-[#22D3EE] hover:underline flex items-center gap-1"
+              className="text-xs font-medium text-[var(--nx-accent-text)] hover:underline flex items-center gap-1"
             >
               Quizzes <ArrowRight className="w-3 h-3" />
             </Link>
@@ -625,7 +625,7 @@ export default function TeacherDashboardPage() {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                           evt.kind === 'quiz'
-                            ? 'bg-[#123044] text-[#67E8F9]'
+                            ? 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)]'
                             : 'bg-emerald-500/15 text-[#10B981]'
                         }`}
                       >

@@ -24,17 +24,17 @@ export default function QuestionCard({
   ];
 
   return (
-    <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-5 flex flex-col justify-between gap-4 transition-colors">
+    <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] p-5 flex flex-col justify-between gap-4 transition-colors">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {question.course_code && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                 {question.course_code}
               </span>
             )}
             {question.subject_title && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#22D3EE]/15 text-[#22D3EE] border border-[#22D3EE]/30 text-xs font-medium">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)] border border-[var(--nx-accent-border)] text-xs font-medium">
                 {question.subject_title}
               </span>
             )}
@@ -73,7 +73,7 @@ export default function QuestionCard({
               key={opt.key}
               className="px-3 py-2 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-xs sm:text-sm text-[var(--nx-text-primary)] flex items-start gap-2"
             >
-              <span className="font-bold text-[#22D3EE] shrink-0">
+              <span className="font-bold text-[var(--nx-accent-text)] shrink-0">
                 {opt.key}.
               </span>
               <span className="break-words">{opt.text}</span>
@@ -95,7 +95,7 @@ export default function QuestionCard({
         </div>
 
         <span className="inline-flex items-center gap-1 text-[var(--nx-text-secondary)] font-medium">
-          <Activity className="w-3.5 h-3.5 text-[#22D3EE]" />
+          <Activity className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
           {question.attempt_count ?? 0} quiz attempt
           {(question.attempt_count ?? 0) === 1 ? '' : 's'}
         </span>

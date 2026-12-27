@@ -61,7 +61,7 @@ export default function BlockStudentDialog({
     >
       {target && (
         <form onSubmit={handleConfirm} className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-[#F8FAFC] space-y-1">
+          <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-[var(--nx-text-primary)] space-y-1">
             <p className="font-semibold text-[#F43F5E]">
               Confirm Block: {target.studentName}
             </p>

@@ -123,7 +123,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-dvh bg-[var(--nx-bg-primary)] text-[var(--nx-text-primary)] relative flex items-center justify-center p-4 py-8 pb-safe overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(34,211,238,0.08),transparent_50%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,var(--nx-ambient-1),transparent_58%),radial-gradient(ellipse_at_bottom_right,var(--nx-ambient-2),transparent_52%)]"
       />
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-7">
@@ -151,7 +151,7 @@ export default function ForgotPasswordPage() {
               <div
                 key={item.n}
                 className={`flex items-center gap-1.5 ${
-                  step >= item.n ? 'text-[#67E8F9]' : 'text-[var(--nx-text-secondary)]'
+                  step >= item.n ? 'text-[var(--nx-accent-text)]' : 'text-[var(--nx-text-secondary)]'
                 }`}
               >
                 <span
@@ -159,7 +159,7 @@ export default function ForgotPasswordPage() {
                     step > item.n
                       ? 'bg-[#059669] text-white'
                       : step === item.n
-                        ? 'bg-[#0891B2] text-white'
+                        ? 'bg-[#506375] text-white'
                         : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border border-[var(--nx-border)]'
                   }`}
                 >
@@ -209,7 +209,7 @@ export default function ForgotPasswordPage() {
                     type="button"
                     onClick={() => handleSendOtp()}
                     disabled={loading || cooldown > 0}
-                    className="text-xs font-semibold text-[#22D3EE] hover:underline disabled:text-[var(--nx-text-secondary)]"
+                    className="text-xs font-semibold text-[var(--nx-accent-text)] hover:underline disabled:text-[var(--nx-text-secondary)]"
                   >
                     {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
                   </button>
@@ -326,7 +326,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-6 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE]"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Sign In

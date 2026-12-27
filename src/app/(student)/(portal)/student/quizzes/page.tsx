@@ -95,7 +95,7 @@ export default function StudentQuizzesPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                       {q.course_title}
                     </span>
                     {completed ? (
@@ -107,7 +107,7 @@ export default function StudentQuizzesPage() {
                         Expired
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#22D3EE]/15 text-[#22D3EE] border border-[#22D3EE]/30 text-xs font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)] border border-[var(--nx-accent-border)] text-xs font-medium">
                         Available
                       </span>
                     )}
@@ -123,7 +123,7 @@ export default function StudentQuizzesPage() {
 
                   <div className="flex flex-wrap gap-4 text-xs text-[var(--nx-text-secondary)] mt-4">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-[#22D3EE]" /> {q.duration_minutes}{' '}
+                      <Clock className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" /> {q.duration_minutes}{' '}
                       minutes
                     </span>
                     <span>{q.question_count || 0} questions</span>
@@ -185,9 +185,9 @@ export default function StudentQuizzesPage() {
       >
         {resultModal && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#123044]/70 border border-[#164E63] flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#67E8F9] font-semibold uppercase">
+                <p className="text-xs text-[var(--nx-accent-text)] font-semibold uppercase">
                   Your Score
                 </p>
                 <p className="text-2xl font-bold text-[var(--nx-text-primary)]">

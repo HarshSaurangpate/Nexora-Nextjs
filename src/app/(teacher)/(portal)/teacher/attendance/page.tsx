@@ -149,7 +149,7 @@ export default function TeacherAttendancePage() {
             onClick={() => setTab('mark')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
               tab === 'mark'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -161,7 +161,7 @@ export default function TeacherAttendancePage() {
             onClick={() => setTab('report')}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 ${
               tab === 'report'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >

@@ -21,7 +21,7 @@ export default function InstallInstructions() {
       maxWidth="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#123044]/70 border border-[#164E63]">
+        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)]">
           <img
             src="/icons/icon-192x192.png"
             alt="NEXORA Icon"
@@ -52,36 +52,36 @@ export default function InstallInstructions() {
         ) : platform === 'ios' ? (
           <div className="space-y-3 text-sm text-[var(--nx-text-secondary)]">
             <div className="flex items-center gap-2 font-semibold text-[var(--nx-text-primary)]">
-              <Smartphone className="w-4 h-4 text-[#22D3EE]" />
+              <Smartphone className="w-4 h-4 text-[var(--nx-accent-text)]" />
               <span>Install on iPhone or iPad (Safari)</span>
             </div>
             <ol className="space-y-2.5 text-xs sm:text-sm text-[var(--nx-text-secondary)] bg-[var(--nx-bg-secondary)] p-4 rounded-xl border border-[var(--nx-border)]">
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#0891B2] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#506375] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </span>
                 <span>
                   Open this site in <strong className="text-[var(--nx-text-primary)]">Safari</strong> and tap the{' '}
                   <strong className="inline-flex items-center gap-1 text-[var(--nx-text-primary)]">
-                    <Share className="w-3.5 h-3.5 text-[#22D3EE]" /> Share
+                    <Share className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" /> Share
                   </strong>{' '}
                   button in the toolbar.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#0891B2] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#506375] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </span>
                 <span>
                   Scroll down and tap{' '}
                   <strong className="inline-flex items-center gap-1 text-[var(--nx-text-primary)]">
-                    <PlusSquare className="w-3.5 h-3.5 text-[#22D3EE]" /> Add to Home Screen
+                    <PlusSquare className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" /> Add to Home Screen
                   </strong>
                   .
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#0891B2] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#506375] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   3
                 </span>
                 <span>
@@ -94,7 +94,7 @@ export default function InstallInstructions() {
         ) : platform === 'android' ? (
           <div className="space-y-3 text-sm text-[var(--nx-text-secondary)]">
             <div className="flex items-center gap-2 font-semibold text-[var(--nx-text-primary)]">
-              <Smartphone className="w-4 h-4 text-[#22D3EE]" />
+              <Smartphone className="w-4 h-4 text-[var(--nx-accent-text)]" />
               <span>Install on Android</span>
             </div>
             <ol className="space-y-2 text-xs sm:text-sm text-[var(--nx-text-secondary)] bg-[var(--nx-bg-secondary)] p-4 rounded-xl border border-[var(--nx-border)] list-decimal list-inside">
@@ -109,7 +109,7 @@ export default function InstallInstructions() {
         ) : (
           <div className="space-y-3 text-sm text-[var(--nx-text-secondary)]">
             <div className="flex items-center gap-2 font-semibold text-[var(--nx-text-primary)]">
-              <Monitor className="w-4 h-4 text-[#22D3EE]" />
+              <Monitor className="w-4 h-4 text-[var(--nx-accent-text)]" />
               <span>Install on Desktop ({platform === 'macos' ? 'macOS' : platform === 'linux' ? 'Linux' : 'Windows'})</span>
             </div>
             <ol className="space-y-2 text-xs sm:text-sm text-[var(--nx-text-secondary)] bg-[var(--nx-bg-secondary)] p-4 rounded-xl border border-[var(--nx-border)] list-decimal list-inside">

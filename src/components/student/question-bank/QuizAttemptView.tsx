@@ -152,7 +152,7 @@ export default function QuizAttemptView({
     <div className="max-w-3xl mx-auto space-y-5">
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+          <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
             {modeLabel}
           </span>
           <h1 className="text-lg font-bold text-[var(--nx-text-primary)] mt-1">
@@ -165,7 +165,7 @@ export default function QuizAttemptView({
 
         <div className="flex items-center gap-2.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] text-sm font-mono font-semibold">
-            <Clock className="w-4 h-4 text-[#22D3EE]" />
+            <Clock className="w-4 h-4 text-[var(--nx-accent-text)]" />
             {formatTime(elapsedSeconds)}
           </div>
           <button
@@ -181,11 +181,11 @@ export default function QuizAttemptView({
       {/* Question Card */}
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#67E8F9] uppercase tracking-wider">
+          <span className="text-xs font-semibold text-[var(--nx-accent-text)] uppercase tracking-wider">
             Question {currentIndex + 1} of {questions.length}
           </span>
           {currentQ.topic && (
-            <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[#22D3EE] text-xs font-medium">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-accent-text)] text-xs font-medium">
               {currentQ.topic}
             </span>
           )}
@@ -204,7 +204,7 @@ export default function QuizAttemptView({
               currentFeedback && isSelected && !currentFeedback.is_correct;
 
             let styleClass =
-              'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#0E7490] hover:text-[var(--nx-text-primary)]';
+              'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[var(--nx-border-light)] hover:text-[var(--nx-text-primary)]';
             if (currentFeedback) {
               if (isCorrectOpt) {
                 styleClass =
@@ -215,7 +215,7 @@ export default function QuizAttemptView({
               }
             } else if (isSelected) {
               styleClass =
-                'border-[#22D3EE] bg-[#123044] text-[#F8FAFC] font-medium';
+                'border-[var(--nx-accent-text)] bg-[var(--nx-pill-bg)] text-[var(--nx-text-primary)] font-medium';
             }
 
             return (
@@ -229,7 +229,7 @@ export default function QuizAttemptView({
                 <span
                   className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'bg-[#0891B2] text-white'
+                      ? 'bg-[#506375] text-white'
                       : 'bg-[var(--nx-card)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)]'
                   }`}
                 >
@@ -249,7 +249,7 @@ export default function QuizAttemptView({
                 type="button"
                 disabled={!answers[currentQ.id] || checkingId === currentQ.id}
                 onClick={handleCheckPracticeAnswer}
-                className="px-4 py-2 rounded-xl bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border border-[#22D3EE]/30 text-[#22D3EE] text-xs font-semibold disabled:opacity-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-[var(--nx-accent-soft)] hover:bg-[var(--nx-accent-soft-hover)] border border-[var(--nx-accent-border)] text-[var(--nx-accent-text)] text-xs font-semibold disabled:opacity-50 transition-colors"
               >
                 {checkingId === currentQ.id
                   ? 'Checking...'
@@ -300,7 +300,7 @@ export default function QuizAttemptView({
                 onClick={() => setCurrentIndex(idx)}
                 className={`w-8 h-8 rounded-lg text-xs font-semibold transition-colors ${
                   isCurrent
-                    ? 'bg-[#0891B2] text-white'
+                    ? 'bg-[#506375] text-white'
                     : isAnswered
                     ? 'bg-emerald-500/20 text-[#10B981] border border-emerald-500/30'
                     : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'

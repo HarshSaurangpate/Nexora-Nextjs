@@ -147,11 +147,11 @@ export default function TeacherStudentManagementPage() {
       {/* Header */}
       <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--nx-accent-text)] mb-1">
             <Users className="w-3.5 h-3.5" />
             <span>Student Management</span>
             {activeCourseObj?.course_code && (
-              <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63]">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)]">
                 {activeCourseObj.course_code}
               </span>
             )}
@@ -196,7 +196,7 @@ export default function TeacherStudentManagementPage() {
             <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Total Students
             </p>
-            <Users className="w-4 h-4 text-[#22D3EE]" />
+            <Users className="w-4 h-4 text-[var(--nx-accent-text)]" />
           </div>
           <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
             {stats.total_students}
@@ -226,7 +226,7 @@ export default function TeacherStudentManagementPage() {
             <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase">
               Assigned Courses
             </p>
-            <BookOpen className="w-4 h-4 text-[#22D3EE]" />
+            <BookOpen className="w-4 h-4 text-[var(--nx-accent-text)]" />
           </div>
           <p className="text-2xl font-bold text-[var(--nx-text-primary)] mt-1">
             {stats.total_assigned_courses}
@@ -243,7 +243,7 @@ export default function TeacherStudentManagementPage() {
             </p>
             <Layers className="w-4 h-4 text-[#F59E0B]" />
           </div>
-          <p className="text-2xl font-bold text-[#22D3EE] mt-1">
+          <p className="text-2xl font-bold text-[var(--nx-accent-text)] mt-1">
             {stats.total_enrollments}
           </p>
           <p className="text-[11px] text-[var(--nx-text-secondary)] mt-0.5">
@@ -338,7 +338,7 @@ export default function TeacherStudentManagementPage() {
                           className="w-10 h-10 rounded-full object-cover border border-[var(--nx-border)] shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] font-bold text-xs flex items-center justify-center shrink-0">
                           {getInitials(st.full_name)}
                         </div>
                       )}
@@ -366,7 +366,7 @@ export default function TeacherStudentManagementPage() {
                     {st.enrolled_courses.map((c) => (
                       <span
                         key={c.course_id}
-                        className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-[11px] font-semibold"
+                        className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-[11px] font-semibold"
                       >
                         {c.course_code}
                       </span>
@@ -432,7 +432,7 @@ export default function TeacherStudentManagementPage() {
                               className="w-10 h-10 rounded-full object-cover border border-[var(--nx-border)] shrink-0"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-bold text-xs flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] font-bold text-xs flex items-center justify-center shrink-0">
                               {getInitials(st.full_name)}
                             </div>
                           )}
@@ -457,7 +457,7 @@ export default function TeacherStudentManagementPage() {
                             <span
                               key={c.course_id}
                               title={c.title}
-                              className="px-2.5 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold"
+                              className="px-2.5 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold"
                             >
                               {c.course_code}
                             </span>

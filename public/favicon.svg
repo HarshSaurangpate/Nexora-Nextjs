@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="nxBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#151D32" />
-      <stop offset="100%" stop-color="#0B1020" />
+      <stop offset="0%" stop-color="#131F2B" />
+      <stop offset="100%" stop-color="#010408" />
     </linearGradient>
     <linearGradient id="nxAccent" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#8B5CF6" />
-      <stop offset="100%" stop-color="#22D3EE" />
+      <stop offset="0%" stop-color="#506375" />
+      <stop offset="100%" stop-color="#95ACC0" />
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#nxBg)" />
-  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#26324A" stroke-width="2" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#303F4F" stroke-width="2" />
   <path d="M16 48V16H23.2L40.8 40V16H48V48H40.8L23.2 24V48H16Z" fill="url(#nxAccent)" />
-  <circle cx="48.5" cy="13.5" r="3.5" fill="#22D3EE" />
+  <circle cx="48.5" cy="13.5" r="3.5" fill="#95ACC0" />
 </svg>

@@ -229,7 +229,7 @@ export default function StudentAIChatPage() {
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <MessageSquare className="w-4 h-4 shrink-0 text-[#22D3EE]/80" />
+                <MessageSquare className="w-4 h-4 shrink-0 text-[var(--nx-accent-text)]/80" />
                 <span className="truncate text-xs">{c.title}</span>
               </div>
               <button
@@ -273,7 +273,7 @@ export default function StudentAIChatPage() {
       <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--nx-bg-primary)]/40">
         <div className="px-3 sm:px-5 py-3 border-b border-[var(--nx-border)] flex items-center justify-between gap-2 bg-[var(--nx-card)] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#164E63] border border-[#0E7490] text-[#67E8F9] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-border-light)] text-[var(--nx-accent-text)] flex items-center justify-center shrink-0">
               <Bot className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
@@ -281,7 +281,7 @@ export default function StudentAIChatPage() {
                 <h1 className="text-sm font-bold text-[var(--nx-text-primary)] truncate">
                   NEXORA AI Assistant
                 </h1>
-                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/30 text-[#22D3EE] text-[10px] font-bold uppercase tracking-wider">
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[var(--nx-accent-soft)] border border-[var(--nx-accent-border)] text-[var(--nx-accent-text)] text-[10px] font-bold uppercase tracking-wider">
                   AI Tutor
                 </span>
               </div>
@@ -298,7 +298,7 @@ export default function StudentAIChatPage() {
               className="nx-btn nx-btn-secondary min-h-10 px-2.5 text-xs"
               aria-label="Open chat history"
             >
-              <History className="w-4 h-4 text-[#22D3EE]" />
+              <History className="w-4 h-4 text-[var(--nx-accent-text)]" />
               <span>History</span>
             </button>
             <button
@@ -319,7 +319,7 @@ export default function StudentAIChatPage() {
             </div>
           ) : messages.length === 0 ? (
             <div className="max-w-xl mx-auto text-center py-8 space-y-5">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#164E63]/70 border border-[#0E7490] text-[#67E8F9] flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--nx-pill-bg)] border border-[var(--nx-border-light)] text-[var(--nx-accent-text)] flex items-center justify-center">
                 <Sparkles className="w-7 h-7" />
               </div>
               <div>
@@ -336,7 +336,7 @@ export default function StudentAIChatPage() {
                     key={p}
                     type="button"
                     onClick={() => handleSend(p)}
-                    className="p-3.5 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-card)] hover:border-[#22D3EE]/50 hover:bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] transition-colors"
+                    className="p-3.5 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-card)] hover:border-[var(--nx-accent-border)] hover:bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] transition-colors"
                   >
                     {p}
                   </button>
@@ -354,14 +354,14 @@ export default function StudentAIChatPage() {
                   }`}
                 >
                   {!isUser && (
-                    <div className="w-8 h-8 rounded-xl bg-[#164E63] border border-[#0E7490] text-[#67E8F9] flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-border-light)] text-[var(--nx-accent-text)] flex items-center justify-center shrink-0 mt-0.5">
                       <Bot className="w-4 h-4" />
                     </div>
                   )}
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
                       isUser
-                        ? 'bg-[#0891B2] text-white rounded-tr-xs shadow-sm'
+                        ? 'bg-[#506375] text-white rounded-tr-xs shadow-sm'
                         : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-primary)] rounded-tl-xs markdown-body'
                     }`}
                   >
@@ -410,7 +410,7 @@ export default function StudentAIChatPage() {
                         )}
                       </div>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[#22D3EE]">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--nx-accent-text)]">
                         <span className="loading loading-dots loading-xs" />{' '}
                         Thinking...
                       </span>

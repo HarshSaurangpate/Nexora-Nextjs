@@ -130,7 +130,7 @@ export default function StudentDashboardPage() {
       label: 'Enrolled Courses',
       value: stats?.enrolled_courses ?? 0,
       icon: BookOpen,
-      color: 'bg-[#123044] text-[#67E8F9]',
+      color: 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)]',
       to: '/student/courses',
     },
     {
@@ -151,14 +151,14 @@ export default function StudentDashboardPage() {
       label: 'Upcoming Quizzes',
       value: stats?.upcoming_quizzes ?? 0,
       icon: ClipboardList,
-      color: 'bg-[#22D3EE]/15 text-[#22D3EE]',
+      color: 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)]',
       to: '/student/quizzes',
     },
     {
       label: 'Attendance',
       value: `${stats?.attendance_percentage ?? 100}%`,
       icon: CalendarCheck,
-      color: 'bg-[#164E63]/60 text-[#22D3EE]',
+      color: 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)]',
       to: '/student/attendance',
     },
     {
@@ -185,13 +185,13 @@ export default function StudentDashboardPage() {
           href="/student/ai-chat"
           className="nx-btn nx-btn-ai px-4 py-2.5 text-sm self-start sm:self-auto"
         >
-          <Bot className="w-4 h-4 text-[#22D3EE]" />
+          <Bot className="w-4 h-4 text-[var(--nx-accent-text)]" />
           Ask NEXORA AI
         </Link>
       </div>
 
       {/* Selected Course Hero Banner */}
-      <div className="bg-[var(--nx-card)] rounded-2xl border border-[#164E63] p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+      <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-pill-border)] p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           <div className="w-24 h-16 rounded-xl bg-white/95 border border-[var(--nx-border)] p-1.5 flex items-center justify-center shrink-0">
             {selectedCourse.thumbnail_url ? (
@@ -201,12 +201,12 @@ export default function StudentDashboardPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-7 h-7 text-[#22D3EE]" />
+              <BookOpen className="w-7 h-7 text-[var(--nx-accent-text)]" />
             )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-bold">
                 {selectedCourse.course_code}
               </span>
               {selectedCourse.category && (
@@ -246,7 +246,7 @@ export default function StudentDashboardPage() {
           </Link>
           <Link
             href={`/student/courses/${selectedCourse.id}`}
-            className="px-3.5 py-2 rounded-xl bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border border-[#22D3EE]/30 text-[#22D3EE] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 rounded-xl bg-[var(--nx-accent-soft)] hover:bg-[var(--nx-accent-soft-hover)] border border-[var(--nx-accent-border)] text-[var(--nx-accent-text)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             Course Materials <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
@@ -268,7 +268,7 @@ export default function StudentDashboardPage() {
             <Link
               key={card.label}
               href={card.to}
-              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[#0E7490] p-5 transition-colors"
+              className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] p-5 transition-colors"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-[var(--nx-text-secondary)]">
@@ -304,7 +304,7 @@ export default function StudentDashboardPage() {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[var(--nx-text-secondary)] mt-0.5">
-              Upload 4-question <code className="text-[#22D3EE]">.txt</code> sets, study peer MCQs, and
+              Upload 4-question <code className="text-[var(--nx-accent-text)]">.txt</code> sets, study peer MCQs, and
               launch Practice, Quick, or Random quizzes.
             </p>
             <div className="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-[var(--nx-text-secondary)]">
@@ -329,7 +329,7 @@ export default function StudentDashboardPage() {
             href={`/student/question-bank?courseId=${selectedCourse.id}`}
             className="nx-btn nx-btn-secondary px-4 py-2 text-xs sm:text-sm"
           >
-            <HelpCircle className="w-4 h-4 text-[#22D3EE]" />
+            <HelpCircle className="w-4 h-4 text-[var(--nx-accent-text)]" />
             Open Question Bank
           </Link>
           <Link
@@ -368,10 +368,10 @@ export default function StudentDashboardPage() {
                   data={courseProgress}
                   margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
                   <XAxis
                     dataKey="title"
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                     tickFormatter={(v: string) =>
                       v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
@@ -379,13 +379,13 @@ export default function StudentDashboardPage() {
                   <YAxis
                     domain={[0, 100]}
                     width={36}
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                   />
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
                   <Bar
                     dataKey="progress_percentage"
                     name="Completion %"
-                    fill="#0891B2"
+                    fill="var(--nx-chart-primary)"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -409,10 +409,10 @@ export default function StudentDashboardPage() {
                   data={quizPerformance}
                   margin={{ top: 5, right: 8, left: -10, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#26324A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--nx-chart-grid)" />
                   <XAxis
                     dataKey="title"
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                     tickFormatter={(v: string) =>
                       v.length > 10 ? `${v.slice(0, 10)}…` : v
                     }
@@ -420,13 +420,13 @@ export default function StudentDashboardPage() {
                   <YAxis
                     domain={[0, 100]}
                     width={36}
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#AAB8C6' }}
                   />
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
                   <Bar
                     dataKey="percentage"
                     name="Score %"
-                    fill="#22D3EE"
+                    fill="var(--nx-chart-secondary)"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -464,7 +464,7 @@ export default function StudentDashboardPage() {
                     <Cell fill="#F59E0B" />
                   </Pie>
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -501,7 +501,7 @@ export default function StudentDashboardPage() {
                     ))}
                   </Pie>
                   <Tooltip contentStyle={NEXORA_TOOLTIP_STYLE} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#94A3B8' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: '#AAB8C6' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -510,7 +510,7 @@ export default function StudentDashboardPage() {
 
         <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5">
           <h2 className="text-base font-semibold text-[var(--nx-text-primary)] flex items-center gap-2 mb-4">
-            <Activity className="w-4 h-4 text-[#22D3EE]" />
+            <Activity className="w-4 h-4 text-[var(--nx-accent-text)]" />
             Recent Activities
           </h2>
           {recentActivities.length === 0 ? (
@@ -526,7 +526,7 @@ export default function StudentDashboardPage() {
                 >
                   <span
                     className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                      act.type === 'quiz' ? 'bg-[#22D3EE]' : 'bg-[#10B981]'
+                      act.type === 'quiz' ? 'bg-[var(--nx-accent-text)]' : 'bg-[#10B981]'
                     }`}
                   />
                   <div>

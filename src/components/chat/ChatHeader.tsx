@@ -63,7 +63,7 @@ export default function ChatHeader({
     },
     connecting: {
       label: 'Connecting...',
-      badgeClass: 'bg-cyan-500/15 text-[#22D3EE] border-cyan-500/30',
+      badgeClass: 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)] border-[var(--nx-accent-border)]',
       online: true,
     },
     reconnecting: {
@@ -100,7 +100,7 @@ export default function ChatHeader({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#123044] border border-[#164E63] text-[#67E8F9] text-xs font-bold shrink-0">
+              <span className="px-2 py-0.5 rounded-md bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] text-xs font-bold shrink-0">
                 {courseCode}
               </span>
               <h2 className="text-sm sm:text-base font-bold text-[var(--nx-text-primary)] truncate">
@@ -110,7 +110,7 @@ export default function ChatHeader({
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--nx-text-secondary)] mt-0.5">
               <span className="inline-flex items-center gap-1">
-                <Users className="w-3.5 h-3.5 text-[#22D3EE]" />
+                <Users className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
                 {memberCount} member{memberCount === 1 ? '' : 's'}
               </span>
               {onlineCount > 0 && (
@@ -143,7 +143,7 @@ export default function ChatHeader({
               <ShieldAlert className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Moderation</span>
               {pendingReportsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#F59E0B] text-[#0B1020] text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 rounded-full bg-[#F59E0B] text-[#010408] text-[10px] font-bold">
                   {pendingReportsCount}
                 </span>
               )}
@@ -161,7 +161,7 @@ export default function ChatHeader({
             }}
             className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl border transition-colors ${
               searchActive
-                ? 'bg-[#123044] border-[#164E63] text-[#67E8F9]'
+                ? 'bg-[var(--nx-pill-bg)] border-[var(--nx-pill-border)] text-[var(--nx-accent-text)]'
                 : 'border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:bg-[var(--nx-elevated)] hover:text-[var(--nx-text-primary)]'
             }`}
             title="Search messages"

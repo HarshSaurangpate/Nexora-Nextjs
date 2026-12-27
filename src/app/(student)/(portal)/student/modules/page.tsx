@@ -121,7 +121,7 @@ export default function StudentModulesPage() {
             href="/student/select-course"
             className="nx-btn nx-btn-secondary px-3.5 py-2 text-xs"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-[#22D3EE]" />
+            <ArrowLeftRight className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
             Switch Course
           </Link>
         </div>
@@ -137,11 +137,11 @@ export default function StudentModulesPage() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <BookOpen className="w-6 h-6 text-[#22D3EE]" />
+              <BookOpen className="w-6 h-6 text-[var(--nx-accent-text)]" />
             )}
           </div>
           <div>
-            <span className="px-2.5 py-0.5 rounded-lg bg-[#123044] border border-[#164E63] text-[#67E8F9] text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-lg bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] text-xs font-bold">
               {activeCourse.course_code}
             </span>
             <h2 className="text-base font-bold text-[var(--nx-text-primary)] mt-1">
@@ -174,7 +174,7 @@ export default function StudentModulesPage() {
                   className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[var(--nx-elevated)]/50 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-[#0891B2] text-white text-sm font-bold flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#506375] text-white text-sm font-bold flex items-center justify-center shrink-0">
                       {mod.module_number}
                     </span>
                     <div className="min-w-0">
@@ -183,7 +183,7 @@ export default function StudentModulesPage() {
                       </h3>
                       {mod.duration_hours && (
                         <span className="inline-flex items-center gap-1 text-xs text-[var(--nx-text-secondary)] mt-0.5">
-                          <Clock className="w-3.5 h-3.5 text-[#22D3EE]" />
+                          <Clock className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
                           {mod.duration_hours}
                         </span>
                       )}
@@ -198,7 +198,7 @@ export default function StudentModulesPage() {
 
                 {isOpen && (
                   <div className="px-5 pb-5 pt-2 border-t border-[var(--nx-border)] bg-[var(--nx-bg-secondary)]/60">
-                    <p className="text-xs font-semibold text-[#22D3EE] uppercase tracking-wider mb-2">
+                    <p className="text-xs font-semibold text-[var(--nx-accent-text)] uppercase tracking-wider mb-2">
                       Syllabus & Topics
                     </p>
                     <div className="text-sm text-[var(--nx-text-secondary)] whitespace-pre-line leading-relaxed">

@@ -40,7 +40,7 @@ export default function QuizResultView({
         <button
           type="button"
           onClick={onBackToBank}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[#22D3EE] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Question Bank
@@ -62,7 +62,7 @@ export default function QuizResultView({
       <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#123044] text-[#22D3EE] border border-[#164E63] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] flex items-center justify-center shrink-0">
               <Award className="w-7 h-7" />
             </div>
             <div>
@@ -78,7 +78,7 @@ export default function QuizResultView({
           </div>
 
           <div className="text-left sm:text-right">
-            <p className="text-2xl sm:text-3xl font-bold text-[#22D3EE]">
+            <p className="text-2xl sm:text-3xl font-bold text-[var(--nx-accent-text)]">
               Score: {attempt.score}/{attempt.total_questions}
             </p>
             <p className="text-sm font-semibold text-[var(--nx-text-primary)]">
@@ -201,8 +201,8 @@ export default function QuizResultView({
                 })}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#123044]/70 border border-[#164E63] text-xs sm:text-sm text-[var(--nx-text-secondary)] flex items-start gap-2">
-                <Lightbulb className="w-4 h-4 text-[#22D3EE] shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-xs sm:text-sm text-[var(--nx-text-secondary)] flex items-start gap-2">
+                <Lightbulb className="w-4 h-4 text-[var(--nx-accent-text)] shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-[var(--nx-text-primary)]">
                     Explanation:{' '}

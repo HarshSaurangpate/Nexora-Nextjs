@@ -303,7 +303,7 @@ function QuestionBankPageContent() {
   if (courses.length === 0) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-slate-900">Question Bank</h1>
+        <h1 className="text-2xl font-bold text-[var(--nx-text-primary)]">Question Bank</h1>
         <EmptyState
           icon={BookOpen}
           title="No Enrolled Courses Found"
@@ -390,12 +390,12 @@ function QuestionBankPageContent() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-[var(--nx-text-primary)] flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-[#22D3EE]" />
+                    <Layers className="w-4 h-4 text-[var(--nx-accent-text)]" />
                     Select Subject (Course Syllabus Modules)
                   </h2>
                   <p className="text-xs text-[var(--nx-text-secondary)] mt-0.5">
                     Choose a subject below to view questions or insert a{' '}
-                    <code className="text-[#22D3EE]">.txt</code> question set into that subject.
+                    <code className="text-[var(--nx-accent-text)]">.txt</code> question set into that subject.
                   </p>
                 </div>
                 {activeSubjectObj && (
@@ -416,8 +416,8 @@ function QuestionBankPageContent() {
                   onClick={() => handleSelectSubject('')}
                   className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                     !selectedModuleId
-                      ? 'border-[#22D3EE] bg-[#123044] text-[#67E8F9] ring-1 ring-[#164E63]'
-                      : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#0E7490] hover:text-[var(--nx-text-primary)]'
+                      ? 'border-[var(--nx-accent-text)] bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] ring-1 ring-[var(--nx-pill-border)]'
+                      : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[var(--nx-border-light)] hover:text-[var(--nx-text-primary)]'
                   }`}
                 >
                   <span className="text-xs font-semibold">
@@ -441,8 +441,8 @@ function QuestionBankPageContent() {
                       onClick={() => handleSelectSubject(String(subj.id))}
                       className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'border-[#22D3EE] bg-[#123044] text-[#67E8F9] ring-1 ring-[#164E63]'
-                          : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[#0E7490] hover:text-[var(--nx-text-primary)]'
+                          ? 'border-[var(--nx-accent-text)] bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] ring-1 ring-[var(--nx-pill-border)]'
+                          : 'border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:border-[var(--nx-border-light)] hover:text-[var(--nx-text-primary)]'
                       }`}
                     >
                       <span className="text-xs font-semibold truncate">
@@ -511,7 +511,7 @@ function QuestionBankPageContent() {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nx-text-secondary)]">
-                          <span className="font-semibold text-[#22D3EE]">
+                          <span className="font-semibold text-[var(--nx-accent-text)]">
                             Score: {att.score} / {att.total_questions}
                           </span>
                           <span className="inline-flex items-center gap-1">
@@ -561,7 +561,7 @@ function QuestionBankPageContent() {
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 font-semibold text-[#22D3EE]">
+                          <td className="py-3 px-4 font-semibold text-[var(--nx-accent-text)]">
                             {att.score} / {att.total_questions}
                           </td>
                           <td className="py-3 px-4">

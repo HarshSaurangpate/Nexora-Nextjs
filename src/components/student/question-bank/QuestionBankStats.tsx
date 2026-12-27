@@ -19,7 +19,7 @@ export default function QuestionBankStats({
       label: 'Total Questions',
       value: stats.total_questions,
       icon: HelpCircle,
-      color: 'bg-[#123044] text-[#67E8F9]',
+      color: 'bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)]',
     },
     {
       label: 'Total Contributors',
@@ -31,7 +31,7 @@ export default function QuestionBankStats({
       label: 'Total Quizzes Available',
       value: stats.total_quizzes_available,
       icon: ClipboardList,
-      color: 'bg-[#22D3EE]/15 text-[#22D3EE]',
+      color: 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)]',
     },
     {
       label: 'Questions Added by Me',

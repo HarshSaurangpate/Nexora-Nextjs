@@ -6,18 +6,70 @@
 :root,
 html[data-theme="nexora-dark"] {
   color-scheme: dark;
-  --nx-bg-primary: #0B1020;
-  --nx-bg-secondary: #111827;
-  --nx-card: #151D32;
-  --nx-elevated: #1B2740;
-  --nx-muted-surface: #0F172A;
-  --nx-border: #26324A;
-  --nx-accent: #0891B2;
-  --nx-accent-hover: #0E7490;
-  --nx-accent-active: #155E75;
-  --nx-cyan: #22D3EE;
-  --nx-text-primary: #F8FAFC;
-  --nx-text-secondary: #94A3B8;
+
+  /* Background */
+  --background: #010408;
+  --background-secondary: #070C11;
+
+  /* Surfaces */
+  --surface: #0E151D;
+  --surface-card: #131F2B;
+  --surface-elevated: #1D2733;
+
+  /* Brand */
+  --primary: #506375;
+  --primary-light: #95ACC0;
+  --accent: #95ACC0;
+
+  /* Typography */
+  --text-primary: #F5F8FC;
+  --text-secondary: #AAB8C6;
+  --text-muted: #718295;
+
+  /* Borders */
+  --border: #303F4F;
+  --border-light: #506375;
+
+  /* Interaction */
+  --button-primary: #506375;
+  --button-hover: #95ACC0;
+
+  /* Effects */
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.25);
+
+  /* Theme-Adaptive Surface & Accent Helpers */
+  --nx-accent-text: #95ACC0;
+  --nx-accent-soft: rgba(149, 172, 192, 0.14);
+  --nx-accent-soft-hover: rgba(149, 172, 192, 0.24);
+  --nx-accent-border: rgba(149, 172, 192, 0.30);
+  --nx-pill-bg: #1D2733;
+  --nx-pill-hover: #303F4F;
+  --nx-pill-border: #303F4F;
+  --nx-pill-text: #95ACC0;
+  --nx-ambient-1: rgba(80, 99, 117, 0.20);
+  --nx-ambient-2: rgba(149, 172, 192, 0.10);
+  --nx-chart-primary: #506375;
+  --nx-chart-secondary: #95ACC0;
+  --nx-chart-grid: #303F4F;
+  --nx-code-bg: #070C11;
+  --nx-code-header: #0E151D;
+  --nx-code-text: #F5F8FC;
+
+  /* NEXORA Semantic Aliases */
+  --nx-bg-primary: var(--background);
+  --nx-bg-secondary: var(--background-secondary);
+  --nx-card: var(--surface-card);
+  --nx-elevated: var(--surface-elevated);
+  --nx-muted-surface: var(--surface);
+  --nx-border: var(--border);
+  --nx-border-light: var(--border-light);
+  --nx-accent: var(--primary);
+  --nx-accent-hover: var(--primary-light);
+  --nx-accent-active: #3F5060;
+  --nx-cyan: var(--accent);
+  --nx-text-primary: var(--text-primary);
+  --nx-text-secondary: var(--text-secondary);
+  --nx-text-muted: var(--text-muted);
   --nx-success: #059669;
   --nx-success-hover: #047857;
   --nx-warning: #F59E0B;
@@ -25,96 +77,139 @@ html[data-theme="nexora-dark"] {
   --nx-error-hover: #BE123C;
 
   /* Button & Navigation Tokens */
-  --nx-btn-primary-bg: #0891B2;
-  --nx-btn-primary-hover: #0E7490;
-  --nx-btn-primary-active: #155E75;
-  --nx-btn-primary-text: #FFFFFF;
-  --nx-btn-focus-ring: #22D3EE;
+  --nx-btn-primary-bg: var(--button-primary);
+  --nx-btn-primary-hover: var(--button-hover);
+  --nx-btn-primary-hover-text: #010408;
+  --nx-btn-primary-active: #3F5060;
+  --nx-btn-primary-text: var(--text-primary);
+  --nx-btn-focus-ring: var(--primary-light);
 
-  --nx-btn-secondary-bg: #1B2740;
-  --nx-btn-secondary-hover: #263650;
-  --nx-btn-secondary-active: #334155;
-  --nx-btn-secondary-text: #E2E8F0;
-  --nx-btn-secondary-border: #334155;
+  --nx-btn-secondary-bg: var(--surface-elevated);
+  --nx-btn-secondary-hover: #263342;
+  --nx-btn-secondary-active: var(--border);
+  --nx-btn-secondary-text: var(--text-primary);
+  --nx-btn-secondary-border: var(--border);
 
   --nx-btn-success-bg: #059669;
   --nx-btn-success-hover: #047857;
-  --nx-btn-success-text: #FFFFFF;
+  --nx-btn-success-text: #F5F8FC;
 
   --nx-btn-danger-bg: #E11D48;
   --nx-btn-danger-hover: #BE123C;
-  --nx-btn-danger-text: #FFFFFF;
+  --nx-btn-danger-text: #F5F8FC;
 
-  --nx-btn-ai-bg: #164E63;
-  --nx-btn-ai-hover: #155E75;
-  --nx-btn-ai-text: #67E8F9;
-  --nx-btn-ai-border: #0E7490;
+  --nx-btn-ai-bg: var(--surface);
+  --nx-btn-ai-hover: var(--surface-elevated);
+  --nx-btn-ai-text: var(--primary-light);
+  --nx-btn-ai-border: var(--border-light);
 
-  --nx-btn-disabled-bg: #263244;
-  --nx-btn-disabled-text: #64748B;
+  --nx-btn-disabled-bg: var(--surface-elevated);
+  --nx-btn-disabled-text: var(--text-muted);
 
-  --nx-nav-active-bg: #123044;
-  --nx-nav-active-text: #67E8F9;
-  --nx-nav-active-border: #164E63;
-  --nx-nav-active-indicator: #22D3EE;
+  --nx-nav-active-bg: var(--surface-card);
+  --nx-nav-active-text: var(--text-primary);
+  --nx-nav-active-border: var(--border-light);
+  --nx-nav-active-indicator: var(--primary-light);
 }
 
 html[data-theme="nexora-light"] {
   color-scheme: light;
-  --nx-bg-primary: #F8FAFC;
-  --nx-bg-secondary: #FFFFFF;
-  --nx-card: #FFFFFF;
-  --nx-elevated: #F1F5F9;
-  --nx-muted-surface: #F1F5F9;
-  --nx-border: #CBD5E1;
-  --nx-accent: #0891B2;
-  --nx-accent-hover: #0E7490;
-  --nx-accent-active: #155E75;
-  --nx-cyan: #0891B2;
-  --nx-text-primary: #0F172A;
-  --nx-text-secondary: #475569;
+  --background: #F4F7FA;
+  --background-secondary: #FFFFFF;
+  --surface: #EAF0F6;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #E3EBF3;
+  --primary: #506375;
+  --primary-light: #303F4F;
+  --accent: #303F4F;
+  --text-primary: #0E151D;
+  --text-secondary: #303F4F;
+  --text-muted: #506375;
+  --border: #CBD6E2;
+  --border-light: #95ACC0;
+  --button-primary: #506375;
+  --button-hover: #303F4F;
+  --shadow-card: 0 8px 30px rgba(14, 21, 29, 0.06);
+
+  --nx-accent-text: #303F4F;
+  --nx-accent-soft: rgba(80, 99, 117, 0.11);
+  --nx-accent-soft-hover: rgba(80, 99, 117, 0.18);
+  --nx-accent-border: rgba(80, 99, 117, 0.28);
+  --nx-pill-bg: #E9EFF5;
+  --nx-pill-hover: #DCE5EE;
+  --nx-pill-border: #C4D2E0;
+  --nx-pill-text: #131F2B;
+  --nx-ambient-1: rgba(149, 172, 192, 0.26);
+  --nx-ambient-2: rgba(80, 99, 117, 0.12);
+  --nx-chart-primary: #506375;
+  --nx-chart-secondary: #303F4F;
+  --nx-chart-grid: #CBD6E2;
+  --nx-code-bg: #0E151D;
+  --nx-code-header: #131F2B;
+  --nx-code-text: #F5F8FC;
+
+  --nx-bg-primary: var(--background);
+  --nx-bg-secondary: var(--background-secondary);
+  --nx-card: var(--surface-card);
+  --nx-elevated: var(--surface-elevated);
+  --nx-muted-surface: var(--surface);
+  --nx-border: var(--border);
+  --nx-border-light: var(--border-light);
+  --nx-accent: var(--primary);
+  --nx-accent-hover: #303F4F;
+  --nx-accent-active: #1D2733;
+  --nx-cyan: var(--accent);
+  --nx-text-primary: var(--text-primary);
+  --nx-text-secondary: var(--text-secondary);
+  --nx-text-muted: var(--text-muted);
   --nx-success: #059669;
   --nx-success-hover: #047857;
-  --nx-warning: #F59E0B;
+  --nx-warning: #D97706;
   --nx-error: #E11D48;
   --nx-error-hover: #BE123C;
 
   /* Button & Navigation Tokens (light-mode safe contrast) */
-  --nx-btn-primary-bg: #0891B2;
-  --nx-btn-primary-hover: #0E7490;
-  --nx-btn-primary-active: #155E75;
-  --nx-btn-primary-text: #FFFFFF;
-  --nx-btn-focus-ring: #22D3EE;
+  --nx-btn-primary-bg: var(--button-primary);
+  --nx-btn-primary-hover: #303F4F;
+  --nx-btn-primary-hover-text: #F5F8FC;
+  --nx-btn-primary-active: #1D2733;
+  --nx-btn-primary-text: #F5F8FC;
+  --nx-btn-focus-ring: #506375;
 
-  --nx-btn-secondary-bg: #F1F5F9;
-  --nx-btn-secondary-hover: #E2E8F0;
-  --nx-btn-secondary-active: #CBD5E1;
-  --nx-btn-secondary-text: #0F172A;
-  --nx-btn-secondary-border: #CBD5E1;
+  --nx-btn-secondary-bg: var(--surface-elevated);
+  --nx-btn-secondary-hover: #D6E1EC;
+  --nx-btn-secondary-active: #C4D2E0;
+  --nx-btn-secondary-text: var(--text-primary);
+  --nx-btn-secondary-border: var(--border);
 
   --nx-btn-success-bg: #059669;
   --nx-btn-success-hover: #047857;
-  --nx-btn-success-text: #FFFFFF;
+  --nx-btn-success-text: #F5F8FC;
 
   --nx-btn-danger-bg: #E11D48;
   --nx-btn-danger-hover: #BE123C;
-  --nx-btn-danger-text: #FFFFFF;
+  --nx-btn-danger-text: #F5F8FC;
 
-  --nx-btn-ai-bg: #ECFEFF;
-  --nx-btn-ai-hover: #CFFAFE;
-  --nx-btn-ai-text: #155E75;
-  --nx-btn-ai-border: #0891B2;
+  --nx-btn-ai-bg: var(--surface);
+  --nx-btn-ai-hover: var(--surface-elevated);
+  --nx-btn-ai-text: var(--text-primary);
+  --nx-btn-ai-border: var(--border-light);
 
-  --nx-btn-disabled-bg: #E2E8F0;
-  --nx-btn-disabled-text: #94A3B8;
+  --nx-btn-disabled-bg: #E3EBF3;
+  --nx-btn-disabled-text: #718295;
 
-  --nx-nav-active-bg: #ECFEFF;
-  --nx-nav-active-text: #0E7490;
-  --nx-nav-active-border: #A5F3FC;
-  --nx-nav-active-indicator: #0891B2;
+  --nx-nav-active-bg: var(--surface);
+  --nx-nav-active-text: var(--text-primary);
+  --nx-nav-active-border: var(--border-light);
+  --nx-nav-active-indicator: var(--primary);
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
   html,
   body {
     max-width: 100%;
@@ -124,17 +219,18 @@ html[data-theme="nexora-light"] {
 
   body {
     font-family: var(--font-inter), 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: var(--nx-bg-primary);
-    color: var(--nx-text-primary);
+    background: var(--background);
+    color: var(--text-primary);
   }
 }
 
 /* NEXORA Reusable Surface & Interactive Primitives */
 .nx-card {
-  background-color: var(--nx-card);
-  border: 1px solid var(--nx-border);
+  background-color: var(--surface-card);
+  border: 1px solid var(--border);
   border-radius: 1rem;
-  color: var(--nx-text-primary);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .nx-surface {
@@ -164,7 +260,7 @@ html[data-theme="nexora-light"] {
 .nx-input:focus {
   outline: none;
   border-color: var(--nx-btn-focus-ring);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+  box-shadow: 0 0 0 3px rgba(149, 172, 192, 0.22);
 }
 
 /* NEXORA Button & Active Navigation System */
@@ -203,6 +299,7 @@ html[data-theme="nexora-light"] {
 
 .nx-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--nx-btn-primary-hover);
+  color: var(--nx-btn-primary-hover-text, #010408);
 }
 
 .nx-btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
@@ -308,9 +405,9 @@ html[data-theme="nexora-light"] {
 }
 
 .markdown-body pre {
-  background-color: #090D1A;
-  color: #F8FAFC;
-  border: 1px solid #26324A;
+  background-color: var(--nx-code-bg);
+  color: var(--nx-code-text);
+  border: 1px solid var(--nx-border);
   padding: 0.875rem 1rem;
   border-radius: 0.75rem;
   overflow-x: auto;
@@ -324,8 +421,8 @@ html[data-theme="nexora-light"] {
 }
 
 .markdown-body :not(pre) > code {
-  background-color: rgba(8, 145, 178, 0.16);
-  color: #22D3EE;
+  background-color: var(--nx-accent-soft);
+  color: var(--nx-accent-text);
   padding: 0.125rem 0.375rem;
   border-radius: 0.375rem;
   font-size: 0.85em;
@@ -359,7 +456,7 @@ html[data-theme="nexora-light"] {
 }
 
 .markdown-body blockquote {
-  border-left: 3px solid #22D3EE;
+  border-left: 3px solid var(--nx-accent-text);
   padding-left: 0.75rem;
   color: var(--nx-text-secondary);
   margin: 0.5rem 0;

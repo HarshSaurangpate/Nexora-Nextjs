@@ -454,11 +454,11 @@ export default function TeacherAssignmentsPage() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22D3EE] mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--nx-accent-text)] mb-1">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Subject-wise Assignment Management</span>
             {activeCourse?.course_code && (
-              <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63]">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)]">
                 {activeCourse.course_code}
               </span>
             )}
@@ -530,7 +530,7 @@ export default function TeacherAssignmentsPage() {
               <p className="text-xs font-medium text-[var(--nx-text-secondary)] uppercase tracking-wide">
                 Active Assignments
               </p>
-              <p className="text-2xl font-bold text-[#22D3EE] mt-1">
+              <p className="text-2xl font-bold text-[var(--nx-accent-text)] mt-1">
                 {totalSubjectAssignments}
               </p>
             </div>
@@ -571,11 +571,11 @@ export default function TeacherAssignmentsPage() {
                   key={sub.id}
                   type="button"
                   onClick={() => openSubject(sub)}
-                  className="text-left group bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
+                  className="text-left group bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#123044] text-[#67E8F9] border border-[#164E63] text-xs font-semibold">
+                      <span className="px-2.5 py-1 rounded-lg bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] text-xs font-semibold">
                         Subject {sub.module_number}
                       </span>
                       {sub.duration_hours && (
@@ -584,7 +584,7 @@ export default function TeacherAssignmentsPage() {
                         </span>
                       )}
                     </div>
-                    <h2 className="text-lg font-bold text-[var(--nx-text-primary)] group-hover:text-[#67E8F9] transition-colors">
+                    <h2 className="text-lg font-bold text-[var(--nx-text-primary)] group-hover:text-[var(--nx-accent-text)] transition-colors">
                       {sub.title}
                     </h2>
                     <p className="text-xs text-[var(--nx-text-secondary)] mt-1.5 line-clamp-2">
@@ -608,13 +608,13 @@ export default function TeacherAssignmentsPage() {
                       </div>
                       <div className="bg-[var(--nx-elevated)] border border-[var(--nx-border)] rounded-xl py-2 px-1">
                         <p className="text-xs text-[var(--nx-text-secondary)]">Pending</p>
-                        <p className="text-sm font-bold text-[#22D3EE]">
+                        <p className="text-sm font-bold text-[var(--nx-accent-text)]">
                           {sub.pending_evaluations}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#22D3EE]">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--nx-accent-text)]">
                       <span>
                         {sub.total_submissions} total submissions
                       </span>
@@ -659,7 +659,7 @@ export default function TeacherAssignmentsPage() {
             </div>
             <div className="bg-[var(--nx-card)] border border-[var(--nx-border)] rounded-2xl p-4">
               <p className="text-xs text-[var(--nx-text-secondary)]">Pending Evaluations</p>
-              <p className="text-xl font-bold text-[#22D3EE] mt-0.5">
+              <p className="text-xl font-bold text-[var(--nx-accent-text)] mt-0.5">
                 {assignments.reduce((s, a) => s + (a.pending_count || 0), 0)}
               </p>
             </div>
@@ -678,7 +678,7 @@ export default function TeacherAssignmentsPage() {
                       onClick={() => setStatusFilter(st)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-colors ${
                         statusFilter === st
-                          ? 'bg-[#0891B2] text-white'
+                          ? 'bg-[#506375] text-white'
                           : 'bg-[var(--nx-elevated)] border border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                       }`}
                     >
@@ -698,7 +698,7 @@ export default function TeacherAssignmentsPage() {
                       loadSubjectAssignments(selectedSubject.id, checked);
                     }
                   }}
-                  className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                  className="w-3.5 h-3.5 rounded border-[var(--nx-border)] accent-[#506375]"
                 />
                 Show archived
               </label>
@@ -749,12 +749,12 @@ export default function TeacherAssignmentsPage() {
                 return (
                   <div
                     key={a.id}
-                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[#0E7490] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
+                    className="bg-[var(--nx-card)] border border-[var(--nx-border)] hover:border-[var(--nx-border-light)] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <AssignmentStatusBadge status={a.status} />
-                        <span className="text-xs font-medium text-[#67E8F9] bg-[#123044] border border-[#164E63] px-2.5 py-0.5 rounded-full">
+                        <span className="text-xs font-medium text-[var(--nx-accent-text)] bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] px-2.5 py-0.5 rounded-full">
                           {selectedSubject.title}
                         </span>
                         <span className="text-xs font-semibold text-[var(--nx-text-primary)] bg-[var(--nx-elevated)] border border-[var(--nx-border)] px-2.5 py-0.5 rounded-full">
@@ -785,7 +785,7 @@ export default function TeacherAssignmentsPage() {
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5 text-[#22D3EE]" />
+                          <Calendar className="w-3.5 h-3.5 text-[var(--nx-accent-text)]" />
                           {a.due_date
                             ? `Due ${new Date(a.due_date).toLocaleString()}`
                             : 'No deadline'}
@@ -796,7 +796,7 @@ export default function TeacherAssignmentsPage() {
                           pending • {evaluatedCount} evaluated
                         </span>
                         {(a.attachments?.length || 0) > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[#22D3EE] font-medium">
+                          <span className="inline-flex items-center gap-1 text-[var(--nx-accent-text)] font-medium">
                             <Paperclip className="w-3.5 h-3.5" />
                             {a.attachments?.length} attachment
                             {(a.attachments?.length || 0) > 1 ? 's' : ''}
@@ -896,11 +896,11 @@ export default function TeacherAssignmentsPage() {
       >
         <form onSubmit={handleSave} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           {selectedSubject && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#123044] border border-[#164E63] flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#67E8F9]">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] flex items-center justify-between text-xs">
+              <span className="font-semibold text-[var(--nx-accent-text)]">
                 Subject: Module {selectedSubject.module_number} — {selectedSubject.title}
               </span>
-              <span className="text-[#22D3EE]">
+              <span className="text-[var(--nx-accent-text)]">
                 {selectedSubject.course_code || selectedSubject.course_title}
               </span>
             </div>
@@ -1009,7 +1009,7 @@ export default function TeacherAssignmentsPage() {
                     onClick={() => toggleAllowedType(ext)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold uppercase border transition-colors ${
                       selected
-                        ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                        ? 'bg-[#506375] text-white border-[var(--nx-border-light)]'
                         : 'bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] border-[var(--nx-border)] hover:text-[var(--nx-text-primary)]'
                     }`}
                   >
@@ -1094,8 +1094,8 @@ export default function TeacherAssignmentsPage() {
             <label className="block text-sm font-medium text-[var(--nx-text-secondary)] mb-1">
               Upload Assignment Files (PDF, DOCX, ZIP, Java, Python, C/C++, SQL...)
             </label>
-            <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-[var(--nx-border)] hover:border-[#22D3EE]/60 rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] transition-colors">
-              <Upload className="w-4 h-4 text-[#22D3EE]" />
+            <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-[var(--nx-border)] hover:border-[var(--nx-accent-border)] rounded-xl cursor-pointer bg-[var(--nx-elevated)] text-xs font-medium text-[var(--nx-text-primary)] transition-colors">
+              <Upload className="w-4 h-4 text-[var(--nx-accent-text)]" />
               <span>Choose one or multiple files</span>
               <input
                 type="file"
@@ -1117,7 +1117,7 @@ export default function TeacherAssignmentsPage() {
                 {form.files.map((f, idx) => (
                   <div
                     key={`${f.name}-${idx}`}
-                    className="flex items-center justify-between px-3 py-1.5 bg-[#123044] border border-[#164E63] text-[#67E8F9] rounded-lg text-xs"
+                    className="flex items-center justify-between px-3 py-1.5 bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] rounded-lg text-xs"
                   >
                     <span className="truncate">
                       {f.name} ({formatFileSize(f.size)})
@@ -1130,7 +1130,7 @@ export default function TeacherAssignmentsPage() {
                           files: prev.files.filter((_, i) => i !== idx),
                         }))
                       }
-                      className="text-[#67E8F9] hover:text-[#F43F5E]"
+                      className="text-[var(--nx-accent-text)] hover:text-[#F43F5E]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1148,7 +1148,7 @@ export default function TeacherAssignmentsPage() {
                 onChange={(e) =>
                   setForm({ ...form, allow_late_submission: e.target.checked })
                 }
-                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#506375]"
               />
               Allow late submissions after deadline
             </label>
@@ -1160,7 +1160,7 @@ export default function TeacherAssignmentsPage() {
                 onChange={(e) =>
                   setForm({ ...form, allow_resubmission: e.target.checked })
                 }
-                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#0891B2]"
+                className="w-4 h-4 rounded border-[var(--nx-border)] accent-[#506375]"
               />
               Allow students to submit updated versions before evaluation
             </label>
@@ -1233,7 +1233,7 @@ export default function TeacherAssignmentsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[var(--nx-elevated)] rounded-xl p-3 border border-[var(--nx-border)]">
               <div className="flex items-center gap-2 text-[var(--nx-text-secondary)]">
-                <Clock className="w-4 h-4 text-[#22D3EE]" />
+                <Clock className="w-4 h-4 text-[var(--nx-accent-text)]" />
                 <span>
                   Due:{' '}
                   {viewTarget.due_date
@@ -1262,7 +1262,7 @@ export default function TeacherAssignmentsPage() {
                     <a
                       key={att.id}
                       href={toProtectedDownloadUrl(att.file_url, true) || '#'}
-                      className="flex items-center justify-between px-3.5 py-2.5 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
+                      className="flex items-center justify-between px-3.5 py-2.5 bg-[var(--nx-pill-bg)] hover:bg-[var(--nx-pill-hover)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] rounded-xl text-xs font-semibold transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 truncate">
                         <Paperclip className="w-3.5 h-3.5 shrink-0" />
@@ -1277,7 +1277,7 @@ export default function TeacherAssignmentsPage() {
                       toProtectedDownloadUrl(viewTarget.attachment_url, true) ||
                       '#'
                     }
-                    className="flex items-center justify-between px-3.5 py-2.5 bg-[#123044] hover:bg-[#155E75]/60 border border-[#164E63] text-[#67E8F9] rounded-xl text-xs font-semibold transition-colors"
+                    className="flex items-center justify-between px-3.5 py-2.5 bg-[var(--nx-pill-bg)] hover:bg-[var(--nx-pill-hover)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] rounded-xl text-xs font-semibold transition-colors"
                   >
                     <span>Download Attachment</span>
                     <Download className="w-4 h-4" />

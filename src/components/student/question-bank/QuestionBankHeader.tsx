@@ -46,7 +46,7 @@ export default function QuestionBankHeader({
     <div className="bg-[var(--nx-card)] rounded-2xl border border-[var(--nx-border)] p-5 sm:p-6 space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#123044] text-[#22D3EE] border border-[#164E63] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] flex items-center justify-center shrink-0">
             <HelpCircle className="w-6 h-6" />
           </div>
           <div>
@@ -55,7 +55,7 @@ export default function QuestionBankHeader({
             </h1>
             <p className="text-sm text-[var(--nx-text-secondary)] mt-0.5">
               Select a subject from your course module syllabus, upload 4-MCQ
-              sets via <code className="text-[#22D3EE]">.txt</code>, and practice interactive quizzes.
+              sets via <code className="text-[var(--nx-accent-text)]">.txt</code>, and practice interactive quizzes.
             </p>
           </div>
         </div>
@@ -115,7 +115,7 @@ export default function QuestionBankHeader({
         </div>
 
         <div className="md:col-span-4 relative">
-          <Layers className="w-4 h-4 text-[#22D3EE] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Layers className="w-4 h-4 text-[var(--nx-accent-text)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <label className="sr-only" htmlFor="qb-subject-select">
             Select Subject from Syllabus
           </label>

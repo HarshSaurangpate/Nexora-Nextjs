@@ -56,7 +56,7 @@ function SafeTextWithLinks({ text }: { text: string }) {
                 href={part}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#22D3EE] underline hover:text-[#67E8F9] break-all"
+                className="text-[var(--nx-accent-text)] underline hover:text-[var(--nx-accent-text)] break-all"
               >
                 {part}
               </a>
@@ -76,7 +76,7 @@ const TYPE_META: Record<
   text: null,
   code: {
     label: 'Code Snippet',
-    className: 'bg-slate-800 text-slate-100',
+    className: 'bg-[var(--nx-pill-bg)] text-[var(--nx-pill-text)] border border-[var(--nx-pill-border)]',
     icon: Code2,
   },
   question: {
@@ -96,7 +96,7 @@ const TYPE_META: Record<
   },
   announcement: {
     label: 'Announcement',
-    className: 'bg-[#0891B2] text-white',
+    className: 'bg-[#506375] text-white',
     icon: Megaphone,
   },
 };
@@ -162,11 +162,11 @@ export default function ChatMessageItem({
     : message.is_accepted_solution
     ? 'bg-emerald-500/10 border-emerald-500/40'
     : message.is_verified_solution
-    ? 'bg-[#22D3EE]/10 border-[#22D3EE]/40'
+    ? 'bg-[var(--nx-accent-soft)] border-[var(--nx-accent-border)]'
     : message.is_pinned || isAnnouncement
-    ? 'bg-[#123044]/75 border-[#164E63]'
+    ? 'bg-[var(--nx-pill-bg)]/75 border-[var(--nx-pill-border)]'
     : isMine
-    ? 'bg-[#123044]/50 border-[#164E63]/80'
+    ? 'bg-[var(--nx-pill-bg)]/50 border-[var(--nx-pill-border)]/80'
     : 'bg-[var(--nx-card)] border-[var(--nx-border)]';
 
   return (
@@ -175,7 +175,7 @@ export default function ChatMessageItem({
       className={`group rounded-2xl border p-3.5 sm:p-4 transition-colors ${cardSurface}`}
     >
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-full bg-[#123044] border border-[#164E63] text-[#67E8F9] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+        <div className="w-9 h-9 rounded-full bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
           {message.sender_avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -201,7 +201,7 @@ export default function ChatMessageItem({
                 </span>
               )}
               {isMine && (
-                <span className="px-1.5 py-0.5 rounded-md bg-[#123044] text-[#67E8F9] text-[10px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded-md bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] text-[10px] font-semibold">
                   You
                 </span>
               )}
@@ -232,7 +232,7 @@ export default function ChatMessageItem({
                 </span>
               )}
               {message.is_verified_solution && !message.is_deleted && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#22D3EE] text-[#0B1020] text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--nx-accent-text)] text-[var(--nx-bg-primary)] text-[10px] font-bold">
                   <ShieldCheck className="w-3 h-3" />
                   Verified by Teacher
                 </span>
@@ -259,7 +259,7 @@ export default function ChatMessageItem({
 
           {/* Reply Reference */}
           {message.reply_preview && !message.is_deleted && (
-            <div className="px-3 py-1.5 rounded-xl bg-[var(--nx-bg-secondary)] border-l-2 border-[#22D3EE] text-xs text-[var(--nx-text-secondary)]">
+            <div className="px-3 py-1.5 rounded-xl bg-[var(--nx-bg-secondary)] border-l-2 border-[var(--nx-accent-text)] text-xs text-[var(--nx-text-secondary)]">
               <span className="font-semibold text-[var(--nx-text-primary)]">
                 Replying to {message.reply_preview.sender_name}:
               </span>{' '}
@@ -296,7 +296,7 @@ export default function ChatMessageItem({
                 href={message.resource_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#22D3EE]/30 bg-[#22D3EE]/10 hover:bg-[#22D3EE]/15 text-xs font-medium text-[#22D3EE] max-w-full transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[var(--nx-accent-border)] bg-[var(--nx-accent-soft)] hover:bg-[var(--nx-accent-soft)] text-xs font-medium text-[var(--nx-accent-text)] max-w-full transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{message.resource_url}</span>
@@ -317,7 +317,7 @@ export default function ChatMessageItem({
                     }
                     className={`px-2 py-0.5 rounded-full border text-xs inline-flex items-center gap-1 transition-colors ${
                       rx.reacted_by_me
-                        ? 'bg-[#123044] border-[#164E63] text-[#67E8F9] font-semibold'
+                        ? 'bg-[var(--nx-pill-bg)] border-[var(--nx-pill-border)] text-[var(--nx-accent-text)] font-semibold'
                         : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
                     } disabled:opacity-60`}
                   >
@@ -333,7 +333,7 @@ export default function ChatMessageItem({
                     <button
                       type="button"
                       onClick={() => onReply(message)}
-                      className="px-2 py-1 rounded-lg text-xs text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[var(--nx-elevated)] inline-flex items-center gap-1"
+                      className="px-2 py-1 rounded-lg text-xs text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] hover:bg-[var(--nx-elevated)] inline-flex items-center gap-1"
                       title="Reply"
                     >
                       <Reply className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export default function ChatMessageItem({
                           setEmojiOpen((o) => !o);
                           setMenuOpen(false);
                         }}
-                        className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[#22D3EE] hover:bg-[var(--nx-elevated)]"
+                        className="p-1.5 rounded-lg text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)] hover:bg-[var(--nx-elevated)]"
                         title="Add reaction"
                         aria-label="Add reaction"
                       >
@@ -419,7 +419,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onVerifySolution(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-[#22D3EE]/15 flex items-center gap-2 text-[#22D3EE] font-medium"
+                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-accent-soft)] flex items-center gap-2 text-[var(--nx-accent-text)] font-medium"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                             {message.is_verified_solution
@@ -446,7 +446,7 @@ export default function ChatMessageItem({
                               setMenuOpen(false);
                               onPin(message);
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-card)] flex items-center gap-2 text-[#67E8F9]"
+                            className="w-full text-left px-3 py-2 hover:bg-[var(--nx-card)] flex items-center gap-2 text-[var(--nx-accent-text)]"
                           >
                             <Pin className="w-3.5 h-3.5" />
                             {message.is_pinned ? 'Unpin Message' : 'Pin Message'}

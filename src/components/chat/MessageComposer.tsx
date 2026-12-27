@@ -213,9 +213,9 @@ export default function MessageComposer({
   return (
     <div className="bg-[var(--nx-card)] border-t border-[var(--nx-border)] p-3 sm:p-4 space-y-2.5 shrink-0">
       {replyTo && !editingMessage && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#123044]/70 border border-[#164E63] text-xs text-[var(--nx-text-primary)]">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--nx-pill-bg)] border border-[var(--nx-pill-border)] text-xs text-[var(--nx-text-primary)]">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Reply className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
+            <Reply className="w-3.5 h-3.5 text-[var(--nx-accent-text)] shrink-0" />
             <span className="truncate">
               Replying to <strong>{replyTo.sender_name}</strong>:{' '}
               {replyTo.content}
@@ -224,7 +224,7 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={onCancelReply}
-            className="p-1 rounded hover:bg-[#155E75]/50"
+            className="p-1 rounded hover:bg-[var(--nx-pill-hover)]/50"
             aria-label="Cancel reply"
           >
             <X className="w-3.5 h-3.5" />
@@ -286,7 +286,7 @@ export default function MessageComposer({
             onClick={() => setShowCode((s) => !s)}
             className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
               showCode
-                ? 'bg-[#22D3EE]/15 text-[#22D3EE] border-[#22D3EE]/40'
+                ? 'bg-[var(--nx-accent-soft)] text-[var(--nx-accent-text)] border-[var(--nx-accent-border)]'
                 : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -299,7 +299,7 @@ export default function MessageComposer({
             onClick={() => setShowLink((s) => !s)}
             className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
               showLink
-                ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                ? 'bg-[#506375] text-white border-[var(--nx-border-light)]'
                 : 'bg-[var(--nx-elevated)] border-[var(--nx-border)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -312,7 +312,7 @@ export default function MessageComposer({
           <button
             type="button"
             onClick={() => setEmojiOpen((o) => !o)}
-            className="p-2 rounded-lg border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[#22D3EE]"
+            className="p-2 rounded-lg border border-[var(--nx-border)] bg-[var(--nx-elevated)] text-[var(--nx-text-secondary)] hover:text-[var(--nx-accent-text)]"
             title="Insert emoji"
             aria-label="Insert emoji"
           >
@@ -332,12 +332,12 @@ export default function MessageComposer({
       </div>
 
       {showCode && (
-        <div className="p-2.5 rounded-xl bg-[#090D1A] border border-[var(--nx-border)] space-y-2">
+        <div className="p-2.5 rounded-xl bg-[#070C11] border border-[var(--nx-border)] space-y-2">
           <div className="flex items-center justify-between gap-2">
             <select
               value={codeLanguage}
               onChange={(e) => setCodeLanguage(e.target.value)}
-              className="px-2 py-1 rounded bg-[#151D32] text-[#22D3EE] text-xs font-mono border border-[#26324A]"
+              className="px-2 py-1 rounded bg-[#131F2B] text-[var(--nx-accent-text)] text-xs font-mono border border-[var(--nx-pill-border)]"
             >
               <option value="javascript">JavaScript</option>
               <option value="typescript">TypeScript</option>
@@ -355,7 +355,7 @@ export default function MessageComposer({
                 setShowCode(false);
                 setCodeSnippet('');
               }}
-              className="text-xs text-[var(--nx-text-secondary)] hover:text-white"
+              className="text-xs text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]"
             >
               Remove
             </button>
@@ -365,7 +365,7 @@ export default function MessageComposer({
             value={codeSnippet}
             onChange={(e) => setCodeSnippet(e.target.value)}
             placeholder="Paste or type your code snippet here (indentation is preserved)..."
-            className="w-full bg-[#0B1020] text-[#F8FAFC] font-mono text-xs p-2.5 rounded-lg border border-[#26324A] focus:outline-none focus:border-[#22D3EE]"
+            className="w-full bg-[var(--nx-code-bg)] text-[var(--nx-code-text)] font-mono text-xs p-2.5 rounded-lg border border-[var(--nx-border)] focus:outline-none focus:border-[var(--nx-border-light)]"
           />
         </div>
       )}

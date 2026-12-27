@@ -171,7 +171,7 @@ export default function ModerationPanel({
             onClick={() => setTab('reports')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'reports'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -183,7 +183,7 @@ export default function ModerationPanel({
             onClick={() => setTab('blocked')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'blocked'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -195,7 +195,7 @@ export default function ModerationPanel({
             onClick={() => setTab('logs')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'logs'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -207,7 +207,7 @@ export default function ModerationPanel({
             onClick={() => setTab('guidelines')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
               tab === 'guidelines'
-                ? 'bg-[#0891B2] text-white'
+                ? 'bg-[#506375] text-white'
                 : 'text-[var(--nx-text-secondary)] hover:text-[var(--nx-text-primary)]'
             }`}
           >
@@ -239,7 +239,7 @@ export default function ModerationPanel({
                         {rep.status.replace('_', ' ')}
                       </span>
                       {rep.course_code && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#123044] text-[#67E8F9] border border-[#164E63] font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--nx-pill-bg)] text-[var(--nx-accent-text)] border border-[var(--nx-pill-border)] font-semibold">
                           {rep.course_code}
                         </span>
                       )}
@@ -401,8 +401,8 @@ export default function ModerationPanel({
           )
         ) : tab === 'guidelines' ? (
           <div className="space-y-3 text-xs sm:text-sm text-[var(--nx-text-secondary)]">
-            <div className="p-4 rounded-xl border border-[#164E63] bg-[#123044]/70 space-y-1.5">
-              <h4 className="font-bold text-[#67E8F9]">
+            <div className="p-4 rounded-xl border border-[var(--nx-pill-border)] bg-[var(--nx-pill-bg)] space-y-1.5">
+              <h4 className="font-bold text-[var(--nx-accent-text)]">
                 NEXORA Course Community Standards
               </h4>
               <p className="text-[var(--nx-text-secondary)] leading-relaxed">
@@ -448,7 +448,7 @@ export default function ModerationPanel({
                 className="p-3 rounded-xl border border-[var(--nx-border)] bg-[var(--nx-bg-secondary)] text-xs flex flex-wrap items-center justify-between gap-2"
               >
                 <div>
-                  <span className="font-bold uppercase tracking-wider text-[#22D3EE]">
+                  <span className="font-bold uppercase tracking-wider text-[var(--nx-accent-text)]">
                     {log.action.replace('_', ' ')}
                   </span>
                   {log.target_user_name && (
